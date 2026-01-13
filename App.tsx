@@ -138,10 +138,17 @@ const App: React.FC = () => {
             const profileResponse = await fetch('/api/my/profile', { credentials: 'include' });
             if (profileResponse.ok) {
               const profile = await profileResponse.json();
-              if (profile) {
+              if (profile && profile.onboarded) {
                 setUserRole(profile.role || 'creator');
                 setProfileExt(profile.extendedData || {});
+                if (view === 'auth') {
+                  setView('dashboard');
+                }
+              } else {
+                setView('onboarding');
               }
+            } else {
+              setView('onboarding');
             }
           }
         }
