@@ -1,0 +1,262 @@
+
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Navbar } from './components/Navbar';
+import { Hero } from './components/Hero';
+import { BrandStrip } from './components/BrandStrip';
+import { Features } from './components/Features';
+import { StatsSection } from './components/StatsSection';
+import { CreatorsGrid } from './components/CreatorsGrid';
+import { FinalCTA } from './components/FinalCTA';
+import { Footer } from './components/Footer';
+import { CreatorSearchAI } from './components/CreatorSearchAI';
+import { ActiveCampaignsTable } from './components/ActiveCampaignsTable';
+import { AuthPage } from './components/AuthPage';
+import { DiscoveryPage } from './components/DiscoveryPage';
+import { DashboardPage } from './components/DashboardPage';
+import { AdminDashboard } from './components/AdminDashboard';
+import { OnboardingPage } from './components/OnboardingPage';
+import { CreatorProfileView } from './components/CreatorProfileView';
+import { DotGrid } from './components/DotGrid';
+import { SparkleManager } from './components/SparkleManager';
+import { WorkflowSection } from './components/WorkflowSection';
+import { ForCreatorsPage } from './components/ForCreatorsPage';
+import { MOCK_PROFILES, dbService } from './services/dbService';
+
+export type ViewType = 'landing' | 'auth' | 'discovery' | 'dashboard' | 'profile' | 'onboarding' | 'admin' | 'creators';
+export type DashboardTab = 'dashboard' | 'campaigns' | 'analytics' | 'messages' | 'payments' | 'settings';
+
+interface BrandingConfig {
+  primaryColor: string;
+  bgDark: string;
+  accentColor: string;
+  logoUrl?: string;
+}
+
+interface SiteContent {
+  hero: {
+    badge: string;
+    title: string;
+    titleGradient: string;
+    subtitle: string;
+    primaryCTA: string;
+    secondaryCTA: string;
+  };
+  features: {
+    title: string;
+    highlight: string;
+    subtitle: string;
+    brandItems: Array<{ icon: string; title: string; desc: string }>;
+    creatorItems: Array<{ icon: string; title: string; desc: string }>;
+  };
+  stats: Array<{ value: string; label: string }>;
+  finalCTA: {
+    title: string;
+    highlight: string;
+    subtitle: string;
+    buttonText: string;
+  };
+}
+
+const DEFAULT_CONTENT: SiteContent = {
+  hero: {
+    badge: "#1 Influencer Platform",
+    title: "The Heart of",
+    titleGradient: "African Influence",
+    subtitle: "Connect with top-tier creators and scale your brand across the continent. Seamlessly connect businesses with the voices that matter.",
+    primaryCTA: "Hire Creator",
+    secondaryCTA: "Become a Creator"
+  },
+  features: {
+    title: "Powering the",
+    highlight: "Creator Economy",
+    subtitle: "Whether you are a brand looking to scale or a creator looking to monetize, we have the tools tailored for your success.",
+    brandItems: [
+      { icon: 'campaign', title: "Campaign Management", desc: "Streamline your workflow from outreach to payment." },
+      { icon: 'group', title: "Creator Discovery", desc: "Find vetted talent using our advanced filters." },
+      { icon: 'analytics', title: "Analytics Dashboard", desc: "Measure real ROI and track campaign performance." }
+    ],
+    creatorItems: [
+      { icon: 'payments', title: "Direct Earnings", desc: "Get paid directly for your content through our secure Escrow system." },
+      { icon: 'handshake', title: "Exclusive Brand Deals", desc: "Gain access to premium global and local brands." },
+      { icon: 'trending_up', title: "Growth Accelerator", desc: "Access deep audience insights and professional tools." }
+    ]
+  },
+  stats: [
+    { value: "150+", label: "Active Brands" },
+    { value: "2.4k", label: "Verified Creators" },
+    { value: "54", label: "Countries" },
+    { value: "$12M", label: "Paid Out" }
+  ],
+  finalCTA: {
+    title: "Ready to",
+    highlight: "Amplify?",
+    subtitle: "Join Africa's leading creator network today.",
+    buttonText: "Get Started"
+  }
+};
+
+export const ThemeContext = React.createContext<any>(null);
+
+const App: React.FC = () => {
+  const [view, setView] = useState<ViewType>('landing');
+  const [isDark, setIsDark] = useState(true);
+  const [userName, setUserName] = useState('');
+  const [userAvatar, setUserAvatar] = useState('');
+  const [userRole, setUserRole] = useState<'creator' | 'brand' | 'admin'>('creator');
+  const [dashboardTab, setDashboardTab] = useState<DashboardTab>('dashboard');
+  const [profileExt, setProfileExt] = useState<any>({});
+  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
+  
+  const [branding, setBranding] = useState<BrandingConfig>({
+    primaryColor: '#7e1122',
+    bgDark: '#000000',
+    accentColor: '#F59E0B'
+  });
+  
+  const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_CONTENT);
+
+  // Load existing session on mount
+  useEffect(() => {
+    const checkSession = async () => {
+      const email = localStorage.getItem('ca_session_email');
+      if (email) {
+        // Normalize email for lookup
+        const normalizedEmail = email.trim().toLowerCase();
+        const profile = await dbService.getProfile(normalizedEmail);
+        if (profile) {
+          setUserName(profile.full_name.split(' ')[0]);
+          setUserAvatar(profile.avatar_url);
+          setUserRole(profile.role);
+          setProfileExt(profile.extended_data);
+        }
+      }
+    };
+    checkSession();
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setIsDark(prev => !prev);
+  }, []);
+
+  // Theme Side Effect
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [isDark]);
+
+  // CSS Variables Branding Side Effect
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--primary-color', branding.primaryColor);
+    root.style.setProperty('--bg-dark', branding.bgDark);
+    root.style.setProperty('--accent-color', branding.accentColor);
+  }, [branding]);
+
+  const updateBranding = useCallback((config: Partial<BrandingConfig>) => {
+    setBranding(prev => ({ ...prev, ...config }));
+  }, []);
+
+  const updateSiteContent = useCallback((content: Partial<SiteContent>) => {
+    setSiteContent(prev => ({ ...prev, ...content }));
+  }, []);
+
+  const logout = useCallback(() => {
+    localStorage.removeItem('ca_session_token');
+    localStorage.removeItem('ca_session_email');
+    setView('landing');
+    setUserName('');
+    setUserAvatar('');
+    setDashboardTab('dashboard');
+    setSelectedProfileId(null);
+  }, []);
+
+  const contextValue = useMemo(() => ({
+    isDark, 
+    toggleTheme, 
+    view,
+    setView,
+    userName,
+    setUserName,
+    userAvatar,
+    setUserAvatar,
+    userRole,
+    setUserRole,
+    dashboardTab,
+    setDashboardTab,
+    profileExt,
+    setProfileExt,
+    logout,
+    selectedProfileId,
+    setSelectedProfileId,
+    branding,
+    updateBranding,
+    siteContent,
+    updateSiteContent
+  }), [
+    isDark, toggleTheme, view, userName, userAvatar, userRole, dashboardTab, 
+    profileExt, logout, selectedProfileId, branding, updateBranding, 
+    siteContent, updateSiteContent
+  ]);
+
+  return (
+    <ThemeContext.Provider value={contextValue}>
+      <div 
+        className={`min-h-screen relative flex flex-col bg-slate-50 dark:bg-black text-slate-900 dark:text-white selection:bg-maroon-900 selection:text-white transition-colors duration-500`}
+      >
+        {view !== 'admin' && (
+          <DotGrid 
+            className="opacity-[0.05] md:opacity-[0.1]" 
+            baseColor={'#333333'} 
+            activeColor={branding.primaryColor} 
+          />
+        )}
+        <SparkleManager />
+        <div className="relative z-20 flex flex-col min-h-screen">
+          {view === 'landing' && (
+            <>
+              <Navbar />
+              <main className="flex-grow">
+                <Hero />
+                <div className="flex flex-col items-center">
+                  <BrandStrip />
+                  <div id="features"><Features /></div>
+                  <StatsSection />
+                  <section className="container mx-auto px-6 py-12 flex justify-center">
+                    <div className="w-full max-w-6xl">
+                      <CreatorSearchAI />
+                    </div>
+                  </section>
+                  <CreatorsGrid />
+                  <section className="container mx-auto px-6 py-12 flex flex-col items-center">
+                     <div className="w-full max-w-6xl">
+                       <div className="flex flex-col items-center text-center mb-10">
+                         <h2 className="text-3xl md:text-5xl font-bold mb-4">Market <span style={{ color: branding.primaryColor }}>Pulse</span></h2>
+                         <p className="text-zinc-500 dark:text-zinc-400 max-w-2xl">Real-time glimpse into active campaigns happening across the network.</p>
+                       </div>
+                       <ActiveCampaignsTable />
+                     </div>
+                  </section>
+                  <FinalCTA />
+                </div>
+              </main>
+              <Footer />
+            </>
+          )}
+          {view === 'creators' && <ForCreatorsPage />}
+          {view === 'onboarding' && <OnboardingPage />}
+          {view === 'dashboard' && <DashboardPage />}
+          {view === 'admin' && <AdminDashboard />}
+          {view === 'auth' && <AuthPage />}
+          {view === 'discovery' && <DiscoveryPage />}
+          {view === 'profile' && <CreatorProfileView />}
+        </div>
+      </div>
+    </ThemeContext.Provider>
+  );
+};
+
+export default App;

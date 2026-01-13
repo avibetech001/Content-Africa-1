@@ -1,0 +1,73 @@
+
+import React, { useContext } from 'react';
+import { DashboardPreview } from './DashboardPreview';
+import { ThemeContext } from '../App';
+
+export const Hero: React.FC = () => {
+  const { setView, branding, siteContent, userName } = useContext(ThemeContext);
+  const { hero } = siteContent;
+  
+  const isLoggedIn = userName && userName !== 'Guest';
+
+  return (
+    <section className="pt-32 md:pt-48 pb-8 md:pb-12 px-4 md:px-6 flex flex-col items-center text-center relative min-h-screen transition-colors duration-500 overflow-hidden">
+      <div className="absolute top-[40%] left-1/2 -translate-x-1/2 w-[90%] h-[60%] bg-maroon-900/10 blur-[180px] rounded-full pointer-events-none z-0"></div>
+      <div className="absolute bottom-0 right-0 w-[80%] h-[60%] bg-maroon-900/10 blur-[150px] rounded-tl-[100%] pointer-events-none z-0"></div>
+      <div className="absolute -bottom-24 -right-24 w-[40%] h-[40%] bg-maroon-900/20 blur-[100px] rounded-full pointer-events-none z-0"></div>
+
+      <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-maroon-900/30 bg-maroon-900/10 text-maroon-700 dark:text-maroon-500 text-[10px] md:text-xs font-bold uppercase tracking-[0.25em] mb-5 md:mb-7 animate-pulse relative z-20">
+        <span className="w-2 h-2 rounded-full bg-maroon-500"></span>
+        {hero.badge}
+      </div>
+      
+      <h1 className="text-4xl md:text-7xl font-black leading-[1.05] mb-4 md:mb-6 max-w-5xl tracking-tight text-slate-900 dark:text-white z-20">
+        {hero.title} <br />
+        <span className="text-transparent bg-clip-text bg-gradient-to-r from-maroon-500 via-slate-500 to-maroon-500 dark:via-white relative">
+          {hero.titleGradient}
+          <svg className="absolute -bottom-2.5 left-0 w-full h-4 text-maroon-900/50" viewBox="0 0 200 10" preserveAspectRatio="none">
+            <path d="M0,5 Q50,0 100,5 T200,5" fill="none" stroke="currentColor" strokeWidth="3" />
+          </svg>
+        </span>
+      </h1>
+
+      <p className="text-slate-600 dark:text-white/60 text-base md:text-lg max-w-2xl mb-8 md:mb-10 leading-relaxed px-4 z-20">
+        {hero.subtitle}
+      </p>
+
+      <div className="flex flex-wrap items-center justify-center gap-3.5 md:gap-5 mb-14 md:mb-24 z-20">
+        <button 
+          onClick={() => setView('discovery')}
+          className="bg-maroon-900 hover:bg-maroon-800 text-white px-6 py-3 md:px-8 md:py-3.5 rounded-full font-bold text-sm md:text-base uppercase tracking-wider shadow-lg shadow-maroon-900/15 transition-all flex items-center gap-2 hover:scale-105 active:scale-95"
+          style={{ backgroundColor: branding.primaryColor }}
+        >
+          {hero.primaryCTA}
+        </button>
+        <button 
+          onClick={() => setView(isLoggedIn ? 'dashboard' : 'auth')}
+          className="glass bg-white/5 hover:bg-white/10 border border-black/10 dark:border-white/10 text-slate-900 dark:text-white px-6 py-3 md:px-8 md:py-3.5 rounded-full font-bold text-sm md:text-base uppercase tracking-wider transition-all flex items-center gap-2 hover:scale-105 active:scale-95"
+        >
+          {isLoggedIn ? 'Go to Dashboard' : hero.secondaryCTA}
+        </button>
+      </div>
+
+      <div className="w-full max-w-5xl relative flex flex-col items-center mb-8 md:mb-0 z-10 px-2 md:px-0">
+        <DashboardPreview />
+      </div>
+
+      <div className="flex flex-col items-center gap-4 mt-12 md:mt-20 relative z-20 w-full px-6">
+        <div className="flex -space-x-2 md:-space-x-3">
+          {[1,2,3,4].map(i => (
+            <img key={i} src={`https://picsum.photos/seed/${i+40}/100`} className="w-8 h-8 md:w-12 md:h-12 rounded-full border-2 border-slate-50 dark:border-black shadow-sm object-cover" alt="User" />
+          ))}
+          <div className="w-8 h-8 md:w-12 md:h-12 rounded-full border-2 border-slate-50 dark:border-black bg-maroon-900 flex items-center justify-center text-[10px] md:text-xs font-bold text-white shadow-sm" style={{ backgroundColor: branding.primaryColor }}>+2k</div>
+        </div>
+        <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
+          <div className="flex text-yellow-600">
+            {[1,2,3,4,5].map(i => <svg key={i} className="w-4 h-4 md:w-5 md:h-5 fill-current" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>)}
+          </div>
+          <span className="text-[9px] md:text-[10px] font-black text-slate-500 dark:text-white/40 uppercase tracking-[0.25em] text-center">Trusted by 2,000+ top creators</span>
+        </div>
+      </div>
+    </section>
+  );
+};

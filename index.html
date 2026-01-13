@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Content Africa | Influencer Platform</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#9e1c31", 
+                        "primary-hover": "#b92b42",
+                        "primary-glow": "rgba(158, 28, 49, 0.6)",
+                        "background-dark": "#0B0F13", 
+                        "surface-dark": "#161B21",
+                        "surface-card": "#1C232B",
+                        "border-subtle": "rgba(255, 255, 255, 0.08)",
+                        "text-secondary": "#9CA3AF",
+                        "accent-glow": "rgba(255, 255, 255, 0.03)",
+                        maroon: {
+                            50: '#fdf2f3',
+                            100: '#fbe4e7',
+                            200: '#f8cbd2',
+                            300: '#f2a6b2',
+                            400: '#e87487',
+                            500: '#d9445e',
+                            600: '#c22b46',
+                            700: '#a31f37',
+                            800: '#871c30',
+                            900: '#7e1122',
+                            950: '#40050d',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        display: ["Plus Jakarta Sans", "sans-serif"],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 6s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'fade-in': 'fadeIn 0.5s ease-out forwards',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    },
+                    boxShadow: {
+                        'glow': '0 0 20px rgba(158, 28, 49, 0.08)',
+                        'glow-hover': '0 0 30px rgba(158, 28, 49, 0.12)',
+                        'maroon-glow': '0 0 80px rgba(158, 28, 49, 0.15)',
+                        'soft-elevation': '0 10px 40px -10px rgba(0, 0, 0, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer base {
+          body {
+            @apply bg-slate-50 dark:bg-background-dark text-slate-900 dark:text-white overflow-x-hidden transition-colors duration-500 font-sans;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(158, 28, 49, 0.04) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(30, 41, 59, 0.1) 0px, transparent 50%);
+          }
+          .dark body {
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(158, 28, 49, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(30, 41, 59, 0.3) 0px, transparent 50%);
+          }
+        }
+
+        @layer components {
+          .menu-header-blur {
+            @apply bg-white/90 dark:bg-[#0B0F13]/80 backdrop-blur-xl border border-slate-200 dark:border-white/10;
+          }
+
+          .glass-panel {
+            @apply backdrop-blur-[12px] border transition-all shadow-lg;
+            background: rgba(22, 27, 33, 0.6);
+            border-color: rgba(255, 255, 255, 0.05);
+          }
+          
+          .glass-card {
+            @apply backdrop-blur-[10px] border transition-all;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.02) 0%, rgba(0, 0, 0, 0.01) 100%);
+            border-color: rgba(0, 0, 0, 0.06);
+          }
+
+          .dark .glass-card {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
+            border-color: rgba(255, 255, 255, 0.06);
+          }
+
+          .glass-search-input {
+            @apply backdrop-blur-[16px] saturate-[180%] border transition-all duration-[0.4s];
+            background: rgba(0, 0, 0, 0.02);
+            border-color: rgba(0, 0, 0, 0.08);
+            box-shadow: 
+                0 4px 20px -1px rgba(0, 0, 0, 0.05), 
+                inset 0 1px 1px rgba(255, 255, 255, 0.8);
+          }
+
+          .dark .glass-search-input {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 
+                0 4px 20px -1px rgba(0, 0, 0, 0.2), 
+                inset 0 1px 1px rgba(255, 255, 255, 0.15);
+          }
+
+          .glass-search-input:focus-within {
+            @apply -translate-y-[1px] scale-[1.01];
+            border-color: rgba(158, 28, 49, 0.5);
+          }
+
+          .text-gradient {
+            @apply bg-clip-text text-transparent bg-gradient-to-r from-slate-900 via-maroon-600 to-maroon-900;
+          }
+          .dark .text-gradient {
+            @apply from-white via-maroon-300 to-maroon-600;
+          }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.1); 
+            border-radius: 10px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1); 
+        }
+
+        button, [role="button"], a.button {
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.2s ease, background-color 0.2s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        button:active, [role="button"]:active, a.button:active {
+            transform: scale(0.96) !important;
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://esm.sh/react-dom@19.0.0/",
+    "react-dom/client": "https://esm.sh/react-dom@19.0.0/client",
+    "react/": "https://esm.sh/react@19.0.0/",
+    "react": "https://esm.sh/react@19.0.0",
+    "three": "https://esm.sh/three@0.174.0",
+    "gsap": "https://esm.sh/gsap@3.12.5",
+    "@google/genai": "https://esm.sh/@google/genai@1.34.0",
+    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@^2.90.1"
+  }
+}
+</script>
+</head>
+<body>
+    <div id="root"></div>
+</body>
+</html>

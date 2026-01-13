@@ -1,0 +1,8 @@
+{
+  "name": "Content Africa - Influencer Platform",
+  "description": "The premier influencer marketing platform connecting brands with top-tier African creators.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
