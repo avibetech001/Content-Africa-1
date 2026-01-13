@@ -10,13 +10,14 @@ export const Navbar: React.FC = () => {
   const isLoggedIn = userName && userName !== 'Guest';
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 flex flex-col items-center pt-2 md:pt-4 px-2 md:px-4 transition-all duration-300">
-      <nav className="menu-header-blur rounded-2xl md:rounded-full px-3 md:px-7 py-2 md:py-2.5 w-full max-w-5xl flex items-center justify-between shadow-lg relative overflow-hidden group border border-white/10">
+    <div className="fixed top-0 left-0 right-0 z-50 flex flex-col items-center pt-3 md:pt-4 px-3 md:px-4 transition-all duration-300">
+      <nav className="menu-header-blur rounded-2xl md:rounded-full px-4 md:px-7 py-3 md:py-2.5 w-full max-w-5xl flex items-center justify-between shadow-lg relative overflow-hidden group border border-white/10">
         {/* Subtle Maroon Shine */}
         <div className="absolute inset-0 bg-maroon-900/[0.02] dark:bg-maroon-900/[0.05] pointer-events-none"></div>
         
-        <div className="z-10 cursor-pointer" onClick={() => setView('landing')}>
-          <Logo className="w-9 h-9" />
+        <div className="z-10 cursor-pointer flex items-center gap-2.5" onClick={() => setView('landing')}>
+          <Logo iconOnly className="w-8 h-8" />
+          <span className="text-slate-900 dark:text-white font-bold text-base tracking-tight">Content Africa</span>
         </div>
 
         {/* Desktop Links */}
@@ -31,7 +32,7 @@ export const Navbar: React.FC = () => {
           <a href="#" className="hover:text-maroon-900 dark:hover:text-white transition-all">Pricing</a>
         </div>
 
-        <div className="flex items-center gap-2 md:gap-5 z-10">
+        <div className="flex items-center gap-3 md:gap-5 z-10">
           <button 
             onClick={toggleTheme}
             className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-all active:scale-90"
@@ -48,7 +49,7 @@ export const Navbar: React.FC = () => {
             )}
           </button>
 
-          <div className="hidden sm:flex items-center gap-4">
+          <div className="hidden md:flex items-center gap-4">
             {isLoggedIn ? (
               <button 
                 onClick={() => setView('dashboard')}
