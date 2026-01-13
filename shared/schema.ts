@@ -1,0 +1,95 @@
+import { sql } from "drizzle-orm";
+import { pgTable, varchar, text, timestamp, boolean, decimal, jsonb, index } from "drizzle-orm/pg-core";
+
+export * from "./models/auth";
+
+export const profiles = pgTable("profiles", {
+  id: varchar("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id),
+  fullName: varchar("full_name").notNull(),
+  handle: varchar("handle").unique(),
+  role: varchar("role", { enum: ["creator", "brand", "admin"] }).notNull().default("creator"),
+  location: varchar("location"),
+  email: varchar("email").unique().notNull(),
+  languages: varchar("languages"),
+  specialization: varchar("specialization"),
+  bio: text("bio"),
+  onboarded: boolean("onboarded").default(false),
+  avatarUrl: varchar("avatar_url"),
+  extendedData: jsonb("extended_data").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const campaigns = pgTable("campaigns", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  brandId: varchar("brand_id").references(() => profiles.id),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  budget: decimal("budget", { precision: 10, scale: 2 }),
+  platform: varchar("platform"),
+  status: varchar("status", { enum: ["draft", "active", "paused", "completed", "cancelled"] }).default("draft"),
+  estimatedReach: varchar("estimated_reach"),
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  requirements: text("requirements"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const campaignApplications = pgTable("campaign_applications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campaignId: varchar("campaign_id").references(() => campaigns.id).notNull(),
+  creatorId: varchar("creator_id").references(() => profiles.id).notNull(),
+  status: varchar("status", { enum: ["pending", "accepted", "rejected", "completed"] }).default("pending"),
+  proposedRate: decimal("proposed_rate", { precision: 10, scale: 2 }),
+  pitch: text("pitch"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const messages = pgTable("messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  senderId: varchar("sender_id").references(() => profiles.id).notNull(),
+  receiverId: varchar("receiver_id").references(() => profiles.id).notNull(),
+  campaignId: varchar("campaign_id").references(() => campaigns.id),
+  content: text("content").notNull(),
+  read: boolean("read").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_messages_sender").on(table.senderId),
+  index("idx_messages_receiver").on(table.receiverId),
+]);
+
+export const payments = pgTable("payments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campaignId: varchar("campaign_id").references(() => campaigns.id).notNull(),
+  fromProfileId: varchar("from_profile_id").references(() => profiles.id).notNull(),
+  toProfileId: varchar("to_profile_id").references(() => profiles.id).notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  currency: varchar("currency").default("USD"),
+  status: varchar("status", { enum: ["pending", "escrow", "released", "refunded", "failed"] }).default("pending"),
+  paymentMethod: varchar("payment_method"),
+  transactionId: varchar("transaction_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const analytics = pgTable("analytics", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  profileId: varchar("profile_id").references(() => profiles.id).notNull(),
+  campaignId: varchar("campaign_id").references(() => campaigns.id),
+  metricType: varchar("metric_type").notNull(),
+  metricValue: decimal("metric_value", { precision: 15, scale: 2 }),
+  platform: varchar("platform"),
+  recordedAt: timestamp("recorded_at").defaultNow(),
+});
+
+import { users } from "./models/auth";
+
+export type Profile = typeof profiles.$inferSelect;
+export type InsertProfile = typeof profiles.$inferInsert;
+export type Campaign = typeof campaigns.$inferSelect;
+export type InsertCampaign = typeof campaigns.$inferInsert;
+export type Message = typeof messages.$inferSelect;
+export type Payment = typeof payments.$inferSelect;

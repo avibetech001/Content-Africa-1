@@ -1,0 +1,204 @@
+import type { Express } from "express";
+import { db } from "./db";
+import { profiles, campaigns, campaignApplications, messages, payments, analytics } from "../shared/schema";
+import { eq, desc, and } from "drizzle-orm";
+import { isAuthenticated } from "./replit_integrations/auth";
+
+export function registerRoutes(app: Express): void {
+  app.get("/api/profiles", async (req, res) => {
+    try {
+      const allProfiles = await db.select().from(profiles).where(eq(profiles.role, "creator"));
+      res.json(allProfiles);
+    } catch (error) {
+      console.error("Error fetching profiles:", error);
+      res.status(500).json({ message: "Failed to fetch profiles" });
+    }
+  });
+
+  app.get("/api/profiles/:id", async (req, res) => {
+    try {
+      const [profile] = await db.select().from(profiles).where(eq(profiles.id, req.params.id));
+      if (!profile) {
+        return res.status(404).json({ message: "Profile not found" });
+      }
+      res.json(profile);
+    } catch (error) {
+      console.error("Error fetching profile:", error);
+      res.status(500).json({ message: "Failed to fetch profile" });
+    }
+  });
+
+  app.post("/api/profiles", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const profileData = {
+        ...req.body,
+        id: userId,
+        userId: userId,
+        email: req.user.claims.email,
+      };
+      
+      const [profile] = await db.insert(profiles).values(profileData).onConflictDoUpdate({
+        target: profiles.id,
+        set: { ...profileData, updatedAt: new Date() },
+      }).returning();
+      
+      res.json(profile);
+    } catch (error) {
+      console.error("Error creating profile:", error);
+      res.status(500).json({ message: "Failed to create profile" });
+    }
+  });
+
+  app.put("/api/profiles/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const [profile] = await db.update(profiles)
+        .set({ ...req.body, updatedAt: new Date() })
+        .where(eq(profiles.id, req.params.id))
+        .returning();
+      res.json(profile);
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
+  app.get("/api/campaigns", async (req, res) => {
+    try {
+      const allCampaigns = await db.select().from(campaigns).orderBy(desc(campaigns.createdAt));
+      res.json(allCampaigns);
+    } catch (error) {
+      console.error("Error fetching campaigns:", error);
+      res.status(500).json({ message: "Failed to fetch campaigns" });
+    }
+  });
+
+  app.get("/api/campaigns/:id", async (req, res) => {
+    try {
+      const [campaign] = await db.select().from(campaigns).where(eq(campaigns.id, req.params.id));
+      if (!campaign) {
+        return res.status(404).json({ message: "Campaign not found" });
+      }
+      res.json(campaign);
+    } catch (error) {
+      console.error("Error fetching campaign:", error);
+      res.status(500).json({ message: "Failed to fetch campaign" });
+    }
+  });
+
+  app.post("/api/campaigns", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const [campaign] = await db.insert(campaigns).values({
+        ...req.body,
+        brandId: userId,
+      }).returning();
+      res.json(campaign);
+    } catch (error) {
+      console.error("Error creating campaign:", error);
+      res.status(500).json({ message: "Failed to create campaign" });
+    }
+  });
+
+  app.put("/api/campaigns/:id", isAuthenticated, async (req, res) => {
+    try {
+      const [campaign] = await db.update(campaigns)
+        .set({ ...req.body, updatedAt: new Date() })
+        .where(eq(campaigns.id, req.params.id))
+        .returning();
+      res.json(campaign);
+    } catch (error) {
+      console.error("Error updating campaign:", error);
+      res.status(500).json({ message: "Failed to update campaign" });
+    }
+  });
+
+  app.post("/api/campaigns/:id/apply", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const [application] = await db.insert(campaignApplications).values({
+        campaignId: req.params.id,
+        creatorId: userId,
+        proposedRate: req.body.proposedRate,
+        pitch: req.body.pitch,
+      }).returning();
+      res.json(application);
+    } catch (error) {
+      console.error("Error applying to campaign:", error);
+      res.status(500).json({ message: "Failed to apply to campaign" });
+    }
+  });
+
+  app.get("/api/my/applications", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const applications = await db.select().from(campaignApplications).where(eq(campaignApplications.creatorId, userId));
+      res.json(applications);
+    } catch (error) {
+      console.error("Error fetching applications:", error);
+      res.status(500).json({ message: "Failed to fetch applications" });
+    }
+  });
+
+  app.get("/api/my/messages", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const userMessages = await db.select().from(messages)
+        .where(eq(messages.receiverId, userId))
+        .orderBy(desc(messages.createdAt));
+      res.json(userMessages);
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      res.status(500).json({ message: "Failed to fetch messages" });
+    }
+  });
+
+  app.post("/api/messages", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const [message] = await db.insert(messages).values({
+        senderId: userId,
+        receiverId: req.body.receiverId,
+        campaignId: req.body.campaignId,
+        content: req.body.content,
+      }).returning();
+      res.json(message);
+    } catch (error) {
+      console.error("Error sending message:", error);
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  app.get("/api/my/payments", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const userPayments = await db.select().from(payments).where(eq(payments.toProfileId, userId));
+      res.json(userPayments);
+    } catch (error) {
+      console.error("Error fetching payments:", error);
+      res.status(500).json({ message: "Failed to fetch payments" });
+    }
+  });
+
+  app.get("/api/my/analytics", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const userAnalytics = await db.select().from(analytics).where(eq(analytics.profileId, userId));
+      res.json(userAnalytics);
+    } catch (error) {
+      console.error("Error fetching analytics:", error);
+      res.status(500).json({ message: "Failed to fetch analytics" });
+    }
+  });
+
+  app.get("/api/my/profile", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const [profile] = await db.select().from(profiles).where(eq(profiles.userId, userId));
+      res.json(profile || null);
+    } catch (error) {
+      console.error("Error fetching profile:", error);
+      res.status(500).json({ message: "Failed to fetch profile" });
+    }
+  });
+}
