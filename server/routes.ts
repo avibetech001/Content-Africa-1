@@ -45,8 +45,17 @@ export function registerRoutes(app: Express): void {
   app.post("/api/profiles", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      let { adminCode, ...bodyData } = req.body;
+      
+      if (bodyData.role === 'admin') {
+        const serverAdminCode = process.env.ADMIN_SECRET_CODE;
+        if (!serverAdminCode || adminCode !== serverAdminCode) {
+          return res.status(403).json({ message: "Invalid admin authorization code" });
+        }
+      }
+      
       const profileData = {
-        ...req.body,
+        ...bodyData,
         id: userId,
         userId: userId,
         email: req.user.claims.email,
@@ -66,8 +75,17 @@ export function registerRoutes(app: Express): void {
 
   app.put("/api/profiles/:id", isAuthenticated, async (req: any, res) => {
     try {
+      const { adminCode, ...bodyData } = req.body;
+      
+      if (bodyData.role === 'admin') {
+        const serverAdminCode = process.env.ADMIN_SECRET_CODE;
+        if (!serverAdminCode || adminCode !== serverAdminCode) {
+          return res.status(403).json({ message: "Cannot assign admin role without valid authorization code" });
+        }
+      }
+      
       const [profile] = await db.update(profiles)
-        .set({ ...req.body, updatedAt: new Date() })
+        .set({ ...bodyData, updatedAt: new Date() })
         .where(eq(profiles.id, req.params.id))
         .returning();
       res.json(profile);

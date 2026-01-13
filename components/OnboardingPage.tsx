@@ -58,6 +58,7 @@ export const OnboardingPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [isAdminSignup, setIsAdminSignup] = useState(false);
   const [adminCodeVerified, setAdminCodeVerified] = useState(false);
+  const [adminSecretCode, setAdminSecretCode] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [adminData, setAdminData] = useState({
@@ -105,6 +106,7 @@ export const OnboardingPage: React.FC = () => {
           if (data.valid) {
             setIsAdminSignup(true);
             setAdminCodeVerified(true);
+            setAdminSecretCode(adminCode);
             setSelectedRole('admin');
             setStep(1);
             window.history.replaceState({}, '', window.location.pathname);
@@ -301,28 +303,36 @@ export const OnboardingPage: React.FC = () => {
   const handleFinishAdmin = async () => {
     setLoading(true);
     try {
-      const email = localStorage.getItem('ca_session_email') || 'admin@contentafrica.io';
-
-      await dbService.upsertProfile(email, {
-        full_name: adminData.fullName || 'Platform Admin',
-        handle: `@admin_${Date.now()}`,
-        avatar_url: adminData.avatarUrl || 'https://ui-avatars.com/api/?name=Admin&background=7e1122&color=fff',
-        location: 'Global',
-        bio: 'Platform Administrator',
-        role: 'admin',
-        extended_data: { isAdmin: true },
-        onboarded: true
+      const response = await fetch('/api/profiles', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: adminData.fullName || 'Platform Admin',
+          handle: `@admin_${Date.now()}`,
+          avatarUrl: adminData.avatarUrl || 'https://ui-avatars.com/api/?name=Admin&background=7e1122&color=fff',
+          location: 'Global',
+          bio: 'Platform Administrator',
+          role: 'admin',
+          extendedData: { isAdmin: true },
+          onboarded: true,
+          adminCode: adminSecretCode
+        })
       });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to create admin profile');
+      }
 
       setUserName(adminData.fullName || 'Admin');
       setUserAvatar(adminData.avatarUrl || '');
       setProfileExt({ isAdmin: true });
       setUserRole('admin');
       setView('admin');
-    } catch (err) {
+    } catch (err: any) {
       console.error('Admin onboarding failed:', err);
-      alert('Failed to save admin profile. Proceeding anyway...');
-      setView('admin');
+      alert('Failed to save admin profile: ' + (err.message || 'Unknown error'));
     } finally {
       setLoading(false);
     }
