@@ -191,10 +191,10 @@ const App: React.FC = () => {
                 } else if (view === 'auth' || view === 'adminLogin') {
                   setView('dashboard');
                 }
-              } else {
+              } else if (view === 'auth' || view === 'dashboard' || view === 'admin') {
                 setView('onboarding');
               }
-            } else {
+            } else if (view === 'auth' || view === 'dashboard' || view === 'admin') {
               setView('onboarding');
             }
           }
