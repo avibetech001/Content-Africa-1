@@ -34,17 +34,17 @@ export const Hero: React.FC = () => {
         {hero.subtitle}
       </p>
 
-      <div className="flex flex-wrap items-center justify-center gap-3.5 md:gap-5 mb-14 md:mb-24 z-20">
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 md:gap-5 mb-14 md:mb-24 z-20 w-full max-w-md mx-auto">
         <button 
           onClick={() => setView('discovery')}
-          className="bg-maroon-900 hover:bg-maroon-800 text-white px-6 py-3 md:px-8 md:py-3.5 rounded-full font-bold text-sm md:text-base uppercase tracking-wider shadow-lg shadow-maroon-900/15 transition-all flex items-center gap-2 hover:scale-105 active:scale-95"
+          className="w-full sm:w-auto bg-maroon-900 hover:bg-maroon-800 text-white px-6 py-3 md:px-8 md:py-3.5 rounded-full font-bold text-sm md:text-base uppercase tracking-wider shadow-lg shadow-maroon-900/15 transition-all flex items-center justify-center gap-2 hover:scale-105 active:scale-95"
           style={{ backgroundColor: branding.primaryColor }}
         >
           {hero.primaryCTA}
         </button>
         <button 
           onClick={() => setView(isLoggedIn ? 'dashboard' : 'auth')}
-          className="glass bg-white/5 hover:bg-white/10 border border-black/10 dark:border-white/10 text-slate-900 dark:text-white px-6 py-3 md:px-8 md:py-3.5 rounded-full font-bold text-sm md:text-base uppercase tracking-wider transition-all flex items-center gap-2 hover:scale-105 active:scale-95"
+          className="w-full sm:w-auto glass bg-white/5 hover:bg-white/10 border border-black/10 dark:border-white/10 text-slate-900 dark:text-white px-6 py-3 md:px-8 md:py-3.5 rounded-full font-bold text-sm md:text-base uppercase tracking-wider transition-all flex items-center justify-center gap-2 hover:scale-105 active:scale-95"
         >
           {isLoggedIn ? 'Go to Dashboard' : hero.secondaryCTA}
         </button>
