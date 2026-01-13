@@ -271,7 +271,8 @@ const App: React.FC = () => {
             </>
           )}
           {view === 'creators' && <ForCreatorsPage />}
-          {view === 'onboarding' && <OnboardingPage />}
+          {view === 'onboarding' && authUser && <OnboardingPage />}
+          {view === 'onboarding' && !authUser && !authLoading && <AuthPage />}
           {view === 'dashboard' && <DashboardPage />}
           {view === 'admin' && <AdminDashboard />}
           {view === 'auth' && <AuthPage />}
