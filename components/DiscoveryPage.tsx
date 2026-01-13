@@ -202,7 +202,7 @@ export const DiscoveryPage: React.FC = () => {
               <div className="pb-2">
                 <div className="flex items-center justify-between mb-4">
                   <p className="text-sm font-bold text-white">Engagement Rate</p>
-                  <span className="text-xs font-black text-primary bg-primary/10 px-2.5 py-1 rounded-lg border border-primary/20">> {engValue}%</span>
+                  <span className="text-xs font-black text-primary bg-primary/10 px-2.5 py-1 rounded-lg border border-primary/20">{">"} {engValue}%</span>
                 </div>
                 <div className="relative h-1.5 bg-[#161616] rounded-full">
                   <div className="absolute h-full bg-primary rounded-full shadow-[0_0_10px_rgba(158,28,49,0.4)]" style={{ width: `${engValue * 10}%` }}></div>
