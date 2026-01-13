@@ -34,17 +34,17 @@ export const Hero: React.FC = () => {
         {hero.subtitle}
       </p>
 
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 md:gap-4 mb-14 md:mb-24 z-20 w-full max-w-sm md:max-w-md mx-auto px-4">
+      <div className="flex flex-row items-center justify-center gap-2 md:gap-4 mb-14 md:mb-24 z-20 w-full max-w-md mx-auto px-4">
         <button 
           onClick={() => setView('discovery')}
-          className="w-full sm:w-auto bg-maroon-900 hover:bg-maroon-800 text-white px-4 py-2 md:px-6 md:py-3 rounded-full font-bold text-[10px] md:text-sm uppercase tracking-wider shadow-lg shadow-maroon-900/15 transition-all flex items-center justify-center gap-2 hover:scale-105 active:scale-95"
+          className="bg-maroon-900 hover:bg-maroon-800 text-white px-3 py-2 md:px-6 md:py-3 rounded-full font-bold text-[9px] md:text-sm uppercase tracking-wider shadow-lg shadow-maroon-900/15 transition-all flex items-center justify-center gap-1 md:gap-2 hover:scale-105 active:scale-95 whitespace-nowrap"
           style={{ backgroundColor: branding.primaryColor }}
         >
           {hero.primaryCTA}
         </button>
         <button 
           onClick={() => setView(isLoggedIn ? 'dashboard' : 'auth')}
-          className="w-full sm:w-auto glass bg-white/5 hover:bg-white/10 border border-black/10 dark:border-white/10 text-slate-900 dark:text-white px-4 py-2 md:px-6 md:py-3 rounded-full font-bold text-[10px] md:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2 hover:scale-105 active:scale-95"
+          className="glass bg-white/5 hover:bg-white/10 border border-black/10 dark:border-white/10 text-slate-900 dark:text-white px-3 py-2 md:px-6 md:py-3 rounded-full font-bold text-[9px] md:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-1 md:gap-2 hover:scale-105 active:scale-95 whitespace-nowrap"
         >
           {isLoggedIn ? 'Go to Dashboard' : hero.secondaryCTA}
         </button>
