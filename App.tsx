@@ -222,7 +222,7 @@ const App: React.FC = () => {
   return (
     <ThemeContext.Provider value={contextValue}>
       <div 
-        className={`min-h-screen relative flex flex-col bg-slate-50 dark:bg-black text-slate-900 dark:text-white selection:bg-maroon-900 selection:text-white transition-colors duration-500`}
+        className={`min-h-screen relative flex flex-col bg-slate-50 dark:bg-black text-slate-900 dark:text-white selection:bg-maroon-900 selection:text-white transition-colors duration-500 overflow-x-hidden`}
       >
         {view !== 'admin' && (
           <DotGrid 

@@ -10,10 +10,10 @@ export const Hero: React.FC = () => {
   const isLoggedIn = userName && userName !== 'Guest';
 
   return (
-    <section className="pt-24 md:pt-48 pb-8 md:pb-12 px-4 md:px-6 flex flex-col items-center text-center relative min-h-screen transition-colors duration-500 overflow-hidden">
-      <div className="absolute top-[40%] left-1/2 -translate-x-1/2 w-[90%] h-[60%] bg-maroon-900/10 blur-[180px] rounded-full pointer-events-none z-0"></div>
-      <div className="absolute bottom-0 right-0 w-[80%] h-[60%] bg-maroon-900/10 blur-[150px] rounded-tl-[100%] pointer-events-none z-0"></div>
-      <div className="absolute -bottom-24 -right-24 w-[40%] h-[40%] bg-maroon-900/20 blur-[100px] rounded-full pointer-events-none z-0"></div>
+    <section className="pt-24 md:pt-48 pb-8 md:pb-12 px-4 md:px-6 flex flex-col items-center text-center relative min-h-screen transition-colors duration-500 overflow-hidden max-w-full">
+      <div className="absolute top-[40%] left-1/2 -translate-x-1/2 w-[80%] max-w-[100vw] h-[50%] bg-maroon-900/10 blur-[100px] md:blur-[180px] rounded-full pointer-events-none z-0"></div>
+      <div className="absolute bottom-0 right-0 w-[60%] max-w-[50vw] h-[40%] bg-maroon-900/10 blur-[80px] md:blur-[150px] rounded-tl-[100%] pointer-events-none z-0"></div>
+      <div className="absolute bottom-0 right-0 w-[30%] max-w-[30vw] h-[30%] bg-maroon-900/20 blur-[60px] md:blur-[100px] rounded-full pointer-events-none z-0"></div>
 
       <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-maroon-900/30 bg-maroon-900/10 text-maroon-700 dark:text-maroon-500 text-[10px] md:text-xs font-bold uppercase tracking-[0.25em] mb-5 md:mb-7 animate-pulse relative z-20">
         <span className="w-2 h-2 rounded-full bg-maroon-500"></span>

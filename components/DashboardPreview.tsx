@@ -3,9 +3,9 @@ import { Logo } from './Logo';
 
 export const DashboardPreview: React.FC = () => {
   return (
-    <div className="w-full max-w-6xl mx-auto relative group">
+    <div className="w-full max-w-6xl mx-auto relative group overflow-hidden">
       {/* Subtle Dynamic Glow Layer */}
-      <div className="absolute inset-0 bg-maroon-900/[0.03] dark:bg-maroon-900/20 blur-[120px] -z-10 rounded-[4rem] scale-110 group-hover:bg-maroon-900/[0.05] dark:group-hover:bg-maroon-900/30 transition-all duration-700"></div>
+      <div className="absolute inset-0 bg-maroon-900/[0.03] dark:bg-maroon-900/20 blur-[60px] md:blur-[120px] -z-10 rounded-[2rem] md:rounded-[4rem] scale-100 md:scale-110 group-hover:bg-maroon-900/[0.05] dark:group-hover:bg-maroon-900/30 transition-all duration-700"></div>
       
       {/* Mobile "Image" View - Compact */}
       <div className="block md:hidden px-4">
