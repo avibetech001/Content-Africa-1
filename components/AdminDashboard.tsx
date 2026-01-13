@@ -1,7 +1,6 @@
 
 import React, { useContext, useState, useEffect, useMemo } from 'react';
 import { ThemeContext } from '../App';
-import { dbService } from '../services/dbService';
 
 interface AdminSidebarItemProps {
   icon: string;
@@ -30,50 +29,185 @@ const AdminSidebarItem: React.FC<AdminSidebarItemProps> = ({ icon, label, active
   </button>
 );
 
+async function adminFetch(endpoint: string, options?: RequestInit) {
+  const response = await fetch(`/api/admin${endpoint}`, {
+    ...options,
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...options?.headers,
+    },
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ message: 'Request failed' }));
+    throw new Error(error.message);
+  }
+  return response.json();
+}
+
 export const AdminDashboard: React.FC = () => {
   const { branding, updateBranding, siteContent, updateSiteContent, setView, logout, userName } = useContext(ThemeContext);
   const [activeTab, setTab] = useState('dashboard');
   
+  const [stats, setStats] = useState<any>(null);
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [allCampaigns, setAllCampaigns] = useState<any[]>([]);
+  const [moderationQueue, setModerationQueue] = useState<any[]>([]);
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [analyticsData, setAnalyticsData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const fetchAdminData = async () => {
-    setLoading(true);
+  const [userFilter, setUserFilter] = useState('all');
+  const [userSearch, setUserSearch] = useState('');
+  const [campaignFilter, setCampaignFilter] = useState('all');
+  const [editingUser, setEditingUser] = useState<any>(null);
+
+  const fetchStats = async () => {
     try {
-      const [users, campaigns] = await Promise.all([
-        dbService.getAllProfiles(),
-        dbService.getAllCampaigns()
+      const data = await adminFetch('/stats');
+      setStats(data);
+    } catch (err: any) {
+      console.error('Failed to fetch stats:', err);
+    }
+  };
+
+  const fetchUsers = async () => {
+    try {
+      const data = await adminFetch(`/users?role=${userFilter}&search=${userSearch}`);
+      setAllUsers(data);
+    } catch (err: any) {
+      console.error('Failed to fetch users:', err);
+    }
+  };
+
+  const fetchCampaigns = async () => {
+    try {
+      const data = await adminFetch(`/campaigns?status=${campaignFilter}`);
+      setAllCampaigns(data);
+    } catch (err: any) {
+      console.error('Failed to fetch campaigns:', err);
+    }
+  };
+
+  const fetchModeration = async () => {
+    try {
+      const data = await adminFetch('/moderation?status=pending');
+      setModerationQueue(data);
+    } catch (err: any) {
+      console.error('Failed to fetch moderation:', err);
+    }
+  };
+
+  const fetchAuditLogs = async () => {
+    try {
+      const data = await adminFetch('/audit-logs?limit=50');
+      setAuditLogs(data);
+    } catch (err: any) {
+      console.error('Failed to fetch audit logs:', err);
+    }
+  };
+
+  const fetchAnalytics = async () => {
+    try {
+      const data = await adminFetch('/analytics/overview');
+      setAnalyticsData(data);
+    } catch (err: any) {
+      console.error('Failed to fetch analytics:', err);
+    }
+  };
+
+  const fetchAllData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      await Promise.all([
+        fetchStats(),
+        fetchUsers(),
+        fetchCampaigns(),
+        fetchModeration(),
+        fetchAnalytics()
       ]);
-      setAllUsers(users || []);
-      setAllCampaigns(campaigns || []);
-    } catch (err) {
-      console.error("Admin Dashboard Fetch failed:", err);
+    } catch (err: any) {
+      setError(err.message || 'Failed to load admin data');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchAdminData();
+    fetchAllData();
   }, []);
 
-  const financials = useMemo(() => {
-    const total = allCampaigns.reduce((acc, c) => {
-      const budget = parseFloat(c.budget?.replace(/[^0-9.]/g, '') || '0');
-      return acc + budget;
-    }, 0);
-    return { gross: total, payouts: total * 0.8, commission: total * 0.2 };
-  }, [allCampaigns]);
+  useEffect(() => {
+    if (!loading) fetchUsers();
+  }, [userFilter, userSearch]);
 
-  const handleVerifyUser = async (userId: string, currentOnboarded: boolean) => {
-    await dbService.verifyUser(userId, !currentOnboarded);
-    fetchAdminData();
+  useEffect(() => {
+    if (!loading) fetchCampaigns();
+  }, [campaignFilter]);
+
+  const handleUpdateUser = async (userId: string, updates: any) => {
+    try {
+      await adminFetch(`/users/${userId}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates),
+      });
+      fetchUsers();
+      fetchStats();
+      setEditingUser(null);
+    } catch (err: any) {
+      alert('Failed to update user: ' + err.message);
+    }
   };
 
-  const handleCampaignAction = async (campaignId: string, status: string) => {
-    await dbService.updateCampaignStatus(campaignId, status);
-    fetchAdminData();
+  const handleDeleteUser = async (userId: string) => {
+    if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) return;
+    try {
+      await adminFetch(`/users/${userId}`, { method: 'DELETE' });
+      fetchUsers();
+      fetchStats();
+    } catch (err: any) {
+      alert('Failed to delete user: ' + err.message);
+    }
+  };
+
+  const handleUpdateCampaign = async (campaignId: string, updates: any) => {
+    try {
+      await adminFetch(`/campaigns/${campaignId}`, {
+        method: 'PUT',
+        body: JSON.stringify(updates),
+      });
+      fetchCampaigns();
+      fetchStats();
+    } catch (err: any) {
+      alert('Failed to update campaign: ' + err.message);
+    }
+  };
+
+  const handleModerateItem = async (itemId: string, status: string, notes?: string) => {
+    try {
+      await adminFetch(`/moderation/${itemId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status, reviewNotes: notes }),
+      });
+      fetchModeration();
+      fetchStats();
+    } catch (err: any) {
+      alert('Failed to moderate item: ' + err.message);
+    }
+  };
+
+  const handleSaveSiteContent = async (section: string, content: any) => {
+    try {
+      await adminFetch(`/site-content/${section}`, {
+        method: 'PUT',
+        body: JSON.stringify({ content }),
+      });
+      alert('Content saved successfully!');
+    } catch (err: any) {
+      alert('Failed to save content: ' + err.message);
+    }
   };
 
   const renderContent = () => {
@@ -81,7 +215,18 @@ export const AdminDashboard: React.FC = () => {
       return (
         <div className="flex flex-col items-center justify-center py-40 opacity-20">
           <div className="w-12 h-12 border-4 border-white/20 border-t-maroon-900 rounded-full animate-spin mb-4"></div>
-          <p className="font-black uppercase tracking-widest text-xs text-white">Syncing Global Console...</p>
+          <p className="font-black uppercase tracking-widest text-xs text-white">Loading Admin Console...</p>
+        </div>
+      );
+    }
+
+    if (error) {
+      return (
+        <div className="flex flex-col items-center justify-center py-40">
+          <span className="material-symbols-outlined text-6xl text-red-500 mb-4">error</span>
+          <p className="text-red-400 font-bold mb-2">Access Denied</p>
+          <p className="text-zinc-500 text-sm mb-4">{error}</p>
+          <button onClick={() => setView('landing')} className="px-4 py-2 bg-maroon-900 rounded-lg text-white text-sm">Return to Home</button>
         </div>
       );
     }
@@ -91,120 +236,323 @@ export const AdminDashboard: React.FC = () => {
         return (
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <StatCard label="Total Users" value={allUsers.length.toLocaleString()} trend="+5.2%" trendUp icon="group" />
-              <StatCard label="Active Campaigns" value={allCampaigns.length.toLocaleString()} trend="+12.1%" trendUp icon="campaign" />
-              <StatCard label="Pending Payments" value="$12,200" trend="8 pending" warning icon="payments" />
-              <StatCard label="System Health" value="98%" trend="Stable" icon="dns" />
-            </div>
-
-            <div className="bg-[#1E1E1E] rounded-xl border border-[#333] shadow-sm overflow-hidden">
-               <div className="p-6 border-b border-[#333] flex items-center justify-between">
-                 <div className="flex items-center gap-3">
-                   <div className="bg-maroon-900/20 p-2 rounded-lg"><span className="material-symbols-outlined text-maroon-500 text-[24px]">tune</span></div>
-                   <div className="text-left">
-                     <h3 className="text-lg font-semibold text-white">Front-End Customization</h3>
-                     <p className="text-sm text-zinc-500">Manage site branding and content</p>
-                   </div>
-                 </div>
-                 <button onClick={() => setView('landing')} className="text-maroon-500 hover:text-white hover:bg-maroon-900/20 bg-maroon-900/10 px-3 py-1.5 rounded-lg text-sm font-medium border border-maroon-900/20">Preview Changes</button>
-               </div>
-               <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#333]">
-                 <div className="p-6 space-y-6">
-                   <h4 className="text-white font-medium flex items-center gap-2"><span className="material-symbols-outlined text-[20px] text-zinc-500">palette</span> Branding & Colors</h4>
-                   <div className="flex items-center gap-4">
-                     <ColorInput value={branding.primaryColor} label="Primary" onChange={(c:string) => updateBranding({primaryColor: c})} />
-                     <ColorInput value={branding.bgDark} label="Bg Dark" onChange={(c:string) => updateBranding({bgDark: c})} />
-                     <ColorInput value={branding.accentColor} label="Accent" onChange={(c:string) => updateBranding({accentColor: c})} />
-                   </div>
-                 </div>
-                 <div className="p-6 space-y-4">
-                   <h4 className="text-white font-medium flex items-center gap-2"><span className="material-symbols-outlined text-[20px] text-zinc-500">article</span> Pages</h4>
-                   <div className="space-y-2">
-                     <div className="flex items-center justify-between p-2 bg-[#121212] rounded-lg border border-[#333]">
-                        <span className="text-xs text-white">Landing Page</span>
-                        <button onClick={() => setTab('pages')} className="material-symbols-outlined text-sm text-zinc-500">edit</button>
-                     </div>
-                     <button className="w-full py-2 text-xs font-medium text-maroon-500 border border-maroon-900/20 rounded-lg hover:bg-maroon-900/10 flex items-center justify-center gap-1">
-                        <span className="material-symbols-outlined text-[16px]">add</span> Add Page
-                     </button>
-                   </div>
-                 </div>
-                 <div className="p-6 space-y-4">
-                   <h4 className="text-white font-medium flex items-center gap-2"><span className="material-symbols-outlined text-[20px] text-zinc-500">image</span> Library</h4>
-                   <div className="grid grid-cols-3 gap-2">
-                      {[1,2,3].map(i => <div key={i} className="aspect-square bg-[#121212] rounded-lg border border-[#333] bg-cover bg-center" style={{backgroundImage: `url('https://picsum.photos/seed/${i+50}/100')`}}></div>)}
-                   </div>
-                 </div>
-               </div>
+              <StatCard label="Total Users" value={stats?.users?.total || 0} subtext={`${stats?.users?.creators || 0} creators, ${stats?.users?.brands || 0} brands`} icon="group" />
+              <StatCard label="Active Campaigns" value={stats?.campaigns?.active || 0} subtext={`${stats?.campaigns?.total || 0} total`} icon="campaign" />
+              <StatCard label="Pending Moderation" value={stats?.moderation?.pending || 0} subtext="Items to review" warning={stats?.moderation?.pending > 0} icon="verified_user" />
+              <StatCard label="Revenue (Released)" value={`$${parseFloat(stats?.payments?.releasedAmount || 0).toLocaleString()}`} subtext={`$${parseFloat(stats?.payments?.pendingAmount || 0).toLocaleString()} pending`} icon="payments" />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 bg-[#1E1E1E] rounded-xl border border-[#333] p-6 shadow-sm text-left">
                 <div className="flex items-center justify-between mb-6">
-                  <div><h3 className="text-lg font-semibold text-white">Platform Growth</h3><p className="text-sm text-zinc-500">Signup velocity</p></div>
+                  <div><h3 className="text-lg font-semibold text-white">30-Day Overview</h3><p className="text-sm text-zinc-500">Recent platform activity</p></div>
                 </div>
-                <div className="h-64 relative">
-                   <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 800 200">
-                     <path d="M0,150 C50,140 100,160 150,120 C200,80 250,100 300,70 C350,40 400,60 450,40 C500,20 550,50 600,30 C650,10 700,40 750,20 L800,10 L800,200 L0,200 Z" fill="rgba(212,17,50,0.1)" />
-                     <path d="M0,150 C50,140 100,160 150,120 C200,80 250,100 300,70 C350,40 400,60 450,40 C500,20 550,50 600,30 C650,10 700,40 750,20 L800,10" fill="none" stroke="#D41132" strokeWidth="3" />
-                   </svg>
+                <div className="grid grid-cols-3 gap-6">
+                  <div className="bg-[#121212] rounded-lg p-4 border border-[#333]">
+                    <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">New Users</p>
+                    <p className="text-2xl font-bold text-white">{analyticsData?.newUsersLast30Days || 0}</p>
+                  </div>
+                  <div className="bg-[#121212] rounded-lg p-4 border border-[#333]">
+                    <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">New Campaigns</p>
+                    <p className="text-2xl font-bold text-white">{analyticsData?.newCampaignsLast30Days || 0}</p>
+                  </div>
+                  <div className="bg-[#121212] rounded-lg p-4 border border-[#333]">
+                    <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">Revenue</p>
+                    <p className="text-2xl font-bold text-white">${parseFloat(analyticsData?.revenueLast30Days || 0).toLocaleString()}</p>
+                  </div>
                 </div>
               </div>
-              <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-6 shadow-sm flex flex-col text-left">
-                <h3 className="text-lg font-semibold text-white mb-2">Revenue</h3>
-                <p className="text-sm text-zinc-500 mb-6">Distribution source</p>
-                <div className="flex-1 flex flex-col items-center justify-center relative">
-                   <div className="relative size-44">
-                     <svg className="size-full transform -rotate-90" viewBox="0 0 100 100">
-                       <circle className="text-[#333]" cx="50" cy="50" fill="transparent" r="40" stroke="currentColor" strokeWidth="10"></circle>
-                       <circle className="text-maroon-600" cx="50" cy="50" fill="transparent" r="40" stroke="currentColor" strokeDasharray="175 251.2" strokeWidth="10"></circle>
-                     </svg>
-                     <div className="absolute inset-0 flex flex-col items-center justify-center">
-                       <span className="text-3xl font-bold text-white">$450k</span>
-                       <span className="text-xs text-zinc-500 uppercase font-medium">Total</span>
-                     </div>
-                   </div>
+              <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-6 shadow-sm text-left">
+                <h3 className="text-lg font-semibold text-white mb-4">Quick Actions</h3>
+                <div className="space-y-3">
+                  <button onClick={() => setTab('users')} className="w-full flex items-center gap-3 p-3 bg-[#121212] rounded-lg border border-[#333] hover:border-maroon-900/50 transition-colors">
+                    <span className="material-symbols-outlined text-maroon-500">person_add</span>
+                    <span className="text-sm text-white">Manage Users</span>
+                  </button>
+                  <button onClick={() => setTab('campaigns')} className="w-full flex items-center gap-3 p-3 bg-[#121212] rounded-lg border border-[#333] hover:border-maroon-900/50 transition-colors">
+                    <span className="material-symbols-outlined text-maroon-500">campaign</span>
+                    <span className="text-sm text-white">Review Campaigns</span>
+                  </button>
+                  <button onClick={() => setTab('content')} className="w-full flex items-center gap-3 p-3 bg-[#121212] rounded-lg border border-[#333] hover:border-maroon-900/50 transition-colors">
+                    <span className="material-symbols-outlined text-maroon-500">edit_note</span>
+                    <span className="text-sm text-white">Edit Site Content</span>
+                  </button>
                 </div>
               </div>
             </div>
           </div>
         );
+
       case 'users':
         return (
-          <div className="bg-[#1E1E1E] rounded-xl border border-[#333] overflow-hidden text-left">
-            <div className="p-6 border-b border-[#333]"><h3 className="text-lg font-semibold text-white">Registry Oversight</h3></div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b border-[#333] text-zinc-500 text-[10px] uppercase font-bold tracking-widest">
-                    <th className="p-6">User</th>
-                    <th className="p-6">Role</th>
-                    <th className="p-6">Location</th>
-                    <th className="p-6">Status</th>
-                    <th className="p-6 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#333]">
-                  {allUsers.map((u) => (
-                    <tr key={u.id} className="hover:bg-white/[0.02] transition-colors">
-                      <td className="p-6"><div className="flex items-center gap-3"><div className="size-8 rounded-full bg-[#121212] flex items-center justify-center text-white font-bold">{u.full_name?.charAt(0)}</div><div><p className="text-sm font-bold text-white">{u.full_name}</p><p className="text-[10px] text-zinc-500">{u.email}</p></div></div></td>
-                      <td className="p-6 text-sm text-zinc-300 capitalize">{u.role}</td>
-                      <td className="p-6 text-sm text-zinc-300">{u.location}</td>
-                      <td className="p-6">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border ${u.onboarded ? 'bg-emerald-900/10 text-emerald-500 border-emerald-900/20' : 'bg-amber-900/10 text-amber-500 border-amber-900/20'}`}>
-                          {u.onboarded ? 'Verified' : 'Pending'}
-                        </span>
-                      </td>
-                      <td className="p-6 text-right">
-                        <button onClick={() => handleVerifyUser(u.id, !!u.onboarded)} className="text-xs font-bold uppercase tracking-widest text-maroon-500 hover:text-white transition-colors">{u.onboarded ? 'Suspend' : 'Verify'}</button>
-                      </td>
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center gap-4 bg-[#1E1E1E] rounded-xl border border-[#333] p-4">
+              <div className="flex-1 min-w-[200px]">
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><span className="material-symbols-outlined text-zinc-500 text-[18px]">search</span></span>
+                  <input 
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    className="block w-full pl-10 pr-3 py-2 border border-[#333] rounded-lg bg-[#121212] text-white placeholder-zinc-500 focus:outline-none focus:border-maroon-600 text-sm" 
+                    placeholder="Search users..." 
+                  />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                {['all', 'creator', 'brand', 'admin'].map(role => (
+                  <button 
+                    key={role}
+                    onClick={() => setUserFilter(role)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors ${userFilter === role ? 'bg-maroon-900 text-white' : 'bg-[#121212] text-zinc-500 border border-[#333] hover:text-white'}`}
+                  >
+                    {role}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-[#1E1E1E] rounded-xl border border-[#333] overflow-hidden text-left">
+              <div className="p-6 border-b border-[#333] flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-white">User Management</h3>
+                <span className="text-zinc-500 text-sm">{allUsers.length} users</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-[#333] text-zinc-500 text-[10px] uppercase font-bold tracking-widest">
+                      <th className="p-4">User</th>
+                      <th className="p-4">Role</th>
+                      <th className="p-4">Location</th>
+                      <th className="p-4">Status</th>
+                      <th className="p-4">Joined</th>
+                      <th className="p-4 text-right">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#333]">
+                    {allUsers.map((u) => (
+                      <tr key={u.id} className="hover:bg-white/[0.02] transition-colors">
+                        <td className="p-4">
+                          <div className="flex items-center gap-3">
+                            <img src={u.avatarUrl || `https://ui-avatars.com/api/?name=${u.fullName}&background=7e1122&color=fff`} className="size-8 rounded-full object-cover" alt="" />
+                            <div>
+                              <p className="text-sm font-bold text-white">{u.fullName}</p>
+                              <p className="text-[10px] text-zinc-500">{u.email}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <select 
+                            value={u.role} 
+                            onChange={(e) => handleUpdateUser(u.id, { role: e.target.value })}
+                            className="bg-[#121212] border border-[#333] rounded px-2 py-1 text-xs text-white"
+                          >
+                            <option value="creator">Creator</option>
+                            <option value="brand">Brand</option>
+                            <option value="admin">Admin</option>
+                          </select>
+                        </td>
+                        <td className="p-4 text-sm text-zinc-300">{u.location || '-'}</td>
+                        <td className="p-4">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border ${u.onboarded ? 'bg-emerald-900/10 text-emerald-500 border-emerald-900/20' : 'bg-amber-900/10 text-amber-500 border-amber-900/20'}`}>
+                            {u.onboarded ? 'Active' : 'Pending'}
+                          </span>
+                        </td>
+                        <td className="p-4 text-sm text-zinc-500">{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '-'}</td>
+                        <td className="p-4 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <button 
+                              onClick={() => handleUpdateUser(u.id, { onboarded: !u.onboarded })}
+                              className="text-xs font-bold uppercase tracking-widest text-maroon-500 hover:text-white transition-colors"
+                            >
+                              {u.onboarded ? 'Suspend' : 'Activate'}
+                            </button>
+                            <button 
+                              onClick={() => handleDeleteUser(u.id)}
+                              className="text-xs font-bold uppercase tracking-widest text-red-500 hover:text-red-400 transition-colors"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {allUsers.length === 0 && (
+                  <div className="p-12 text-center text-zinc-500">No users found</div>
+                )}
+              </div>
             </div>
           </div>
         );
+
+      case 'campaigns':
+        return (
+          <div className="space-y-6">
+            <div className="flex items-center gap-4 bg-[#1E1E1E] rounded-xl border border-[#333] p-4">
+              <div className="flex gap-2">
+                {['all', 'draft', 'active', 'paused', 'completed'].map(status => (
+                  <button 
+                    key={status}
+                    onClick={() => setCampaignFilter(status)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors ${campaignFilter === status ? 'bg-maroon-900 text-white' : 'bg-[#121212] text-zinc-500 border border-[#333] hover:text-white'}`}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-[#1E1E1E] rounded-xl border border-[#333] overflow-hidden text-left">
+              <div className="p-6 border-b border-[#333] flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-white">Campaign Management</h3>
+                <span className="text-zinc-500 text-sm">{allCampaigns.length} campaigns</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-[#333] text-zinc-500 text-[10px] uppercase font-bold tracking-widest">
+                      <th className="p-4">Campaign</th>
+                      <th className="p-4">Budget</th>
+                      <th className="p-4">Platform</th>
+                      <th className="p-4">Status</th>
+                      <th className="p-4">Created</th>
+                      <th className="p-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#333]">
+                    {allCampaigns.map((c) => (
+                      <tr key={c.id} className="hover:bg-white/[0.02] transition-colors">
+                        <td className="p-4">
+                          <div>
+                            <p className="text-sm font-bold text-white">{c.title}</p>
+                            <p className="text-[10px] text-zinc-500 truncate max-w-[200px]">{c.description}</p>
+                          </div>
+                        </td>
+                        <td className="p-4 text-sm text-white font-medium">${parseFloat(c.budget || 0).toLocaleString()}</td>
+                        <td className="p-4 text-sm text-zinc-300 capitalize">{c.platform || '-'}</td>
+                        <td className="p-4">
+                          <select 
+                            value={c.status} 
+                            onChange={(e) => handleUpdateCampaign(c.id, { status: e.target.value })}
+                            className="bg-[#121212] border border-[#333] rounded px-2 py-1 text-xs text-white"
+                          >
+                            <option value="draft">Draft</option>
+                            <option value="active">Active</option>
+                            <option value="paused">Paused</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                          </select>
+                        </td>
+                        <td className="p-4 text-sm text-zinc-500">{c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '-'}</td>
+                        <td className="p-4 text-right">
+                          <button 
+                            onClick={() => handleUpdateCampaign(c.id, { status: c.status === 'active' ? 'paused' : 'active' })}
+                            className="text-xs font-bold uppercase tracking-widest text-maroon-500 hover:text-white transition-colors"
+                          >
+                            {c.status === 'active' ? 'Pause' : 'Activate'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {allCampaigns.length === 0 && (
+                  <div className="p-12 text-center text-zinc-500">No campaigns found</div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'moderation':
+        return (
+          <div className="space-y-6">
+            <div className="bg-[#1E1E1E] rounded-xl border border-[#333] overflow-hidden text-left">
+              <div className="p-6 border-b border-[#333] flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-white">Moderation Queue</h3>
+                <span className="text-zinc-500 text-sm">{moderationQueue.length} pending items</span>
+              </div>
+              {moderationQueue.length > 0 ? (
+                <div className="divide-y divide-[#333]">
+                  {moderationQueue.map((item) => (
+                    <div key={item.id} className="p-6 flex items-start justify-between">
+                      <div>
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="px-2 py-0.5 bg-amber-900/20 text-amber-500 rounded text-[10px] font-bold uppercase">{item.targetType}</span>
+                          <span className="text-zinc-500 text-xs">ID: {item.targetId}</span>
+                        </div>
+                        <p className="text-white text-sm mb-1">{item.reason || 'No reason provided'}</p>
+                        <p className="text-zinc-500 text-xs">{new Date(item.createdAt).toLocaleString()}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <button 
+                          onClick={() => handleModerateItem(item.id, 'approved')}
+                          className="px-3 py-1.5 bg-emerald-900/20 text-emerald-500 rounded-lg text-xs font-bold hover:bg-emerald-900/40 transition-colors"
+                        >
+                          Approve
+                        </button>
+                        <button 
+                          onClick={() => handleModerateItem(item.id, 'rejected')}
+                          className="px-3 py-1.5 bg-red-900/20 text-red-500 rounded-lg text-xs font-bold hover:bg-red-900/40 transition-colors"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-12 text-center text-zinc-500">
+                  <span className="material-symbols-outlined text-4xl mb-2 block">check_circle</span>
+                  All clear! No items pending review.
+                </div>
+              )}
+            </div>
+          </div>
+        );
+
+      case 'content':
+        return (
+          <div className="space-y-6">
+            <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-8 text-left space-y-8">
+              <div className="flex items-center justify-between">
+                <h3 className="text-white text-xl font-bold">Site Content Editor</h3>
+                <button onClick={() => setView('landing')} className="text-maroon-500 hover:text-white text-sm font-medium flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[16px]">visibility</span> Preview Site
+                </button>
+              </div>
+              
+              <div className="space-y-6">
+                <h4 className="text-white font-semibold border-b border-[#333] pb-2">Hero Section</h4>
+                <AdminInput label="Badge Text" value={siteContent.hero.badge} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, badge: v}})} />
+                <AdminInput label="Title" value={siteContent.hero.title} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, title: v}})} />
+                <AdminInput label="Gradient Text" value={siteContent.hero.titleGradient} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, titleGradient: v}})} />
+                <AdminInput label="Subtitle" value={siteContent.hero.subtitle} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, subtitle: v}})} />
+                <div className="grid grid-cols-2 gap-4">
+                  <AdminInput label="Primary CTA" value={siteContent.hero.primaryCTA} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, primaryCTA: v}})} />
+                  <AdminInput label="Secondary CTA" value={siteContent.hero.secondaryCTA} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, secondaryCTA: v}})} />
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                <h4 className="text-white font-semibold border-b border-[#333] pb-2">Final CTA Section</h4>
+                <AdminInput label="Title" value={siteContent.finalCTA.title} onChange={(v:string) => updateSiteContent({finalCTA: {...siteContent.finalCTA, title: v}})} />
+                <AdminInput label="Highlight" value={siteContent.finalCTA.highlight} onChange={(v:string) => updateSiteContent({finalCTA: {...siteContent.finalCTA, highlight: v}})} />
+                <AdminInput label="Subtitle" value={siteContent.finalCTA.subtitle} onChange={(v:string) => updateSiteContent({finalCTA: {...siteContent.finalCTA, subtitle: v}})} />
+                <AdminInput label="Button Text" value={siteContent.finalCTA.buttonText} onChange={(v:string) => updateSiteContent({finalCTA: {...siteContent.finalCTA, buttonText: v}})} />
+              </div>
+
+              <button 
+                onClick={() => handleSaveSiteContent('hero', siteContent.hero)}
+                className="bg-maroon-900 text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-maroon-800 transition-colors"
+              >
+                Save Changes
+              </button>
+            </div>
+          </div>
+        );
+
       case 'branding':
         return (
           <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-10 text-left space-y-10">
@@ -214,21 +562,62 @@ export const AdminDashboard: React.FC = () => {
               <ColorInput label="Background Dark" value={branding.bgDark} onChange={(c:string) => updateBranding({bgDark: c})} />
               <ColorInput label="Accent Color" value={branding.accentColor} onChange={(c:string) => updateBranding({accentColor: c})} />
             </div>
+            <p className="text-zinc-500 text-sm">Changes are applied in real-time. Click "Preview Site" to see the effects.</p>
+            <button onClick={() => setView('landing')} className="bg-maroon-900 text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-maroon-800 transition-colors">
+              Preview Site
+            </button>
           </div>
         );
-      case 'pages':
+
+      case 'analytics':
         return (
-          <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-10 text-left space-y-8">
-            <h3 className="text-white text-xl font-bold mb-6">Page Content Editor</h3>
-            <div className="space-y-6">
-              <AdminInput label="Hero Title" value={siteContent.hero.title} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, title: v}})} />
-              <AdminInput label="Hero Gradient Text" value={siteContent.hero.titleGradient} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, titleGradient: v}})} />
-              <AdminInput label="Final CTA Title" value={siteContent.finalCTA.title} onChange={(v:string) => updateSiteContent({finalCTA: {...siteContent.finalCTA, title: v}})} />
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-6 text-left">
+                <p className="text-zinc-500 text-xs uppercase tracking-wider mb-2">Total Users</p>
+                <p className="text-3xl font-bold text-white">{stats?.users?.total || 0}</p>
+                <p className="text-sm text-zinc-500 mt-1">{stats?.users?.creators || 0} creators, {stats?.users?.brands || 0} brands</p>
+              </div>
+              <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-6 text-left">
+                <p className="text-zinc-500 text-xs uppercase tracking-wider mb-2">Total Campaigns</p>
+                <p className="text-3xl font-bold text-white">{stats?.campaigns?.total || 0}</p>
+                <p className="text-sm text-zinc-500 mt-1">{stats?.campaigns?.active || 0} active, {stats?.campaigns?.completed || 0} completed</p>
+              </div>
+              <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-6 text-left">
+                <p className="text-zinc-500 text-xs uppercase tracking-wider mb-2">Total Revenue</p>
+                <p className="text-3xl font-bold text-white">${parseFloat(stats?.payments?.totalAmount || 0).toLocaleString()}</p>
+                <p className="text-sm text-zinc-500 mt-1">${parseFloat(stats?.payments?.releasedAmount || 0).toLocaleString()} released</p>
+              </div>
             </div>
           </div>
         );
+
+      case 'audit':
+        return (
+          <div className="bg-[#1E1E1E] rounded-xl border border-[#333] overflow-hidden text-left">
+            <div className="p-6 border-b border-[#333] flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-white">Audit Logs</h3>
+              <button onClick={fetchAuditLogs} className="text-maroon-500 text-sm font-medium">Refresh</button>
+            </div>
+            <div className="divide-y divide-[#333] max-h-[600px] overflow-y-auto">
+              {auditLogs.map((log) => (
+                <div key={log.id} className="p-4 flex items-start justify-between">
+                  <div>
+                    <p className="text-white text-sm font-medium">{log.action}</p>
+                    <p className="text-zinc-500 text-xs">{log.targetType ? `${log.targetType}: ${log.targetId}` : 'System action'}</p>
+                  </div>
+                  <p className="text-zinc-600 text-xs">{new Date(log.createdAt).toLocaleString()}</p>
+                </div>
+              ))}
+              {auditLogs.length === 0 && (
+                <div className="p-12 text-center text-zinc-500">No audit logs yet</div>
+              )}
+            </div>
+          </div>
+        );
+
       default:
-        return <div className="py-20 text-zinc-500 font-bold uppercase tracking-widest bg-white/5 rounded-xl border border-dashed border-[#333]">Module Coming Soon</div>;
+        return <div className="py-20 text-zinc-500 font-bold uppercase tracking-widest bg-white/5 rounded-xl border border-dashed border-[#333] text-center">Module Coming Soon</div>;
     }
   };
 
@@ -244,18 +633,19 @@ export const AdminDashboard: React.FC = () => {
         </div>
         <nav className="flex-1 overflow-y-auto px-4 py-2 space-y-1">
           <AdminSidebarItem icon="dashboard" label="Dashboard" active={activeTab === 'dashboard'} onClick={() => setTab('dashboard')} />
-          <AdminSidebarItem icon="group" label="User Management" active={activeTab === 'users'} onClick={() => setTab('users')} />
-          <AdminSidebarItem icon="verified_user" label="Moderation" active={activeTab === 'moderation'} onClick={() => setTab('moderation')} badge="12" />
+          <AdminSidebarItem icon="group" label="Users" active={activeTab === 'users'} onClick={() => setTab('users')} badge={String(stats?.users?.total || 0)} />
           <AdminSidebarItem icon="campaign" label="Campaigns" active={activeTab === 'campaigns'} onClick={() => setTab('campaigns')} />
-          <AdminSidebarItem icon="payments" label="Payments" active={activeTab === 'payments'} onClick={() => setTab('payments')} />
+          <AdminSidebarItem icon="verified_user" label="Moderation" active={activeTab === 'moderation'} onClick={() => setTab('moderation')} badge={stats?.moderation?.pending > 0 ? String(stats.moderation.pending) : undefined} />
+          <AdminSidebarItem icon="analytics" label="Analytics" active={activeTab === 'analytics'} onClick={() => { setTab('analytics'); fetchAnalytics(); }} />
           <div className="h-px bg-[#333] my-4 mx-2"></div>
+          <AdminSidebarItem icon="edit_note" label="Site Content" active={activeTab === 'content'} onClick={() => setTab('content')} />
           <AdminSidebarItem icon="palette" label="Branding" active={activeTab === 'branding'} onClick={() => setTab('branding')} />
-          <AdminSidebarItem icon="web" label="Pages" active={activeTab === 'pages'} onClick={() => setTab('pages')} />
+          <AdminSidebarItem icon="history" label="Audit Logs" active={activeTab === 'audit'} onClick={() => { setTab('audit'); fetchAuditLogs(); }} />
         </nav>
         <div className="p-4 border-t border-[#333]">
            <button onClick={logout} className="flex items-center gap-3 p-2 rounded-lg hover:bg-white/5 cursor-pointer transition-colors w-full">
              <div className="size-8 rounded-full bg-[#333] flex items-center justify-center border border-[#444]"><span className="material-symbols-outlined text-sm text-zinc-400">person</span></div>
-             <div className="flex flex-col overflow-hidden text-left"><p className="text-white text-sm font-medium truncate">Admin User</p><p className="text-zinc-600 text-[10px] truncate">Super Admin</p></div>
+             <div className="flex flex-col overflow-hidden text-left"><p className="text-white text-sm font-medium truncate">{userName || 'Admin'}</p><p className="text-zinc-600 text-[10px] truncate">Administrator</p></div>
            </button>
         </div>
       </aside>
@@ -264,10 +654,12 @@ export const AdminDashboard: React.FC = () => {
         <header className="flex items-center justify-between border-b border-[#333] h-16 px-6 bg-[#121212]/80 backdrop-blur-sm z-20 shrink-0">
           <div className="relative w-full max-w-md hidden md:block">
             <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><span className="material-symbols-outlined text-zinc-500 text-[20px]">search</span></span>
-            <input className="block w-full pl-10 pr-3 py-2 border border-[#333] rounded-lg leading-5 bg-[#1E1E1E] text-white placeholder-zinc-500 focus:outline-none focus:border-maroon-600 sm:text-sm transition-all" placeholder="Search system..." type="text"/>
+            <input className="block w-full pl-10 pr-3 py-2 border border-[#333] rounded-lg leading-5 bg-[#1E1E1E] text-white placeholder-zinc-500 focus:outline-none focus:border-maroon-600 sm:text-sm transition-all" placeholder="Search..." type="text"/>
           </div>
           <div className="flex items-center gap-4">
-            <button className="text-zinc-500 hover:text-white relative"><span className="material-symbols-outlined">notifications</span><span className="absolute top-0 right-0 block h-2 w-2 rounded-full bg-maroon-600 ring-2 ring-[#121212]"></span></button>
+            <button onClick={fetchAllData} className="text-zinc-500 hover:text-white" title="Refresh data">
+              <span className="material-symbols-outlined">refresh</span>
+            </button>
             <button onClick={() => setView('landing')} className="text-maroon-600 hover:text-white border border-maroon-900/20 bg-maroon-900/10 px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all">Exit Admin</button>
           </div>
         </header>
@@ -279,15 +671,14 @@ export const AdminDashboard: React.FC = () => {
   );
 };
 
-const StatCard = ({ label, value, trend, trendUp, warning, icon }: any) => (
+const StatCard = ({ label, value, subtext, warning, icon }: any) => (
   <div className="bg-[#1E1E1E] rounded-xl p-5 border border-[#333] shadow-sm text-left group hover:border-[#444] transition-colors">
     <div className="flex justify-between items-start mb-4">
       <div><p className="text-zinc-500 text-xs font-medium uppercase tracking-wider">{label}</p><h3 className="text-white text-2xl font-bold mt-1">{value}</h3></div>
       <div className="p-2 bg-[#121212] rounded-lg border border-[#333]"><span className="material-symbols-outlined text-zinc-500 text-[20px]">{icon}</span></div>
     </div>
     <div className="flex items-center text-xs">
-      <span className={`${trendUp ? 'text-emerald-500' : warning ? 'text-amber-500' : 'text-zinc-400'} font-medium flex items-center mr-2`}><span className="material-symbols-outlined text-[16px] mr-0.5">{trendUp ? 'trending_up' : warning ? 'hourglass_empty' : 'info'}</span> {trend}</span>
-      <span className="text-zinc-600">vs last month</span>
+      <span className={`${warning ? 'text-amber-500' : 'text-zinc-400'} font-medium`}>{subtext}</span>
     </div>
   </div>
 );

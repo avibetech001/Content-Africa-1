@@ -85,6 +85,51 @@ export const analytics = pgTable("analytics", {
   recordedAt: timestamp("recorded_at").defaultNow(),
 });
 
+export const siteContent = pgTable("site_content", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  section: varchar("section").notNull().unique(),
+  content: jsonb("content").notNull().default({}),
+  updatedBy: varchar("updated_by").references(() => profiles.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const platformSettings = pgTable("platform_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  key: varchar("key").notNull().unique(),
+  value: jsonb("value").notNull().default({}),
+  description: text("description"),
+  updatedBy: varchar("updated_by").references(() => profiles.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const moderationQueue = pgTable("moderation_queue", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  targetType: varchar("target_type", { enum: ["profile", "campaign", "message", "content"] }).notNull(),
+  targetId: varchar("target_id").notNull(),
+  reason: text("reason"),
+  status: varchar("status", { enum: ["pending", "approved", "rejected", "flagged"] }).default("pending"),
+  reviewedBy: varchar("reviewed_by").references(() => profiles.id),
+  reviewNotes: text("review_notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  reviewedAt: timestamp("reviewed_at"),
+});
+
+export const auditLogs = pgTable("audit_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  adminId: varchar("admin_id").references(() => profiles.id).notNull(),
+  action: varchar("action").notNull(),
+  targetType: varchar("target_type"),
+  targetId: varchar("target_id"),
+  details: jsonb("details").default({}),
+  ipAddress: varchar("ip_address"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_audit_logs_admin").on(table.adminId),
+  index("idx_audit_logs_action").on(table.action),
+]);
+
 import { users } from "./models/auth";
 
 export type Profile = typeof profiles.$inferSelect;
@@ -93,3 +138,7 @@ export type Campaign = typeof campaigns.$inferSelect;
 export type InsertCampaign = typeof campaigns.$inferInsert;
 export type Message = typeof messages.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
+export type SiteContent = typeof siteContent.$inferSelect;
+export type PlatformSetting = typeof platformSettings.$inferSelect;
+export type ModerationItem = typeof moderationQueue.$inferSelect;
+export type AuditLog = typeof auditLogs.$inferSelect;

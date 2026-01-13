@@ -2,6 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import cors from "cors";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 import { registerRoutes } from "./routes";
+import { registerAdminRoutes } from "./adminRoutes";
 import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
@@ -20,6 +21,7 @@ app.use(express.urlencoded({ extended: false }));
   await setupAuth(app);
   registerAuthRoutes(app);
   registerRoutes(app);
+  registerAdminRoutes(app);
 
   if (isProduction) {
     const distPath = path.resolve(__dirname, "../dist");
