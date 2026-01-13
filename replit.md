@@ -1,0 +1,82 @@
+# Content Africa - Influencer Marketing Platform
+
+## Overview
+
+Content Africa is an influencer marketing platform that connects African content creators with brands for sponsored campaigns. The platform enables brands to discover and collaborate with creators across the continent, while providing creators with tools to manage their profiles, track campaigns, and receive payments.
+
+Key features include:
+- AI-powered creator discovery and matching using Google Gemini
+- Creator profile management with social platform integration
+- Campaign creation, management, and analytics
+- Role-based dashboards for creators, brands, and admins
+- Real-time messaging and payment tracking
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 19 with TypeScript
+- **Build Tool**: Vite with React plugin
+- **Styling**: Tailwind CSS with custom design system (dark/light mode support)
+- **State Management**: React Context API for global state (theme, auth, user data)
+- **Data Fetching**: TanStack React Query for server state management
+- **UI Components**: Custom component library with glass-morphism design patterns
+
+The frontend uses a single-page application pattern with view-based routing managed through React state rather than a router library. Views include: landing, auth, discovery, dashboard, profile, onboarding, admin, and creators pages.
+
+### Backend Architecture
+- **Runtime**: Node.js with Express 5
+- **Language**: TypeScript compiled with tsx
+- **API Pattern**: RESTful endpoints under `/api` prefix
+- **Development**: Concurrent server (port 3001) and Vite dev server (port 5000) with proxy configuration
+
+### Database Layer
+- **ORM**: Drizzle ORM with PostgreSQL dialect
+- **Database**: Neon Serverless PostgreSQL (production) with Supabase fallback client
+- **Schema Location**: `shared/schema.ts`
+- **Key Tables**: users, sessions, profiles, campaigns, campaign_applications, messages, payments, analytics
+
+The schema supports multi-role users (creator, brand, admin) with extended JSON data for flexible creator profile attributes like platform stats and audience demographics.
+
+### Authentication System
+- **Provider**: Replit Auth (OpenID Connect)
+- **Session Storage**: PostgreSQL-backed sessions using connect-pg-simple
+- **Passport.js**: OIDC strategy for authentication flow
+- **Protected Routes**: `isAuthenticated` middleware for API protection
+
+Authentication flow: `/api/login` → Replit OIDC → callback → session creation → `/api/auth/user` for session validation.
+
+### AI Integration
+- **Provider**: Google Gemini API (`@google/genai`)
+- **Model**: gemini-3-flash-preview
+- **Features**: Campaign idea generation, creator matching/scouting
+- **Response Format**: Structured JSON with schema validation
+
+## External Dependencies
+
+### APIs and Services
+- **Google Gemini API**: AI-powered content generation and creator matching
+- **Replit Auth**: OpenID Connect authentication provider
+- **Supabase**: Database client for fallback/local development mode
+
+### Database
+- **Neon Serverless PostgreSQL**: Primary production database
+- **Connection**: WebSocket-based serverless connection pool
+
+### Key NPM Packages
+- `drizzle-orm` + `drizzle-kit`: Database ORM and migrations
+- `@neondatabase/serverless`: PostgreSQL driver
+- `@supabase/supabase-js`: Supabase client (used in dbService)
+- `openid-client`: OIDC authentication
+- `passport` + `express-session`: Session management
+- `three` + `gsap`: 3D graphics and animations for UI effects
+
+### Environment Variables Required
+- `DATABASE_URL`: PostgreSQL connection string
+- `GEMINI_API_KEY`: Google AI API key
+- `SESSION_SECRET`: Express session secret
+- `REPL_ID`: Replit deployment identifier
+- `ISSUER_URL`: OIDC issuer (defaults to Replit)
