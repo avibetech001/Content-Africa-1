@@ -7,60 +7,44 @@ export const DashboardPreview: React.FC = () => {
       {/* Subtle Dynamic Glow Layer */}
       <div className="absolute inset-0 bg-maroon-900/[0.03] dark:bg-maroon-900/20 blur-[120px] -z-10 rounded-[4rem] scale-110 group-hover:bg-maroon-900/[0.05] dark:group-hover:bg-maroon-900/30 transition-all duration-700"></div>
       
-      {/* Mobile "Image" View */}
+      {/* Mobile "Image" View - Compact */}
       <div className="block md:hidden px-4">
-        <div className="relative group overflow-hidden rounded-[2.5rem] border border-slate-200 dark:border-white/10 shadow-soft-elevation dark:shadow-[0_32px_64px_-16px_rgba(0,0,0,0.8)] bg-white dark:bg-[#0A0B0D]/90 p-5 aspect-[4/5] flex flex-col gap-6 backdrop-blur-[120px] transition-colors duration-500">
+        <div className="relative group overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-[0_16px_32px_-8px_rgba(0,0,0,0.6)] bg-white dark:bg-[#0A0B0D]/90 p-4 flex flex-col gap-3 backdrop-blur-[120px] transition-colors duration-500">
           {/* Mock Header */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Logo iconOnly className="w-6 h-6" />
+              <Logo iconOnly className="w-5 h-5" />
               <div className="flex flex-col text-left">
-                <span className="text-slate-900 dark:text-white text-[10px] font-bold leading-tight">Content Africa</span>
-                <span className="text-slate-400 dark:text-[#666] text-[7px] font-black uppercase">Creator OS</span>
+                <span className="text-slate-900 dark:text-white text-[9px] font-bold leading-tight">Content Africa</span>
+                <span className="text-slate-400 dark:text-[#666] text-[6px] font-black uppercase">Creator OS</span>
               </div>
             </div>
-            <div className="size-8 rounded-full bg-maroon-900 flex items-center justify-center text-white">
-              <span className="material-symbols-outlined text-sm">add</span>
+            <div className="size-6 rounded-full bg-maroon-900 flex items-center justify-center text-white">
+              <span className="material-symbols-outlined text-xs">add</span>
             </div>
           </div>
 
-          {/* Mock Welcome */}
-          <div className="text-left">
-            <h3 className="text-slate-900 dark:text-white text-xl font-bold mb-1">Hello, Amara! 👋</h3>
-            <div className="w-24 h-1 bg-maroon-900/20 dark:bg-maroon-900/30 rounded-full"></div>
-          </div>
-
-          {/* Mock Stats */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="bg-slate-50 dark:bg-[#121417]/60 backdrop-blur-3xl p-3 rounded-2xl border border-slate-100 dark:border-white/5 flex flex-col gap-2">
-              <div className="flex justify-between items-center text-left">
-                <span className="material-symbols-outlined text-slate-400 dark:text-[#666] text-sm">visibility</span>
-                <span className="text-green-600 dark:text-green-500 text-[8px] font-bold">+12%</span>
-              </div>
-              <span className="text-slate-900 dark:text-white font-bold text-left">1.2M</span>
-              <span className="text-slate-400 dark:text-[#444] text-[7px] font-black uppercase text-left">Reach</span>
+          {/* Mock Stats Row */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className="bg-slate-50 dark:bg-[#121417]/60 p-2 rounded-xl border border-slate-100 dark:border-white/5 text-left">
+              <span className="text-slate-900 dark:text-white text-sm font-bold block">1.2M</span>
+              <span className="text-slate-400 dark:text-[#444] text-[6px] font-bold uppercase">Reach</span>
             </div>
-            <div className="bg-slate-50 dark:bg-[#121417]/60 backdrop-blur-3xl p-3 rounded-2xl border border-slate-100 dark:border-white/5 flex flex-col gap-2">
-              <div className="flex justify-between items-center text-left">
-                <span className="material-symbols-outlined text-slate-400 dark:text-[#666] text-sm">payments</span>
-                <span className="text-maroon-600 dark:text-maroon-500 text-[8px] font-bold">+5%</span>
-              </div>
-              <span className="text-slate-900 dark:text-white font-bold text-left">$4.5k</span>
-              <span className="text-slate-400 dark:text-[#444] text-[7px] font-black uppercase text-left">Budget</span>
+            <div className="bg-slate-50 dark:bg-[#121417]/60 p-2 rounded-xl border border-slate-100 dark:border-white/5 text-left">
+              <span className="text-slate-900 dark:text-white text-sm font-bold block">$4.5k</span>
+              <span className="text-slate-400 dark:text-[#444] text-[6px] font-bold uppercase">Earned</span>
+            </div>
+            <div className="bg-slate-50 dark:bg-[#121417]/60 p-2 rounded-xl border border-slate-100 dark:border-white/5 text-left">
+              <span className="text-slate-900 dark:text-white text-sm font-bold block">4.8%</span>
+              <span className="text-slate-400 dark:text-[#444] text-[6px] font-bold uppercase">Engage</span>
             </div>
           </div>
 
-          <div className="bg-slate-50 dark:bg-[#121417]/60 backdrop-blur-3xl flex-1 rounded-2xl border border-slate-100 dark:border-white/5 p-4 flex flex-col overflow-hidden relative">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-slate-900 dark:text-white text-[10px] font-bold">Performance</span>
-              <span className="text-slate-400 dark:text-[#666] text-[8px]">Last 7 days</span>
-            </div>
-            <div className="flex-1 w-full relative">
-               <svg viewBox="0 0 100 40" className="w-full h-full opacity-40 dark:opacity-60">
-                 <path d="M0,35 Q10,35 20,20 T40,25 T60,10 T80,30 T100,15" fill="none" stroke="#7e1122" strokeWidth="2" strokeLinecap="round" />
-                 <path d="M0,35 Q10,35 20,20 T40,25 T60,10 T80,30 T100,15 L100,40 L0,40 Z" fill="rgba(126,17,34,0.05)" />
-               </svg>
-            </div>
+          {/* Mini Chart */}
+          <div className="bg-slate-50 dark:bg-[#121417]/60 rounded-xl border border-slate-100 dark:border-white/5 p-2 h-12">
+            <svg viewBox="0 0 100 30" className="w-full h-full opacity-60">
+              <path d="M0,25 Q15,25 25,15 T50,18 T75,8 T100,12" fill="none" stroke="#7e1122" strokeWidth="2" strokeLinecap="round" />
+            </svg>
           </div>
         </div>
       </div>
