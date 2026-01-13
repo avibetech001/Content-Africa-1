@@ -10,8 +10,8 @@ export const Navbar: React.FC = () => {
   const isLoggedIn = userName && userName !== 'Guest';
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 flex flex-col items-center pt-3 md:pt-4 px-4 transition-all duration-300">
-      <nav className="menu-header-blur rounded-full px-5 md:px-7 py-2.5 w-full max-w-5xl flex items-center justify-between shadow-[0_15px_40px_rgba(0,0,0,0.1)] dark:shadow-[0_15px_40px_rgba(0,0,0,0.3)] relative overflow-hidden group border border-white/10">
+    <div className="fixed top-0 left-0 right-0 z-50 flex flex-col items-center pt-2 md:pt-4 px-2 md:px-4 transition-all duration-300">
+      <nav className="menu-header-blur rounded-full px-3 md:px-7 py-2 md:py-2.5 w-full max-w-5xl flex items-center justify-between shadow-lg relative overflow-hidden group border border-white/10">
         {/* Subtle Maroon Shine */}
         <div className="absolute inset-0 bg-maroon-900/[0.02] dark:bg-maroon-900/[0.05] pointer-events-none"></div>
         

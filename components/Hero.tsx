@@ -10,7 +10,7 @@ export const Hero: React.FC = () => {
   const isLoggedIn = userName && userName !== 'Guest';
 
   return (
-    <section className="pt-32 md:pt-48 pb-8 md:pb-12 px-4 md:px-6 flex flex-col items-center text-center relative min-h-screen transition-colors duration-500 overflow-hidden">
+    <section className="pt-24 md:pt-48 pb-8 md:pb-12 px-4 md:px-6 flex flex-col items-center text-center relative min-h-screen transition-colors duration-500 overflow-hidden">
       <div className="absolute top-[40%] left-1/2 -translate-x-1/2 w-[90%] h-[60%] bg-maroon-900/10 blur-[180px] rounded-full pointer-events-none z-0"></div>
       <div className="absolute bottom-0 right-0 w-[80%] h-[60%] bg-maroon-900/10 blur-[150px] rounded-tl-[100%] pointer-events-none z-0"></div>
       <div className="absolute -bottom-24 -right-24 w-[40%] h-[40%] bg-maroon-900/20 blur-[100px] rounded-full pointer-events-none z-0"></div>
