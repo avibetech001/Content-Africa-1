@@ -5,6 +5,20 @@ import { eq, desc, and } from "drizzle-orm";
 import { isAuthenticated } from "./replit_integrations/auth";
 
 export function registerRoutes(app: Express): void {
+  app.post("/api/verify-admin-code", (req, res) => {
+    const { code } = req.body;
+    const adminCode = process.env.ADMIN_SECRET_CODE;
+    
+    if (!adminCode) {
+      return res.status(500).json({ valid: false, message: "Admin registration not configured" });
+    }
+    
+    if (code === adminCode) {
+      return res.json({ valid: true });
+    }
+    
+    return res.json({ valid: false });
+  });
   app.get("/api/profiles", async (req, res) => {
     try {
       const allProfiles = await db.select().from(profiles).where(eq(profiles.role, "creator"));

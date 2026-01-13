@@ -54,9 +54,16 @@ const CAMPAIGN_GOALS = [
 export const OnboardingPage: React.FC = () => {
   const { setView, setUserName, setUserAvatar, setProfileExt, setUserRole } = useContext(ThemeContext);
   const [step, setStep] = useState(0);
-  const [selectedRole, setSelectedRole] = useState<'creator' | 'brand' | null>(null);
+  const [selectedRole, setSelectedRole] = useState<'creator' | 'brand' | 'admin' | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isAdminSignup, setIsAdminSignup] = useState(false);
+  const [adminCodeVerified, setAdminCodeVerified] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [adminData, setAdminData] = useState({
+    fullName: '',
+    avatarUrl: ''
+  });
   
   const [creatorData, setCreatorData] = useState({
     fullName: '',
@@ -81,6 +88,34 @@ export const OnboardingPage: React.FC = () => {
     bio: '',
     preferredPlatforms: [] as string[]
   });
+
+  useEffect(() => {
+    const checkAdminCode = async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const adminCode = urlParams.get('admin_code');
+      
+      if (adminCode) {
+        try {
+          const response = await fetch('/api/verify-admin-code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: adminCode })
+          });
+          const data = await response.json();
+          if (data.valid) {
+            setIsAdminSignup(true);
+            setAdminCodeVerified(true);
+            setSelectedRole('admin');
+            setStep(1);
+            window.history.replaceState({}, '', window.location.pathname);
+          }
+        } catch (err) {
+          console.error('Admin code verification failed:', err);
+        }
+      }
+    };
+    checkAdminCode();
+  }, []);
 
   useEffect(() => {
     const loadInit = async () => {
@@ -263,7 +298,37 @@ export const OnboardingPage: React.FC = () => {
     }
   };
 
-  const totalSteps = selectedRole === 'creator' ? 4 : selectedRole === 'brand' ? 4 : 0;
+  const handleFinishAdmin = async () => {
+    setLoading(true);
+    try {
+      const email = localStorage.getItem('ca_session_email') || 'admin@contentafrica.io';
+
+      await dbService.upsertProfile(email, {
+        full_name: adminData.fullName || 'Platform Admin',
+        handle: `@admin_${Date.now()}`,
+        avatar_url: adminData.avatarUrl || 'https://ui-avatars.com/api/?name=Admin&background=7e1122&color=fff',
+        location: 'Global',
+        bio: 'Platform Administrator',
+        role: 'admin',
+        extended_data: { isAdmin: true },
+        onboarded: true
+      });
+
+      setUserName(adminData.fullName || 'Admin');
+      setUserAvatar(adminData.avatarUrl || '');
+      setProfileExt({ isAdmin: true });
+      setUserRole('admin');
+      setView('admin');
+    } catch (err) {
+      console.error('Admin onboarding failed:', err);
+      alert('Failed to save admin profile. Proceeding anyway...');
+      setView('admin');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const totalSteps = selectedRole === 'creator' ? 4 : selectedRole === 'brand' ? 4 : selectedRole === 'admin' ? 1 : 0;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-black text-slate-900 dark:text-white font-sans flex flex-col items-center py-12 px-6 transition-colors duration-500">
@@ -685,6 +750,43 @@ export const OnboardingPage: React.FC = () => {
                     {loading ? <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></div> : 'Launch Dashboard'}
                   </button>
                 </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {selectedRole === 'admin' && isAdminSignup && (
+          <>
+            {step === 1 && (
+              <div className="animate-fade-in text-center space-y-10 max-w-2xl mx-auto">
+                <div className="bg-maroon-900/10 border border-maroon-900/30 rounded-[2rem] p-6 mb-8">
+                  <div className="flex items-center justify-center gap-3 text-maroon-700 dark:text-maroon-400">
+                    <span className="material-symbols-outlined text-2xl">admin_panel_settings</span>
+                    <span className="font-black uppercase tracking-widest text-sm">Admin Registration</span>
+                  </div>
+                </div>
+
+                <div>
+                  <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-4 text-slate-900 dark:text-white">Welcome, Admin</h1>
+                  <p className="text-slate-500 dark:text-zinc-500 text-lg">Set up your administrator account to manage the platform.</p>
+                </div>
+
+                <div className="space-y-6 text-left">
+                  <Input label="Your Full Name" value={adminData.fullName} onChange={(v: string) => setAdminData({...adminData, fullName: v})} placeholder="John Doe" />
+                  <Input label="Profile Image URL (optional)" value={adminData.avatarUrl} onChange={(v: string) => setAdminData({...adminData, avatarUrl: v})} placeholder="https://..." />
+                </div>
+
+                <div className="flex gap-4">
+                  <button 
+                    onClick={handleFinishAdmin} 
+                    disabled={loading || !adminData.fullName}
+                    className="flex-1 bg-maroon-900 py-5 rounded-[2rem] font-black uppercase tracking-widest text-xs hover:bg-maroon-800 text-white transition-all flex items-center justify-center disabled:opacity-30 shadow-xl"
+                  >
+                    {loading ? <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></div> : 'Access Admin Console'}
+                  </button>
+                </div>
+
+                <p className="text-xs text-zinc-500">You will have full access to manage users, campaigns, content, and platform settings.</p>
               </div>
             )}
           </>

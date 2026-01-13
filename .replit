@@ -47,3 +47,8 @@ externalPort = 3000
 run = ["npm", "start"]
 deploymentTarget = "autoscale"
 build = ["npm", "run", "build"]
+
+[userenv]
+
+[userenv.shared]
+ADMIN_SECRET_CODE = "contentafrica2024admin"
