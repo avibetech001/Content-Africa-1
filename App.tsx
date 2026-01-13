@@ -20,6 +20,7 @@ import { DotGrid } from './components/DotGrid';
 import { SparkleManager } from './components/SparkleManager';
 import { WorkflowSection } from './components/WorkflowSection';
 import { ForCreatorsPage } from './components/ForCreatorsPage';
+import { AdminLoginPage } from './components/AdminLoginPage';
 
 interface AuthUser {
   id: string;
@@ -29,7 +30,7 @@ interface AuthUser {
   profileImageUrl: string | null;
 }
 
-export type ViewType = 'landing' | 'auth' | 'discovery' | 'dashboard' | 'profile' | 'onboarding' | 'admin' | 'creators';
+export type ViewType = 'landing' | 'auth' | 'discovery' | 'dashboard' | 'profile' | 'onboarding' | 'admin' | 'creators' | 'adminLogin';
 export type DashboardTab = 'dashboard' | 'campaigns' | 'analytics' | 'messages' | 'payments' | 'settings';
 
 interface BrandingConfig {
@@ -125,6 +126,13 @@ const App: React.FC = () => {
   const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
+    const path = window.location.pathname;
+    if (path === '/admin') {
+      setView('adminLogin');
+    }
+  }, []);
+
+  useEffect(() => {
     const checkAuth = async () => {
       try {
         const response = await fetch('/api/auth/user', { credentials: 'include' });
@@ -135,13 +143,52 @@ const App: React.FC = () => {
             setUserName(user.firstName || user.email?.split('@')[0] || 'User');
             setUserAvatar(user.profileImageUrl || '');
             
+            const pendingAdminCode = sessionStorage.getItem('pending_admin_code');
+            const pendingAdminName = sessionStorage.getItem('pending_admin_name');
+            
+            if (pendingAdminCode) {
+              sessionStorage.removeItem('pending_admin_code');
+              sessionStorage.removeItem('pending_admin_name');
+              
+              try {
+                const createResponse = await fetch('/api/profiles', {
+                  method: 'POST',
+                  credentials: 'include',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    fullName: pendingAdminName || user.firstName || 'Admin',
+                    handle: `@admin_${Date.now()}`,
+                    avatarUrl: user.profileImageUrl || 'https://ui-avatars.com/api/?name=Admin&background=7e1122&color=fff',
+                    location: 'Global',
+                    bio: 'Platform Administrator',
+                    role: 'admin',
+                    extendedData: { isAdmin: true },
+                    onboarded: true,
+                    adminCode: pendingAdminCode
+                  })
+                });
+                
+                if (createResponse.ok) {
+                  setUserRole('admin');
+                  setProfileExt({ isAdmin: true });
+                  setView('admin');
+                  window.history.replaceState({}, '', '/');
+                  return;
+                }
+              } catch (err) {
+                console.error('Failed to create admin profile:', err);
+              }
+            }
+            
             const profileResponse = await fetch('/api/my/profile', { credentials: 'include' });
             if (profileResponse.ok) {
               const profile = await profileResponse.json();
               if (profile && profile.onboarded) {
                 setUserRole(profile.role || 'creator');
                 setProfileExt(profile.extendedData || {});
-                if (view === 'auth') {
+                if (profile.role === 'admin') {
+                  setView('admin');
+                } else if (view === 'auth' || view === 'adminLogin') {
                   setView('dashboard');
                 }
               } else {
@@ -271,6 +318,7 @@ const App: React.FC = () => {
             </>
           )}
           {view === 'creators' && <ForCreatorsPage />}
+          {view === 'adminLogin' && <AdminLoginPage />}
           {view === 'onboarding' && authUser && <OnboardingPage />}
           {view === 'onboarding' && !authUser && !authLoading && <AuthPage />}
           {view === 'dashboard' && <DashboardPage />}
