@@ -20,7 +20,14 @@ import { DotGrid } from './components/DotGrid';
 import { SparkleManager } from './components/SparkleManager';
 import { WorkflowSection } from './components/WorkflowSection';
 import { ForCreatorsPage } from './components/ForCreatorsPage';
-import { MOCK_PROFILES, dbService } from './services/dbService';
+
+interface AuthUser {
+  id: string;
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  profileImageUrl: string | null;
+}
 
 export type ViewType = 'landing' | 'auth' | 'discovery' | 'dashboard' | 'profile' | 'onboarding' | 'admin' | 'creators';
 export type DashboardTab = 'dashboard' | 'campaigns' | 'analytics' | 'messages' | 'payments' | 'settings';
@@ -114,24 +121,37 @@ const App: React.FC = () => {
   });
   
   const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_CONTENT);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
-  // Load existing session on mount
   useEffect(() => {
-    const checkSession = async () => {
-      const email = localStorage.getItem('ca_session_email');
-      if (email) {
-        // Normalize email for lookup
-        const normalizedEmail = email.trim().toLowerCase();
-        const profile = await dbService.getProfile(normalizedEmail);
-        if (profile) {
-          setUserName(profile.full_name.split(' ')[0]);
-          setUserAvatar(profile.avatar_url);
-          setUserRole(profile.role);
-          setProfileExt(profile.extended_data);
+    const checkAuth = async () => {
+      try {
+        const response = await fetch('/api/auth/user', { credentials: 'include' });
+        if (response.ok) {
+          const user = await response.json();
+          setAuthUser(user);
+          if (user) {
+            setUserName(user.firstName || user.email?.split('@')[0] || 'User');
+            setUserAvatar(user.profileImageUrl || '');
+            
+            const profileResponse = await fetch('/api/my/profile', { credentials: 'include' });
+            if (profileResponse.ok) {
+              const profile = await profileResponse.json();
+              if (profile) {
+                setUserRole(profile.role || 'creator');
+                setProfileExt(profile.extendedData || {});
+              }
+            }
+          }
         }
+      } catch (error) {
+        console.log('Not authenticated');
+      } finally {
+        setAuthLoading(false);
       }
     };
-    checkSession();
+    checkAuth();
   }, []);
 
   const toggleTheme = useCallback(() => {
@@ -165,13 +185,7 @@ const App: React.FC = () => {
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem('ca_session_token');
-    localStorage.removeItem('ca_session_email');
-    setView('landing');
-    setUserName('');
-    setUserAvatar('');
-    setDashboardTab('dashboard');
-    setSelectedProfileId(null);
+    window.location.href = '/api/logout';
   }, []);
 
   const contextValue = useMemo(() => ({
@@ -195,11 +209,14 @@ const App: React.FC = () => {
     branding,
     updateBranding,
     siteContent,
-    updateSiteContent
+    updateSiteContent,
+    authUser,
+    authLoading,
+    isAuthenticated: !!authUser
   }), [
     isDark, toggleTheme, view, userName, userAvatar, userRole, dashboardTab, 
     profileExt, logout, selectedProfileId, branding, updateBranding, 
-    siteContent, updateSiteContent
+    siteContent, updateSiteContent, authUser, authLoading
   ]);
 
   return (
