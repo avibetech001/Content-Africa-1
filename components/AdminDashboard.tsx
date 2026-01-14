@@ -226,13 +226,14 @@ export const AdminDashboard: React.FC = () => {
 
   const handleOpenDossier = (user: any) => {
     setSelectedDossier(user);
+    const extData = user.extendedData || user.extended_data || {};
     setEditingDossier({
-      fullName: user.fullName || '',
+      fullName: user.fullName || user.full_name || '',
       handle: user.handle || '',
       bio: user.bio || '',
       location: user.location || '',
-      isVerified: user.isVerified || false,
-      extendedData: user.extendedData || {}
+      isVerified: user.isVerified || user.is_verified || false,
+      extendedData: extData
     });
   };
 
@@ -261,7 +262,13 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
-  const creatorUsers = useMemo(() => allUsers.filter(u => u.role === 'creator'), [allUsers]);
+  const creatorUsers = useMemo(() => allUsers.filter(u => u.role === 'creator').map(u => ({
+    ...u,
+    fullName: u.fullName || u.full_name || '',
+    avatarUrl: u.avatarUrl || u.avatar_url || '',
+    isVerified: u.isVerified || u.is_verified || false,
+    extendedData: u.extendedData || u.extended_data || {}
+  })), [allUsers]);
 
   const renderContent = () => {
     if (loading) {
@@ -700,18 +707,47 @@ export const AdminDashboard: React.FC = () => {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div className="bg-[#121212] rounded-xl p-4 border border-[#333]">
-                      <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">Primary Niche</p>
-                      <p className="text-white font-bold">{editingDossier.extendedData?.niche?.primary || 'Not set'}</p>
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-4">Primary Niche</span>
+                      <select 
+                        className="w-full bg-[#121212] border border-[#333] rounded-xl p-4 text-white text-sm focus:border-maroon-600 outline-none appearance-none"
+                        value={editingDossier.extendedData?.niche?.primary || ''}
+                        onChange={e => setEditingDossier({
+                          ...editingDossier, 
+                          extendedData: {
+                            ...editingDossier.extendedData,
+                            niche: { ...editingDossier.extendedData?.niche, primary: e.target.value }
+                          }
+                        })}
+                      >
+                        <option value="">Not set</option>
+                        {['Lifestyle', 'Tech', 'Beauty', 'Fashion', 'Travel', 'Finance', 'Food & Cooking', 'Fitness & Health', 'Gaming', 'Education', 'Entertainment', 'Music', 'Sports', 'Business', 'Parenting', 'Art & Design', 'Photography', 'Comedy', 'Motivation', 'Other'].map(n => (
+                          <option key={n} value={n}>{n}</option>
+                        ))}
+                      </select>
                     </div>
-                    <div className="bg-[#121212] rounded-xl p-4 border border-[#333]">
-                      <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">Total Reach</p>
-                      <p className="text-white font-bold">{editingDossier.extendedData?.stats?.totalReach || '0'}</p>
-                    </div>
-                    <div className="bg-[#121212] rounded-xl p-4 border border-[#333]">
-                      <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">Engagement Rate</p>
-                      <p className="text-white font-bold">{editingDossier.extendedData?.stats?.engagement || '0%'}</p>
-                    </div>
+                    <AdminInput 
+                      label="Total Reach" 
+                      value={editingDossier.extendedData?.stats?.totalReach || ''} 
+                      onChange={(v: string) => setEditingDossier({
+                        ...editingDossier, 
+                        extendedData: {
+                          ...editingDossier.extendedData,
+                          stats: { ...editingDossier.extendedData?.stats, totalReach: v }
+                        }
+                      })} 
+                    />
+                    <AdminInput 
+                      label="Engagement Rate" 
+                      value={editingDossier.extendedData?.stats?.engagement || ''} 
+                      onChange={(v: string) => setEditingDossier({
+                        ...editingDossier, 
+                        extendedData: {
+                          ...editingDossier.extendedData,
+                          stats: { ...editingDossier.extendedData?.stats, engagement: v }
+                        }
+                      })} 
+                    />
                   </div>
 
                   {editingDossier.extendedData?.platforms && Object.keys(editingDossier.extendedData.platforms).length > 0 && (
@@ -719,14 +755,83 @@ export const AdminDashboard: React.FC = () => {
                       <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Connected Platforms</h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {Object.entries(editingDossier.extendedData.platforms).map(([platform, data]: [string, any]) => (
-                          <div key={platform} className="bg-[#121212] rounded-xl p-4 border border-[#333]">
-                            <div className="flex items-center justify-between mb-3">
+                          <div key={platform} className="bg-[#121212] rounded-xl p-4 border border-[#333] space-y-3">
+                            <div className="flex items-center justify-between">
                               <span className="text-white font-bold capitalize">{platform}</span>
-                              <span className="text-xs text-zinc-500">{data.handle}</span>
                             </div>
-                            <div className="grid grid-cols-2 gap-2 text-xs">
-                              <div><span className="text-zinc-500">Followers:</span> <span className="text-white font-medium">{data.followers || data.reach || '-'}</span></div>
-                              <div><span className="text-zinc-500">Engagement:</span> <span className="text-white font-medium">{data.engagement || '-'}</span></div>
+                            <div className="grid grid-cols-2 gap-3">
+                              <div className="space-y-1">
+                                <span className="text-zinc-500 text-[10px] uppercase">Handle</span>
+                                <input
+                                  type="text"
+                                  className="w-full bg-[#1E1E1E] border border-[#333] rounded-lg p-2 text-white text-xs focus:border-maroon-600 outline-none"
+                                  value={data.handle || ''}
+                                  onChange={e => setEditingDossier({
+                                    ...editingDossier,
+                                    extendedData: {
+                                      ...editingDossier.extendedData,
+                                      platforms: {
+                                        ...editingDossier.extendedData.platforms,
+                                        [platform]: { ...data, handle: e.target.value }
+                                      }
+                                    }
+                                  })}
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <span className="text-zinc-500 text-[10px] uppercase">Followers</span>
+                                <input
+                                  type="text"
+                                  className="w-full bg-[#1E1E1E] border border-[#333] rounded-lg p-2 text-white text-xs focus:border-maroon-600 outline-none"
+                                  value={data.followers || data.reach || ''}
+                                  onChange={e => setEditingDossier({
+                                    ...editingDossier,
+                                    extendedData: {
+                                      ...editingDossier.extendedData,
+                                      platforms: {
+                                        ...editingDossier.extendedData.platforms,
+                                        [platform]: { ...data, followers: e.target.value }
+                                      }
+                                    }
+                                  })}
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <span className="text-zinc-500 text-[10px] uppercase">Engagement</span>
+                                <input
+                                  type="text"
+                                  className="w-full bg-[#1E1E1E] border border-[#333] rounded-lg p-2 text-white text-xs focus:border-maroon-600 outline-none"
+                                  value={data.engagement || ''}
+                                  onChange={e => setEditingDossier({
+                                    ...editingDossier,
+                                    extendedData: {
+                                      ...editingDossier.extendedData,
+                                      platforms: {
+                                        ...editingDossier.extendedData.platforms,
+                                        [platform]: { ...data, engagement: e.target.value }
+                                      }
+                                    }
+                                  })}
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <span className="text-zinc-500 text-[10px] uppercase">Profile Link</span>
+                                <input
+                                  type="text"
+                                  className="w-full bg-[#1E1E1E] border border-[#333] rounded-lg p-2 text-white text-xs focus:border-maroon-600 outline-none"
+                                  value={data.link || ''}
+                                  onChange={e => setEditingDossier({
+                                    ...editingDossier,
+                                    extendedData: {
+                                      ...editingDossier.extendedData,
+                                      platforms: {
+                                        ...editingDossier.extendedData.platforms,
+                                        [platform]: { ...data, link: e.target.value }
+                                      }
+                                    }
+                                  })}
+                                />
+                              </div>
                             </div>
                           </div>
                         ))}
@@ -782,34 +887,48 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                   )}
 
-                  {editingDossier.extendedData?.contact && (
-                    <div className="space-y-3">
-                      <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Contact Information</h4>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="bg-[#121212] rounded-xl p-4 border border-[#333]">
-                          <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">Email</p>
-                          <p className="text-white font-medium">{editingDossier.extendedData.contact.email || selectedDossier.email || '-'}</p>
-                        </div>
-                        {editingDossier.extendedData.contact.whatsapp && (
-                          <div className="bg-[#121212] rounded-xl p-4 border border-[#333]">
-                            <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">WhatsApp</p>
-                            <p className="text-white font-medium">{editingDossier.extendedData.contact.whatsapp}</p>
-                          </div>
-                        )}
-                      </div>
+                  <div className="space-y-3">
+                    <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Contact Information</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <AdminInput 
+                        label="Contact Email" 
+                        value={editingDossier.extendedData?.contact?.email || selectedDossier?.email || ''} 
+                        onChange={(v: string) => setEditingDossier({
+                          ...editingDossier,
+                          extendedData: {
+                            ...editingDossier.extendedData,
+                            contact: { ...editingDossier.extendedData?.contact, email: v }
+                          }
+                        })} 
+                      />
+                      <AdminInput 
+                        label="WhatsApp" 
+                        value={editingDossier.extendedData?.contact?.whatsapp || ''} 
+                        onChange={(v: string) => setEditingDossier({
+                          ...editingDossier,
+                          extendedData: {
+                            ...editingDossier.extendedData,
+                            contact: { ...editingDossier.extendedData?.contact, whatsapp: v }
+                          }
+                        })} 
+                      />
                     </div>
-                  )}
+                  </div>
 
-                  {editingDossier.extendedData?.pastClients && editingDossier.extendedData.pastClients.length > 0 && (
-                    <div className="space-y-3">
-                      <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Past Clients</h4>
-                      <div className="flex flex-wrap gap-2">
-                        {editingDossier.extendedData.pastClients.map((client: string, i: number) => (
-                          <span key={i} className="px-3 py-1.5 bg-zinc-800 rounded-lg text-sm text-white border border-zinc-700">{client}</span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  <div className="space-y-3">
+                    <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Past Clients</h4>
+                    <AdminInput 
+                      label="Past Clients (comma separated)" 
+                      value={(editingDossier.extendedData?.pastClients || []).join(', ')} 
+                      onChange={(v: string) => setEditingDossier({
+                        ...editingDossier,
+                        extendedData: {
+                          ...editingDossier.extendedData,
+                          pastClients: v.split(',').map((s: string) => s.trim()).filter(Boolean)
+                        }
+                      })} 
+                    />
+                  </div>
                 </div>
               </div>
             ) : (
