@@ -16,7 +16,7 @@ export const Navbar: React.FC = () => {
         <div className="absolute inset-0 bg-maroon-900/[0.02] dark:bg-maroon-900/[0.05] pointer-events-none"></div>
         
         <div className="z-10 cursor-pointer flex items-center gap-2.5" onClick={() => setView('landing')}>
-          <Logo iconOnly className="w-8 h-8" />
+          <Logo iconOnly className="w-10 h-10" />
           <span className="text-slate-900 dark:text-white font-bold text-base tracking-tight">Content Africa</span>
         </div>
 
