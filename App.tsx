@@ -188,13 +188,13 @@ const App: React.FC = () => {
                 setProfileExt(profile.extendedData || {});
                 if (profile.role === 'admin') {
                   setView('admin');
-                } else if (view === 'auth' || view === 'adminLogin') {
+                } else {
                   setView('dashboard');
                 }
-              } else if (view === 'auth' || view === 'dashboard' || view === 'admin') {
+              } else {
                 setView('onboarding');
               }
-            } else if (view === 'auth' || view === 'dashboard' || view === 'admin') {
+            } else {
               setView('onboarding');
             }
           }
