@@ -431,13 +431,21 @@ export const OnboardingPage: React.FC = () => {
       <div className="w-full max-w-4xl">
         <div className="flex justify-between items-center mb-12">
           <Logo iconOnly className="w-10 h-10" />
-          {step > 0 && (
-            <div className="flex gap-2">
-              {Array.from({ length: totalSteps }, (_, i) => i + 1).map(i => (
-                <div key={i} className={`h-1.5 w-12 md:w-16 rounded-full transition-all ${step >= i ? 'bg-maroon-900' : 'bg-slate-200 dark:bg-zinc-800'}`}></div>
-              ))}
-            </div>
-          )}
+          <div className="flex items-center gap-4">
+            {step > 0 && (
+              <div className="flex gap-2">
+                {Array.from({ length: totalSteps }, (_, i) => i + 1).map(i => (
+                  <div key={i} className={`h-1.5 w-12 md:w-16 rounded-full transition-all ${step >= i ? 'bg-maroon-900' : 'bg-slate-200 dark:bg-zinc-800'}`}></div>
+                ))}
+              </div>
+            )}
+            <a
+              href="/api/logout"
+              className="text-xs font-bold text-slate-500 hover:text-maroon-700 dark:text-zinc-500 dark:hover:text-maroon-400 transition-colors"
+            >
+              Log out
+            </a>
+          </div>
         </div>
 
         {step === 0 && (
