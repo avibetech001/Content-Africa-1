@@ -2,7 +2,6 @@
 import React, { useContext, useState, useMemo, useEffect } from 'react';
 import { ThemeContext, DashboardTab } from '../App';
 import { Logo } from './Logo';
-import { dbService } from '../services/dbService';
 
 export const DiscoveryPage: React.FC = () => {
   const { setView, userName, userRole, setDashboardTab, setSelectedProfileId, userAvatar } = useContext(ThemeContext);
@@ -23,9 +22,17 @@ export const DiscoveryPage: React.FC = () => {
   useEffect(() => {
     const fetchCreators = async () => {
       setLoading(true);
-      const data = await dbService.getAllProfiles();
-      setCreators(data || []);
-      setLoading(false);
+      try {
+        const response = await fetch('/api/profiles');
+        if (response.ok) {
+          const data = await response.json();
+          setCreators(data || []);
+        }
+      } catch (err) {
+        console.error('Failed to fetch creators:', err);
+      } finally {
+        setLoading(false);
+      }
     };
     fetchCreators();
   }, []);
@@ -34,10 +41,12 @@ export const DiscoveryPage: React.FC = () => {
     return creators.filter(c => {
       if (c.role !== 'creator') return false;
 
-      const matchesSearch = c.full_name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      const fullName = c.fullName || c.full_name || '';
+      const matchesSearch = fullName.toLowerCase().includes(searchQuery.toLowerCase()) || 
                            (c.bio && c.bio.toLowerCase().includes(searchQuery.toLowerCase()));
       
-      const stats = c.extended_data?.stats || {};
+      const extData = c.extendedData || c.extended_data || {};
+      const stats = extData.stats || {};
       const rateNum = parseFloat(stats.engagement?.replace('%', '') || '0');
       const matchesEng = rateNum >= engValue;
 

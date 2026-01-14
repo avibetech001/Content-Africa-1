@@ -1,6 +1,5 @@
 
 import React, { useEffect, useState } from 'react';
-import { dbService } from '../services/dbService';
 
 export const ActiveCampaignsTable: React.FC = () => {
   const [campaigns, setCampaigns] = useState<any[]>([]);
@@ -20,9 +19,17 @@ export const ActiveCampaignsTable: React.FC = () => {
   useEffect(() => {
     const fetchCampaigns = async () => {
       setLoading(true);
-      const data = await dbService.getAllCampaigns();
-      setCampaigns(data);
-      setLoading(false);
+      try {
+        const response = await fetch('/api/campaigns');
+        if (response.ok) {
+          const data = await response.json();
+          setCampaigns(data || []);
+        }
+      } catch (err) {
+        console.error('Failed to fetch campaigns:', err);
+      } finally {
+        setLoading(false);
+      }
     };
     fetchCampaigns();
   }, []);

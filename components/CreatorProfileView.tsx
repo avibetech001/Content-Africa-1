@@ -2,7 +2,6 @@
 import React, { useContext, useState, useEffect, useMemo } from 'react';
 import { ThemeContext } from '../App';
 import { Logo } from './Logo';
-import { dbService } from '../services/dbService';
 
 type ProfileTab = 'overview' | 'portfolio' | 'audience' | 'reviews';
 
@@ -24,23 +23,31 @@ export const CreatorProfileView: React.FC = () => {
   useEffect(() => {
     const fetchProfile = async () => {
       setLoading(true);
-      let targetId = selectedProfileId || 'c1c1c1c1-c1c1-c1c1-c1c1-c1c1c1c1c1c1';
-      
-      const profile = await dbService.getProfile(targetId) as any;
-      if (profile) {
-        setUser({
-          fullName: profile.full_name,
-          location: profile.location,
-          languages: profile.languages,
-          bio: profile.bio,
-          handle: profile.handle,
-          id: profile.id,
-          avatarUrl: profile.avatar_url,
-          isVerified: profile.is_verified || false
-        });
-        setData(profile.extended_data || {});
+      try {
+        let targetId = selectedProfileId || 'c1c1c1c1-c1c1-c1c1-c1c1-c1c1c1c1c1c1';
+        
+        const response = await fetch(`/api/profiles/${targetId}`);
+        if (response.ok) {
+          const profile = await response.json();
+          if (profile) {
+            setUser({
+              fullName: profile.fullName || profile.full_name,
+              location: profile.location,
+              languages: profile.languages,
+              bio: profile.bio,
+              handle: profile.handle,
+              id: profile.id,
+              avatarUrl: profile.avatarUrl || profile.avatar_url,
+              isVerified: profile.isVerified || profile.is_verified || false
+            });
+            setData(profile.extendedData || profile.extended_data || {});
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch profile:', err);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     fetchProfile();
   }, [selectedProfileId]);

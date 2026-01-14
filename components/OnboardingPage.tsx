@@ -2,7 +2,6 @@
 import React, { useState, useContext, useEffect, useRef } from 'react';
 import { ThemeContext } from '../App';
 import { Logo } from './Logo';
-import { dbService } from '../services/dbService';
 
 const AFRICAN_COUNTRIES = [
   "Algeria", "Angola", "Benin", "Botswana", "Burkina Faso", "Burundi", "Cabo Verde", "Cameroon", "Central African Republic", "Chad", "Comoros", "Congo (Congo-Brazzaville)", "Congo (Democratic Republic)", "Djibouti", "Egypt", "Equatorial Guinea", "Eritrea", "Eswatini", "Ethiopia", "Gabon", "Gambia", "Ghana", "Guinea", "Guinea-Bissau", "Ivory Coast", "Kenya", "Lesotho", "Liberia", "Libya", "Madagascar", "Malawi", "Mali", "Mauritania", "Mauritius", "Morocco", "Mozambique", "Namibia", "Niger", "Nigeria", "Rwanda", "Sao Tome and Principe", "Senegal", "Seychelles", "Sierra Leone", "Somalia", "South Africa", "South Sudan", "Sudan", "Tanzania", "Togo", "Tunisia", "Uganda", "Zambia", "Zimbabwe"
@@ -163,30 +162,6 @@ export const OnboardingPage: React.FC = () => {
       } catch (err) {
         console.error('Failed to load profile:', err);
       }
-      
-      const email = localStorage.getItem('ca_session_email');
-      if (email) {
-        const profile = await dbService.getProfile(email);
-        if (profile) {
-          if (profile.role === 'brand') {
-            setSelectedRole('brand');
-            setBrandData(prev => ({
-              ...prev,
-              companyName: profile.full_name || '',
-              location: profile.location || 'Nigeria',
-              avatarUrl: profile.avatar_url || ''
-            }));
-          } else {
-            setCreatorData(prev => ({
-              ...prev,
-              fullName: profile.full_name || '',
-              location: profile.location || 'Nigeria',
-              handle: profile.handle || '',
-              avatarUrl: profile.avatar_url || `https://picsum.photos/seed/${email}/200`
-            }));
-          }
-        }
-      }
     };
     loadInit();
   }, []);
@@ -298,7 +273,6 @@ export const OnboardingPage: React.FC = () => {
   const handleFinishCreator = async () => {
     setLoading(true);
     try {
-      const email = localStorage.getItem('ca_session_email') || 'guest@contentafrica.io';
       const totalReachValue = creatorData.selectedPlatforms.reduce((acc, p) => {
         const fValue = creatorData.platformDetails[p]?.followers || '0';
         const f = parseInt(fValue.replace(/[^0-9]/g, '') || '0');
@@ -319,27 +293,36 @@ export const OnboardingPage: React.FC = () => {
         audience: { geo: [{ country: creatorData.location, percent: 100 }] }
       };
 
-      await dbService.upsertProfile(email, {
-        full_name: creatorData.fullName,
-        handle: creatorData.handle.startsWith('@') ? creatorData.handle : `@${creatorData.handle}`,
-        avatar_url: creatorData.avatarUrl,
-        location: creatorData.location,
-        bio: creatorData.bio,
-        specialization: creatorData.specialization,
-        role: 'creator',
-        extended_data: extendedData,
-        onboarded: true
+      const response = await fetch('/api/profiles', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: creatorData.fullName,
+          handle: creatorData.handle.startsWith('@') ? creatorData.handle : `@${creatorData.handle}`,
+          avatarUrl: creatorData.avatarUrl,
+          location: creatorData.location,
+          bio: creatorData.bio,
+          specialization: creatorData.specialization,
+          role: 'creator',
+          extendedData: extendedData,
+          onboarded: true
+        })
       });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to save profile');
+      }
 
       setUserName(creatorData.fullName.split(' ')[0]);
       setUserAvatar(creatorData.avatarUrl);
       setProfileExt(extendedData);
       setUserRole('creator');
       setView('dashboard');
-    } catch (err) {
+    } catch (err: any) {
       console.error('Onboarding failed:', err);
-      alert('Failed to save profile. Proceeding anyway...');
-      setView('dashboard');
+      alert('Failed to save profile: ' + (err.message || 'Unknown error'));
     } finally {
       setLoading(false);
     }
@@ -348,8 +331,6 @@ export const OnboardingPage: React.FC = () => {
   const handleFinishBrand = async () => {
     setLoading(true);
     try {
-      const email = localStorage.getItem('ca_session_email') || 'guest@contentafrica.io';
-
       const extendedData = {
         brand: {
           contactName: brandData.contactName,
@@ -361,26 +342,35 @@ export const OnboardingPage: React.FC = () => {
         }
       };
 
-      await dbService.upsertProfile(email, {
-        full_name: brandData.companyName,
-        handle: `@${brandData.companyName.toLowerCase().replace(/\s+/g, '')}`,
-        avatar_url: brandData.avatarUrl,
-        location: brandData.location,
-        bio: brandData.bio,
-        role: 'brand',
-        extended_data: extendedData,
-        onboarded: true
+      const response = await fetch('/api/profiles', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: brandData.companyName,
+          handle: `@${brandData.companyName.toLowerCase().replace(/\s+/g, '')}`,
+          avatarUrl: brandData.avatarUrl,
+          location: brandData.location,
+          bio: brandData.bio,
+          role: 'brand',
+          extendedData: extendedData,
+          onboarded: true
+        })
       });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to save profile');
+      }
 
       setUserName(brandData.companyName);
       setUserAvatar(brandData.avatarUrl);
       setProfileExt(extendedData);
       setUserRole('brand');
       setView('dashboard');
-    } catch (err) {
+    } catch (err: any) {
       console.error('Onboarding failed:', err);
-      alert('Failed to save profile. Proceeding anyway...');
-      setView('dashboard');
+      alert('Failed to save profile: ' + (err.message || 'Unknown error'));
     } finally {
       setLoading(false);
     }

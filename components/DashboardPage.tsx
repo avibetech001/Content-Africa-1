@@ -1,6 +1,5 @@
 import React, { useContext, useState, useEffect } from 'react';
 import { ThemeContext, DashboardTab } from '../App';
-import { dbService } from '../services/dbService';
 
 interface NavItemProps {
   icon: string;
@@ -55,19 +54,25 @@ export const DashboardPage: React.FC = () => {
 
   useEffect(() => {
     const loadProfile = async () => {
-      const email = localStorage.getItem('ca_session_email') || 'demo-user-1';
-      const profile = await dbService.getProfile(email) as any;
-      if (profile) {
-        setProfileData({
-          fullName: profile.full_name || "",
-          handle: profile.handle || "",
-          avatarUrl: profile.avatar_url || userAvatar,
-          email: profile.email || "",
-          bio: profile.bio || "",
-          location: profile.location || "Nigeria",
-          languages: profile.languages || "English",
-          specialization: profile.specialization || (isBrand ? "brand" : "influencer")
-        });
+      try {
+        const response = await fetch('/api/my/profile', { credentials: 'include' });
+        if (response.ok) {
+          const profile = await response.json();
+          if (profile) {
+            setProfileData({
+              fullName: profile.fullName || profile.full_name || "",
+              handle: profile.handle || "",
+              avatarUrl: profile.avatarUrl || profile.avatar_url || userAvatar,
+              email: profile.email || "",
+              bio: profile.bio || "",
+              location: profile.location || "Nigeria",
+              languages: profile.languages || "English",
+              specialization: profile.specialization || (isBrand ? "brand" : "influencer")
+            });
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load profile:', err);
       }
     };
     loadProfile();
@@ -76,24 +81,33 @@ export const DashboardPage: React.FC = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const email = localStorage.getItem('ca_session_email') || 'demo-user-1';
-      const payload = {
-        full_name: profileData.fullName,
-        handle: profileData.handle,
-        avatar_url: profileData.avatarUrl,
-        email: profileData.email,
-        bio: profileData.bio,
-        location: profileData.location,
-        languages: profileData.languages,
-        specialization: profileData.specialization,
-        role: userRole
-      };
-      await dbService.upsertProfile(email, payload);
+      const response = await fetch('/api/profiles', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: profileData.fullName,
+          handle: profileData.handle,
+          avatarUrl: profileData.avatarUrl,
+          email: profileData.email,
+          bio: profileData.bio,
+          location: profileData.location,
+          languages: profileData.languages,
+          specialization: profileData.specialization,
+          role: userRole
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to save profile');
+      }
+      
       setUserName(profileData.fullName.split(' ')[0]);
       setUserAvatar(profileData.avatarUrl);
       setDashboardTab('dashboard');
     } catch (err: any) {
       console.error('Save failed:', err);
+      alert('Failed to save profile: ' + (err.message || 'Unknown error'));
     } finally {
       setSaving(false);
     }

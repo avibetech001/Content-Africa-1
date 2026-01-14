@@ -2,7 +2,6 @@
 import React, { useState, useContext } from 'react';
 import { suggestCreators } from '../services/geminiService';
 import { ThemeContext } from '../App';
-import { dbService } from '../services/dbService';
 
 export const CreatorSearchAI: React.FC = () => {
   const { setSelectedProfileId, setView, branding } = useContext(ThemeContext);
@@ -16,15 +15,16 @@ export const CreatorSearchAI: React.FC = () => {
     setLoading(true);
     
     try {
-      const allProfiles = await dbService.getAllProfiles();
-      const realCreators = allProfiles.filter(p => p.role === 'creator');
+      const response = await fetch('/api/profiles');
+      const allProfiles = response.ok ? await response.json() : [];
+      const realCreators = allProfiles.filter((p: any) => p.role === 'creator');
 
-      const contextList = realCreators.map(c => ({
+      const contextList = realCreators.map((c: any) => ({
         id: c.id,
-        name: c.full_name,
+        name: c.fullName || c.full_name,
         location: c.location,
         niche: c.bio ? c.bio.substring(0, 80) + "..." : "General Creator",
-        reach: c.extended_data?.stats?.totalReach || "N/A"
+        reach: (c.extendedData || c.extended_data)?.stats?.totalReach || "N/A"
       }));
 
       const data = await suggestCreators(query, contextList);
