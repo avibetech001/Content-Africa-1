@@ -199,10 +199,10 @@ const App: React.FC = () => {
                 } else if (justAuthenticated) {
                   setView('dashboard');
                 }
-              } else {
+              } else if (justAuthenticated) {
                 setView('onboarding');
               }
-            } else {
+            } else if (justAuthenticated) {
               setView('onboarding');
             }
           }
