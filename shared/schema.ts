@@ -15,6 +15,7 @@ export const profiles = pgTable("profiles", {
   specialization: varchar("specialization"),
   bio: text("bio"),
   onboarded: boolean("onboarded").default(false),
+  isVerified: boolean("is_verified").default(false),
   avatarUrl: varchar("avatar_url"),
   extendedData: jsonb("extended_data").default({}),
   createdAt: timestamp("created_at").defaultNow(),
