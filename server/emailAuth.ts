@@ -23,7 +23,7 @@ declare module "express-session" {
 export function registerEmailAuthRoutes(app: Express): void {
   app.post("/api/auth/register", async (req: Request, res: Response) => {
     try {
-      const { email, password, fullName } = req.body;
+      const { email, password, fullName, country, role } = req.body;
 
       if (!email || !password) {
         return res.status(400).json({ message: "Email and password are required" });
@@ -46,6 +46,16 @@ export function registerEmailAuthRoutes(app: Express): void {
         firstName: fullName?.split(" ")[0] || "",
         lastName: fullName?.split(" ").slice(1).join(" ") || "",
         authProvider: "email",
+      }).returning();
+
+      const [newProfile] = await db.insert(profiles).values({
+        id: newUser.id,
+        userId: newUser.id,
+        email: email.toLowerCase(),
+        fullName: fullName || "",
+        role: role || "creator",
+        location: country || "",
+        onboarded: false,
       }).returning();
 
       req.session.userId = newUser.id;
