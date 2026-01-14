@@ -87,11 +87,13 @@ export const DashboardPreview: React.FC = () => {
               <div className="bg-slate-100 dark:bg-white/5 rounded-2xl p-3 flex items-center justify-between group hover:bg-slate-200 dark:hover:bg-white/10 transition-all cursor-pointer">
                 <div className="flex items-center gap-3">
                   <div className="relative">
-                    <img src="https://picsum.photos/seed/amara/100" className="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-white/10" alt="Amara" />
+                    <div className="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-white/10 bg-maroon-900/10 flex items-center justify-center">
+                      <span className="material-symbols-outlined text-maroon-700 text-lg">person</span>
+                    </div>
                     <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white dark:border-[#060709] rounded-full"></div>
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="text-slate-900 dark:text-white text-[11px] font-bold truncate">Amara Okoro</span>
+                    <span className="text-slate-900 dark:text-white text-[11px] font-bold truncate">Your Name</span>
                     <span className="text-slate-400 dark:text-[#666] text-[9px] truncate">Creator</span>
                   </div>
                 </div>
@@ -128,8 +130,8 @@ export const DashboardPreview: React.FC = () => {
           <div className="p-8 flex flex-col gap-10">
             <div className="flex items-end justify-between">
               <div>
-                <h2 className="text-slate-900 dark:text-white text-3xl font-bold mb-2 tracking-tight">Hello, Amara! 👋</h2>
-                <p className="text-slate-500 dark:text-[#666] text-xs font-medium">Your creative performance is up 12% this week.</p>
+                <h2 className="text-slate-900 dark:text-white text-3xl font-bold mb-2 tracking-tight">Welcome! 👋</h2>
+                <p className="text-slate-500 dark:text-[#666] text-xs font-medium">Track your creative performance and collaborations.</p>
               </div>
             </div>
 

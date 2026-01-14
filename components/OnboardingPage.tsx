@@ -653,7 +653,7 @@ export const OnboardingPage: React.FC = () => {
                 </div>
                 
                 <div className="space-y-5">
-                  <Input label="Full Name / Display Name" value={creatorData.fullName} onChange={(v: string) => setCreatorData({...creatorData, fullName: v})} placeholder="Amara Okoro" />
+                  <Input label="Full Name / Display Name" value={creatorData.fullName} onChange={(v: string) => setCreatorData({...creatorData, fullName: v})} placeholder="Your full name" />
                   <Input label="Username / Creator Handle" value={creatorData.handle} onChange={(v: string) => setCreatorData({...creatorData, handle: v})} placeholder="@username" />
                   
                   <label className="block space-y-2">

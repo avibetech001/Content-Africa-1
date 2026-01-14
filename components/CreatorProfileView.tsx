@@ -400,68 +400,34 @@ export const CreatorProfileView: React.FC = () => {
             <h3 className="text-white text-lg font-bold mb-8">Review Summary</h3>
             <div className="flex items-center gap-6 mb-8 md:mb-10">
               <div className="flex flex-col items-center">
-                <span className="text-white text-4xl md:text-5xl font-extrabold tracking-tighter">4.9</span>
-                <span className="text-zinc-500 text-[9px] md:text-xs font-black uppercase mt-1 tracking-widest">out of 5</span>
+                <span className="text-white text-4xl md:text-5xl font-extrabold tracking-tighter">--</span>
+                <span className="text-zinc-500 text-[9px] md:text-xs font-black uppercase mt-1 tracking-widest">No reviews yet</span>
               </div>
               <div className="flex flex-col gap-1 md:gap-1.5 flex-1">
-                <div className="flex gap-0.5 text-yellow-500">
-                  {[1,2,3,4,5].map(i => <span key={i} className="material-symbols-outlined text-[18px] md:text-[20px] fill-1">star</span>)}
+                <div className="flex gap-0.5 text-zinc-600">
+                  {[1,2,3,4,5].map(i => <span key={i} className="material-symbols-outlined text-[18px] md:text-[20px]">star</span>)}
                 </div>
-                <span className="text-zinc-400 text-[9px] md:text-[10px] font-bold">Based on 24 collaborations</span>
+                <span className="text-zinc-500 text-[9px] md:text-[10px] font-bold">Be the first to review</span>
               </div>
             </div>
             <div className="space-y-6 border-t border-white/5 pt-8">
-              <ReviewMetric label="Communication" value="5.0" percent={100} />
-              <ReviewMetric label="Content Quality" value="4.8" percent={96} />
-              <ReviewMetric label="Timeliness" value="4.9" percent={98} />
-            </div>
-            <div className="mt-8 md:mt-10 p-4 md:p-5 rounded-2xl bg-primary/5 border border-primary/20">
-              <p className="text-zinc-400 text-[11px] md:text-xs leading-relaxed text-center italic">
-                "Amara is consistently one of our top performers for tech campaigns in West Africa."
-              </p>
+              <ReviewMetric label="Communication" value="--" percent={0} />
+              <ReviewMetric label="Content Quality" value="--" percent={0} />
+              <ReviewMetric label="Timeliness" value="--" percent={0} />
             </div>
           </div>
         </div>
 
         <div className="lg:col-span-8 flex flex-col gap-4 md:gap-6">
           <div className="flex items-center justify-between mb-2 md:mb-4 px-1">
-            <h3 className="text-white text-lg md:text-xl font-bold">Verified Reviews</h3>
-            <button className="px-4 md:px-5 py-2 md:py-2.5 rounded-xl bg-[#141414] border border-white/5 text-[8px] md:text-[10px] font-black uppercase tracking-widest text-white">Most Recent</button>
+            <h3 className="text-white text-lg md:text-xl font-bold">Reviews</h3>
           </div>
           
-          <ReviewCard 
-            name="Sarah Jenkins" 
-            role="Senior Marketing Lead • Jumia" 
-            rating={5} 
-            content="Amara delivered exceptional content for our summer electronics campaign. Her ability to translate technical features into relatable lifestyle benefits is unmatched. The engagement rates were 2x our benchmark, and she was professional throughout the entire production cycle. Highly recommended for any brand looking for authentic reach."
-            date="Aug 14, 2023"
-            helpful={4}
-            avatar="sarah"
-          />
-          
-          <ReviewCard 
-            name="David Olatunji" 
-            role="Brand Manager • Samsung" 
-            rating={4} 
-            content="Great working with Amara on the Galaxy launch. She followed the brief perfectly and hit all our key messaging points while maintaining her unique voice. Delivery was on time and the content quality was superb. Will definitely work with her again for our Q4 campaigns."
-            date="Jun 22, 2023"
-            helpful={2}
-            brandColor="bg-blue-600"
-          />
-
-          <ReviewCard 
-            name="Elena Kwesi" 
-            role="Comms Lead • Bolt Nigeria" 
-            rating={5} 
-            content="Amara's storytelling is what sets her apart. She didn't just promote our ride-sharing service; she wove it into a narrative about urban Lagos life that truly resonated with her audience. Professional, communicative, and very talented."
-            date="May 05, 2023"
-            helpful={7}
-            brandColor="bg-green-500"
-          />
-
-          <button className="w-full py-5 md:py-6 rounded-2xl border border-dashed border-white/10 text-zinc-500 font-black uppercase text-[9px] md:text-[10px] tracking-[0.3em] hover:border-primary/50 hover:text-white transition-all bg-[#141414]/20 shadow-lg">
-            Load More Reviews
-          </button>
+          <div className="bg-[#141414] rounded-2xl p-12 border border-white/5 text-center">
+            <span className="material-symbols-outlined text-5xl text-zinc-700 mb-4 block">rate_review</span>
+            <h4 className="text-white text-lg font-bold mb-2">No Reviews Yet</h4>
+            <p className="text-zinc-500 text-sm max-w-md mx-auto">This creator hasn't received any reviews yet. Reviews from brands will appear here after completed collaborations.</p>
+          </div>
         </div>
       </div>
     );

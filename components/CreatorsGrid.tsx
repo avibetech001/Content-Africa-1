@@ -1,76 +1,102 @@
 
-import React, { useContext } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { ThemeContext } from '../App';
 
 interface CreatorSlide {
   id: string;
   name: string;
   handle: string;
-  category: 'YouTuber' | 'UGC Creator' | 'Influencer' | 'Streamer' | 'Podcaster';
+  category: string;
   image: string;
   location: string;
 }
 
-const FEATURED_CREATORS: CreatorSlide[] = [
-  {
-    id: 'c1',
-    name: 'Zainab Aliyu',
-    handle: '@zainab_tech',
-    category: 'YouTuber',
-    image: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&q=80&w=800',
-    location: 'Lagos, Nigeria'
-  },
-  {
-    id: 'c2',
-    name: 'Kofi Mensah',
-    handle: '@koficodes',
-    category: 'Streamer',
-    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=800',
-    location: 'Accra, Ghana'
-  },
-  {
-    id: 'c3',
-    name: 'Nala J.',
-    handle: '@nala_styles',
-    category: 'UGC Creator',
-    image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=800',
-    location: 'Nairobi, Kenya'
-  },
-  {
-    id: 'c4',
-    name: 'David Kojo',
-    handle: '@kojo_pod',
-    category: 'Podcaster',
-    image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=800',
-    location: 'Kumasi, Ghana'
-  },
-  {
-    id: 'c5',
-    name: 'Amara Okoro',
-    handle: '@amara_vibe',
-    category: 'Influencer',
-    image: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&q=80&w=800',
-    location: 'Enugu, Nigeria'
-  },
-  {
-    id: 'c6',
-    name: 'Zola Mavuso',
-    handle: '@zola_creates',
-    category: 'UGC Creator',
-    image: 'https://images.unsplash.com/photo-1531384441138-2736e62e0919?auto=format&fit=crop&q=80&w=800',
-    location: 'Cape Town, SA'
-  }
-];
-
 export const CreatorsGrid: React.FC = () => {
   const { setView, setSelectedProfileId, branding } = useContext(ThemeContext);
+  const [creators, setCreators] = useState<CreatorSlide[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCreators = async () => {
+      try {
+        const response = await fetch('/api/creators');
+        if (response.ok) {
+          const data = await response.json();
+          const verified = data
+            .filter((c: any) => c.role === 'creator' && (c.isVerified || c.is_verified))
+            .slice(0, 12)
+            .map((c: any) => {
+              const extData = c.extendedData || c.extended_data || {};
+              const nicheData = extData.niche || {};
+              const specialization = c.specialization || 'influencer';
+              const categoryMap: Record<string, string> = {
+                'influencer': 'Influencer',
+                'smm': 'SMM',
+                'editor': 'Video Editor',
+                'writer': 'Writer'
+              };
+              return {
+                id: c.id,
+                name: c.fullName || c.full_name || 'Creator',
+                handle: c.handle || '@creator',
+                category: nicheData.primary || categoryMap[specialization] || 'Creator',
+                image: c.avatarUrl || c.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(c.fullName || c.full_name || 'C')}&background=7e1122&color=fff&size=400`,
+                location: c.location || 'Africa'
+              };
+            });
+          setCreators(verified);
+        }
+      } catch (error) {
+        console.error('Failed to fetch creators:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchCreators();
+  }, []);
 
   const handleViewProfile = (id: string) => {
     setSelectedProfileId(id);
     setView('profile');
   };
 
-  const displayCreators = [...FEATURED_CREATORS, ...FEATURED_CREATORS, ...FEATURED_CREATORS];
+  if (loading) {
+    return (
+      <section className="w-full py-24 md:py-32 bg-slate-50 dark:bg-black">
+        <div className="container mx-auto px-6 text-center">
+          <div className="animate-pulse text-slate-400">Loading creators...</div>
+        </div>
+      </section>
+    );
+  }
+
+  if (creators.length === 0) {
+    return (
+      <section className="w-full py-24 md:py-32 overflow-hidden bg-slate-50 dark:bg-black relative transition-colors duration-500">
+        <div className="container mx-auto px-6 mb-12 md:mb-16 relative z-10 text-center flex flex-col items-center">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-maroon-900/10 dark:bg-maroon-900/20 text-maroon-600 dark:text-maroon-500 text-[10px] font-black uppercase tracking-[0.25em] mb-6 border border-maroon-900/5 dark:border-transparent">
+            <span className="w-1.5 h-1.5 rounded-full bg-maroon-500 animate-pulse"></span>
+            Coming Soon
+          </div>
+          <h2 className="text-4xl md:text-7xl font-black mb-4 text-slate-900 dark:text-white tracking-tighter max-w-4xl">
+            The <span style={{ color: branding.primaryColor }}>Creator</span> Pulse
+          </h2>
+          <p className="text-slate-500 dark:text-zinc-500 text-base md:text-lg font-medium max-w-2xl mx-auto mb-8">
+            Verified creators will appear here once they complete onboarding and are approved by our team.
+          </p>
+          <button 
+            onClick={() => setView('auth')}
+            className="group px-8 py-3.5 md:px-12 md:py-5 rounded-full bg-maroon-900 text-white font-black uppercase text-[10px] md:text-xs tracking-[0.35em] hover:bg-maroon-800 transition-all active:scale-95 flex items-center gap-5 shadow-lg"
+          >
+            Join as Creator
+            <span className="material-symbols-outlined text-lg md:text-xl group-hover:translate-x-1.5 transition-transform">arrow_forward</span>
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  const displayCreators = creators.length >= 3 ? [...creators, ...creators, ...creators] : [...creators, ...creators, ...creators, ...creators, ...creators, ...creators];
 
   return (
     <section className="w-full py-24 md:py-32 overflow-hidden bg-slate-50 dark:bg-black relative transition-colors duration-500">

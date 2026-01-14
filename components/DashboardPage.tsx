@@ -209,10 +209,11 @@ export const DashboardPage: React.FC = () => {
                 Recent Proposals <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
               </h3>
               <div className="space-y-5 flex-1 overflow-y-auto pr-2 custom-scrollbar">
-                <ProposalItem name="Kofi Mensah" bid="$1,200" campaign="Summer Fashion Drop" time="2m ago" seed="21" />
-                <ProposalItem name="Zainab Aliyu" bid="$950" campaign="Tech Week Nigeria" time="45m ago" seed="22" />
-                <ProposalItem name="David Osei" bid="$2,100" campaign="App Launch Africa" time="2h ago" seed="23" />
-                <ProposalItem name="Sarah Kimani" bid="$1,800" campaign="Beauty Expo 2024" time="5h ago" seed="24" />
+                <div className="flex flex-col items-center justify-center py-8 text-center">
+                  <span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-700 mb-3">inbox</span>
+                  <p className="text-slate-500 dark:text-zinc-500 text-sm font-medium">No proposals yet</p>
+                  <p className="text-slate-400 dark:text-zinc-600 text-xs mt-1">Proposals from creators will appear here</p>
+                </div>
               </div>
               <button className="w-full mt-6 py-3 border border-slate-200 dark:border-white/10 rounded-xl text-sm font-bold text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-white/5 transition active:scale-[0.98]">
                 Review All Proposals
@@ -276,16 +277,21 @@ export const DashboardPage: React.FC = () => {
           
           <div className="text-left mt-10">
             <div className="flex justify-between items-end mb-6">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Top Performing Creators</h3>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Discover Creators</h3>
               <a className="text-primary hover:text-slate-900 dark:hover:text-white text-sm font-bold flex items-center gap-1 transition-all group" href="#" onClick={(e) => { e.preventDefault(); setView('discovery'); }}>
                 Influencer Search <span className="material-symbols-outlined text-sm transform group-hover:translate-x-1 transition-transform">arrow_forward</span>
               </a>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-              <RecommendationCard name="Zainab Aliyu" loc="Lagos, Nigeria" score="4.9" tags={['Tech', 'Lifestyle']} seed="zainab" />
-              <RecommendationCard name="David Osei" loc="Accra, Ghana" score="5.0" tags={['Music', 'Dance']} seed="david" />
-              <RecommendationCard name="Sarah Kimani" loc="Nairobi, Kenya" score="4.8" tags={['Beauty', 'Vlog']} seed="sarah" />
-              <RecommendationCard name="Thabo M." loc="Cape Town, SA" score="4.7" tags={['Travel', 'Photo']} seed="thabo" />
+            <div className="bg-white dark:bg-surface-card/40 rounded-2xl p-8 border border-slate-200/50 dark:border-white/5 text-center">
+              <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-700 mb-4 block">person_search</span>
+              <h4 className="text-lg font-bold text-slate-700 dark:text-white mb-2">Find Your Perfect Creators</h4>
+              <p className="text-slate-500 dark:text-zinc-500 text-sm mb-6 max-w-md mx-auto">Browse our network of verified African creators to find the perfect match for your brand campaigns.</p>
+              <button 
+                onClick={() => setView('discovery')} 
+                className="bg-primary text-white px-6 py-3 rounded-full font-bold text-sm hover:bg-primary-hover transition-all"
+              >
+                Explore Creators
+              </button>
             </div>
           </div>
         </div>
@@ -352,10 +358,11 @@ export const DashboardPage: React.FC = () => {
               Recent Activity <span className="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span>
             </h3>
             <div className="space-y-6 flex-1 overflow-y-auto pr-2 custom-scrollbar">
-              <ActivityItem icon="mail" title="New proposal from Kofi Mensah" time="2 mins ago" color="text-primary" />
-              <ActivityItem icon="check_circle" title="Campaign Tech Launch approved" time="1 hour ago" color="text-emerald-500" />
-              <ActivityItem icon="payments" title="Payment of $1,200 released" time="4 hours ago" color="text-purple-600" />
-              <ActivityItem icon="person_add" title="New follower milestone reached" time="Yesterday" color="text-blue-600" />
+              <div className="flex flex-col items-center justify-center py-6 text-center">
+                <span className="material-symbols-outlined text-3xl text-slate-300 dark:text-zinc-700 mb-2">history</span>
+                <p className="text-slate-500 dark:text-zinc-500 text-sm">No recent activity</p>
+                <p className="text-slate-400 dark:text-zinc-600 text-xs mt-1">Your activity will appear here</p>
+              </div>
             </div>
             <button className="w-full mt-6 py-3 border border-slate-200 dark:border-white/10 rounded-xl text-sm font-bold text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-white/5 transition active:scale-[0.98]">
               View All Activity
