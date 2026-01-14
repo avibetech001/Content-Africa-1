@@ -147,11 +147,12 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.put("/api/campaigns/:id", isAuthenticated, async (req, res) => {
+  app.put("/api/campaigns/:id", isAuthenticated, async (req: any, res) => {
     try {
+      const campaignId = req.params.id as string;
       const [campaign] = await db.update(campaigns)
         .set({ ...req.body, updatedAt: new Date() })
-        .where(eq(campaigns.id, req.params.id))
+        .where(eq(campaigns.id, campaignId))
         .returning();
       res.json(campaign);
     } catch (error) {
@@ -341,4 +342,168 @@ export function registerRoutes(app: Express): void {
       res.status(500).json({ message: "Failed to respond to proposal" });
     }
   });
+
+  app.get("/api/my/dashboard-stats", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const [profile] = await db.select().from(profiles).where(eq(profiles.userId, userId));
+      
+      if (!profile) {
+        return res.json({ totalReach: 0, engagementRate: 0, activeCollabs: 0, totalEarnings: 0 });
+      }
+
+      const extData = profile.extendedData as any || {};
+      const platforms = extData.platforms || {};
+      
+      let totalReach = 0;
+      Object.values(platforms).forEach((p: any) => {
+        totalReach += parseInt(p?.followers || '0') || 0;
+      });
+
+      const userPayments = await db.select().from(payments).where(eq(payments.toProfileId, userId));
+      const totalEarnings = userPayments.reduce((sum, p) => sum + (parseFloat(p.amount || '0') || 0), 0);
+
+      const activeProposals = await db.select().from(proposals)
+        .where(and(eq(proposals.creatorId, userId), eq(proposals.status, 'accepted')));
+      
+      const acceptedApplications = await db.select().from(campaignApplications)
+        .where(and(eq(campaignApplications.creatorId, userId), eq(campaignApplications.status, 'accepted')));
+
+      const engagementRate = extData.engagementRate || '0';
+
+      res.json({
+        totalReach,
+        engagementRate,
+        activeCollabs: activeProposals.length + acceptedApplications.length,
+        totalEarnings,
+        pendingProposals: await db.select().from(proposals)
+          .where(and(eq(proposals.creatorId, userId), eq(proposals.status, 'pending'))),
+        portfolioCount: (extData.portfolioItems || []).length
+      });
+    } catch (error) {
+      console.error("Error fetching dashboard stats:", error);
+      res.status(500).json({ message: "Failed to fetch dashboard stats" });
+    }
+  });
+
+  app.get("/api/my/campaigns", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      const applications = await db.select({
+        application: campaignApplications,
+        campaign: campaigns
+      }).from(campaignApplications)
+        .innerJoin(campaigns, eq(campaignApplications.campaignId, campaigns.id))
+        .where(eq(campaignApplications.creatorId, userId))
+        .orderBy(desc(campaignApplications.createdAt));
+      
+      res.json(applications.map(a => ({
+        ...a.campaign,
+        applicationStatus: a.application.status,
+        applicationId: a.application.id,
+        proposedRate: a.application.proposedRate,
+        appliedAt: a.application.createdAt
+      })));
+    } catch (error) {
+      console.error("Error fetching my campaigns:", error);
+      res.status(500).json({ message: "Failed to fetch campaigns" });
+    }
+  });
+
+  app.get("/api/my/conversations", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      const allMessages = await db.select().from(messages)
+        .where(or(eq(messages.senderId, userId), eq(messages.receiverId, userId)))
+        .orderBy(desc(messages.createdAt));
+      
+      const conversationMap = new Map();
+      for (const msg of allMessages) {
+        const partnerId = msg.senderId === userId ? msg.receiverId : msg.senderId;
+        if (!conversationMap.has(partnerId)) {
+          const [partner] = await db.select().from(profiles).where(eq(profiles.id, partnerId));
+          conversationMap.set(partnerId, {
+            partnerId,
+            partnerName: partner?.fullName || 'Unknown',
+            partnerAvatar: partner?.avatarUrl || '',
+            partnerRole: partner?.role || 'creator',
+            lastMessage: msg.content,
+            lastMessageAt: msg.createdAt,
+            unreadCount: msg.receiverId === userId && !msg.read ? 1 : 0
+          });
+        } else if (msg.receiverId === userId && !msg.read) {
+          const conv = conversationMap.get(partnerId);
+          conv.unreadCount++;
+        }
+      }
+      
+      res.json(Array.from(conversationMap.values()).sort((a, b) => 
+        new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()
+      ));
+    } catch (error) {
+      console.error("Error fetching conversations:", error);
+      res.status(500).json({ message: "Failed to fetch conversations" });
+    }
+  });
+
+  app.get("/api/messages/:partnerId", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const partnerId = req.params.partnerId;
+      
+      const conversation = await db.select().from(messages)
+        .where(or(
+          and(eq(messages.senderId, userId), eq(messages.receiverId, partnerId)),
+          and(eq(messages.senderId, partnerId), eq(messages.receiverId, userId))
+        ))
+        .orderBy(messages.createdAt);
+      
+      await db.update(messages)
+        .set({ read: true })
+        .where(and(eq(messages.senderId, partnerId), eq(messages.receiverId, userId)));
+      
+      res.json(conversation);
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      res.status(500).json({ message: "Failed to fetch messages" });
+    }
+  });
+
+  app.get("/api/my/earnings-summary", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      const userPayments = await db.select().from(payments)
+        .where(eq(payments.toProfileId, userId))
+        .orderBy(desc(payments.createdAt));
+      
+      const totalEarned = userPayments.filter(p => p.status === 'released')
+        .reduce((sum, p) => sum + (parseFloat(p.amount || '0') || 0), 0);
+      const pendingAmount = userPayments.filter(p => p.status === 'pending' || p.status === 'escrow')
+        .reduce((sum, p) => sum + (parseFloat(p.amount || '0') || 0), 0);
+      
+      res.json({
+        totalEarned,
+        pendingAmount,
+        paymentHistory: userPayments,
+        monthlyEarnings: calculateMonthlyEarnings(userPayments)
+      });
+    } catch (error) {
+      console.error("Error fetching earnings:", error);
+      res.status(500).json({ message: "Failed to fetch earnings" });
+    }
+  });
+}
+
+function calculateMonthlyEarnings(payments: any[]) {
+  const months: Record<string, number> = {};
+  payments.forEach(p => {
+    if (p.status === 'released' && p.completedAt) {
+      const monthKey = new Date(p.completedAt).toISOString().slice(0, 7);
+      months[monthKey] = (months[monthKey] || 0) + (parseFloat(p.amount || '0') || 0);
+    }
+  });
+  return Object.entries(months).map(([month, amount]) => ({ month, amount })).slice(-6);
 }

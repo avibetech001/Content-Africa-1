@@ -1,6 +1,12 @@
 import React, { useContext, useState, useEffect, useCallback } from 'react';
 import { ThemeContext, DashboardTab } from '../App';
 
+const formatNumber = (num: number): string => {
+  if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+  if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+  return num.toString();
+};
+
 interface NavItemProps {
   icon: string;
   label: string;
@@ -45,6 +51,19 @@ export const DashboardPage: React.FC = () => {
   const [showAddPortfolio, setShowAddPortfolio] = useState(false);
   const [newPortfolioItem, setNewPortfolioItem] = useState({ title: '', description: '', link: '', type: 'video', imageUrl: '' });
   const [savingPortfolio, setSavingPortfolio] = useState(false);
+  const [dashboardStats, setDashboardStats] = useState<any>({ totalReach: 0, engagementRate: '0', activeCollabs: 0, totalEarnings: 0 });
+  const [loadingStats, setLoadingStats] = useState(true);
+  const [myCampaigns, setMyCampaigns] = useState<any[]>([]);
+  const [loadingCampaigns, setLoadingCampaigns] = useState(false);
+  const [availableCampaigns, setAvailableCampaigns] = useState<any[]>([]);
+  const [conversations, setConversations] = useState<any[]>([]);
+  const [loadingConversations, setLoadingConversations] = useState(false);
+  const [selectedConversation, setSelectedConversation] = useState<any>(null);
+  const [conversationMessages, setConversationMessages] = useState<any[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [sendingMessage, setSendingMessage] = useState(false);
+  const [earningsData, setEarningsData] = useState<any>({ totalEarned: 0, pendingAmount: 0, paymentHistory: [], monthlyEarnings: [] });
+  const [loadingEarnings, setLoadingEarnings] = useState(false);
   const [profileData, setProfileData] = useState<any>({
     fullName: userName,
     handle: "@" + userName.toLowerCase(),
@@ -83,6 +102,135 @@ export const DashboardPage: React.FC = () => {
     };
     loadProfile();
   }, [userName, userAvatar, isBrand]);
+
+  useEffect(() => {
+    const loadDashboardStats = async () => {
+      setLoadingStats(true);
+      try {
+        const response = await fetch('/api/my/dashboard-stats', { credentials: 'include' });
+        if (response.ok) {
+          const stats = await response.json();
+          setDashboardStats(stats);
+        }
+      } catch (err) {
+        console.error('Failed to load dashboard stats:', err);
+      } finally {
+        setLoadingStats(false);
+      }
+    };
+    if (dashboardTab === 'dashboard') {
+      loadDashboardStats();
+    }
+  }, [dashboardTab]);
+
+  useEffect(() => {
+    const loadCampaigns = async () => {
+      setLoadingCampaigns(true);
+      try {
+        const [myRes, availableRes] = await Promise.all([
+          fetch('/api/my/campaigns', { credentials: 'include' }),
+          fetch('/api/campaigns', { credentials: 'include' })
+        ]);
+        if (myRes.ok) setMyCampaigns(await myRes.json());
+        if (availableRes.ok) setAvailableCampaigns(await availableRes.json());
+      } catch (err) {
+        console.error('Failed to load campaigns:', err);
+      } finally {
+        setLoadingCampaigns(false);
+      }
+    };
+    if (dashboardTab === 'campaigns') {
+      loadCampaigns();
+    }
+  }, [dashboardTab]);
+
+  useEffect(() => {
+    const loadConversations = async () => {
+      setLoadingConversations(true);
+      try {
+        const response = await fetch('/api/my/conversations', { credentials: 'include' });
+        if (response.ok) {
+          setConversations(await response.json());
+        }
+      } catch (err) {
+        console.error('Failed to load conversations:', err);
+      } finally {
+        setLoadingConversations(false);
+      }
+    };
+    if (dashboardTab === 'messages') {
+      loadConversations();
+    }
+  }, [dashboardTab]);
+
+  useEffect(() => {
+    const loadEarnings = async () => {
+      setLoadingEarnings(true);
+      try {
+        const response = await fetch('/api/my/earnings-summary', { credentials: 'include' });
+        if (response.ok) {
+          setEarningsData(await response.json());
+        }
+      } catch (err) {
+        console.error('Failed to load earnings:', err);
+      } finally {
+        setLoadingEarnings(false);
+      }
+    };
+    if (dashboardTab === 'payments') {
+      loadEarnings();
+    }
+  }, [dashboardTab]);
+
+  const loadConversationMessages = async (partnerId: string) => {
+    try {
+      const response = await fetch(`/api/messages/${partnerId}`, { credentials: 'include' });
+      if (response.ok) {
+        setConversationMessages(await response.json());
+      }
+    } catch (err) {
+      console.error('Failed to load messages:', err);
+    }
+  };
+
+  const handleSendMessage = async () => {
+    if (!newMessage.trim() || !selectedConversation) return;
+    setSendingMessage(true);
+    try {
+      const response = await fetch('/api/messages', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ receiverId: selectedConversation.partnerId, content: newMessage })
+      });
+      if (response.ok) {
+        const msg = await response.json();
+        setConversationMessages(prev => [...prev, msg]);
+        setNewMessage('');
+      }
+    } catch (err) {
+      console.error('Failed to send message:', err);
+    } finally {
+      setSendingMessage(false);
+    }
+  };
+
+  const handleApplyToCampaign = async (campaignId: string, pitch: string, rate: string) => {
+    try {
+      const response = await fetch(`/api/campaigns/${campaignId}/apply`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pitch, proposedRate: rate })
+      });
+      if (response.ok) {
+        const [myRes] = await Promise.all([fetch('/api/my/campaigns', { credentials: 'include' })]);
+        if (myRes.ok) setMyCampaigns(await myRes.json());
+      }
+    } catch (err) {
+      console.error('Failed to apply to campaign:', err);
+    }
+  };
 
   const fetchProposals = useCallback(async () => {
     setLoadingProposals(true);
@@ -495,6 +643,479 @@ export const DashboardPage: React.FC = () => {
       );
     }
 
+    if (dashboardTab === 'analytics') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Analytics</h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Track your performance and audience growth</p>
+            </div>
+            <div className="flex gap-2">
+              <button className="bg-white dark:bg-surface-card hover:bg-slate-50 dark:hover:bg-white/5 text-slate-500 dark:text-text-secondary text-xs font-medium px-4 py-2 rounded-full border border-slate-200 dark:border-white/5 transition-colors flex items-center gap-2">
+                <span>Last 30 Days</span>
+                <span className="material-symbols-outlined text-[16px]">expand_more</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <StatCard label="Total Reach" value={formatNumber(dashboardStats.totalReach)} trend="12%" trendUp icon="visibility" color="primary" />
+            <StatCard label="Engagement Rate" value={`${dashboardStats.engagementRate}%`} trend="2%" trendUp icon="favorite" color="rose" />
+            <StatCard label="Profile Views" value="--" icon="person" color="purple" />
+            <StatCard label="Content Shares" value="--" icon="share" color="orange" />
+          </div>
+
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div className="glass-card rounded-2xl p-8 flex flex-col bg-white dark:bg-surface-card/40 shadow-sm">
+              <div className="flex justify-between items-center mb-6">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">Engagement Over Time</h3>
+                  <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Weekly engagement trends</p>
+                </div>
+              </div>
+              <div className="flex-1 min-h-[200px] relative">
+                <div className="absolute inset-0 flex flex-col justify-between pointer-events-none pb-8">
+                  {[1, 2, 3, 4].map(i => <div key={i} className="w-full h-px bg-slate-200 dark:bg-white/5"></div>)}
+                </div>
+                <div className="w-full h-full relative z-10">
+                  <svg className="w-full h-full overflow-visible" fill="none" preserveAspectRatio="none" viewBox="0 0 478 150">
+                    <defs>
+                      <linearGradient id="analyticsGradient" x1="0" x2="0" y1="0" y2="1">
+                        <stop stopColor="#9e1c31" stopOpacity="0.4"></stop>
+                        <stop offset="1" stopColor="#9e1c31" stopOpacity="0"></stop>
+                      </linearGradient>
+                    </defs>
+                    <path d="M0 120 C60 100 120 80 180 60 C240 40 300 50 360 30 C420 10 450 20 478 15 V150 H0 Z" fill="url(#analyticsGradient)"></path>
+                    <path d="M0 120 C60 100 120 80 180 60 C240 40 300 50 360 30 C420 10 450 20 478 15" stroke="#9e1c31" strokeWidth="3" strokeLinecap="round"></path>
+                  </svg>
+                </div>
+                <div className="flex justify-between mt-4 text-xs font-semibold text-slate-400 dark:text-text-secondary uppercase tracking-wider">
+                  <span>Week 1</span><span>Week 2</span><span>Week 3</span><span>Week 4</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="glass-card rounded-2xl p-8 flex flex-col bg-white dark:bg-surface-card/40 shadow-sm">
+              <div className="flex justify-between items-center mb-6">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">Audience Demographics</h3>
+                  <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Top audience locations</p>
+                </div>
+              </div>
+              <div className="space-y-4 flex-1">
+                {[
+                  { country: 'Nigeria', pct: 45, flag: '🇳🇬' },
+                  { country: 'Ghana', pct: 20, flag: '🇬🇭' },
+                  { country: 'Kenya', pct: 15, flag: '🇰🇪' },
+                  { country: 'South Africa', pct: 12, flag: '🇿🇦' },
+                  { country: 'Other', pct: 8, flag: '🌍' }
+                ].map(item => (
+                  <div key={item.country} className="flex items-center gap-3">
+                    <span className="text-xl">{item.flag}</span>
+                    <div className="flex-1">
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="text-slate-700 dark:text-white font-medium">{item.country}</span>
+                        <span className="text-slate-500 dark:text-zinc-400">{item.pct}%</span>
+                      </div>
+                      <div className="w-full bg-slate-100 dark:bg-zinc-800 rounded-full h-2">
+                        <div className="bg-primary rounded-full h-2 transition-all" style={{ width: `${item.pct}%` }}></div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="glass-card rounded-2xl p-8 bg-white dark:bg-surface-card/40 shadow-sm">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Platform Performance</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                { platform: 'Instagram', icon: '📸', followers: '--', growth: '--' },
+                { platform: 'TikTok', icon: '🎵', followers: '--', growth: '--' },
+                { platform: 'YouTube', icon: '▶️', followers: '--', growth: '--' }
+              ].map(p => (
+                <div key={p.platform} className="p-5 rounded-xl bg-slate-50 dark:bg-zinc-900/50 border border-slate-200 dark:border-white/5">
+                  <div className="flex items-center gap-3 mb-3">
+                    <span className="text-2xl">{p.icon}</span>
+                    <span className="text-slate-900 dark:text-white font-bold">{p.platform}</span>
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900 dark:text-white mb-1">{p.followers}</div>
+                  <div className="text-xs text-slate-500 dark:text-zinc-500">Followers • {p.growth} growth</div>
+                </div>
+              ))}
+            </div>
+            <p className="text-center text-slate-500 dark:text-zinc-500 text-sm mt-6">Complete your profile to see platform-specific analytics</p>
+          </div>
+        </div>
+      );
+    }
+
+    if (dashboardTab === 'campaigns') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Campaigns</h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Browse and apply to brand campaigns</p>
+            </div>
+          </div>
+
+          {loadingCampaigns ? (
+            <div className="flex items-center justify-center py-20">
+              <div className="w-10 h-10 border-4 border-slate-200 dark:border-white/10 border-t-primary rounded-full animate-spin"></div>
+            </div>
+          ) : (
+            <>
+              {myCampaigns.length > 0 && (
+                <div className="space-y-4">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">My Applications</h3>
+                  <div className="grid gap-4">
+                    {myCampaigns.map((campaign: any) => (
+                      <div key={campaign.applicationId} className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/5 p-6 hover:border-primary/30 transition-all">
+                        <div className="flex flex-col md:flex-row justify-between gap-4">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-3 mb-2">
+                              <h4 className="text-lg font-bold text-slate-900 dark:text-white">{campaign.title}</h4>
+                              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                campaign.applicationStatus === 'pending' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' :
+                                campaign.applicationStatus === 'accepted' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' :
+                                campaign.applicationStatus === 'rejected' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' :
+                                'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400'
+                              }`}>
+                                {campaign.applicationStatus}
+                              </span>
+                            </div>
+                            <p className="text-slate-600 dark:text-zinc-400 text-sm mb-3 line-clamp-2">{campaign.description}</p>
+                            <div className="flex flex-wrap gap-4 text-xs text-slate-500 dark:text-zinc-500">
+                              {campaign.budget && (
+                                <span className="flex items-center gap-1">
+                                  <span className="material-symbols-outlined text-sm">payments</span>
+                                  ${campaign.budget} budget
+                                </span>
+                              )}
+                              {campaign.platform && (
+                                <span className="flex items-center gap-1">
+                                  <span className="material-symbols-outlined text-sm">devices</span>
+                                  {campaign.platform}
+                                </span>
+                              )}
+                              <span className="flex items-center gap-1">
+                                <span className="material-symbols-outlined text-sm">calendar_today</span>
+                                Applied {new Date(campaign.appliedAt).toLocaleDateString()}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-4">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Available Campaigns</h3>
+                {availableCampaigns.filter(c => c.status === 'active').length === 0 ? (
+                  <div className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/5 p-12 text-center">
+                    <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-700 mb-4 block">campaign</span>
+                    <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No Active Campaigns</h3>
+                    <p className="text-slate-500 dark:text-zinc-400 text-sm max-w-md mx-auto">There are no active campaigns at the moment. Check back later for new opportunities!</p>
+                  </div>
+                ) : (
+                  <div className="grid gap-4">
+                    {availableCampaigns.filter(c => c.status === 'active').map((campaign: any) => (
+                      <div key={campaign.id} className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/5 p-6 hover:border-primary/30 transition-all">
+                        <div className="flex flex-col md:flex-row justify-between gap-4">
+                          <div className="flex-1">
+                            <h4 className="text-lg font-bold text-slate-900 dark:text-white mb-2">{campaign.title}</h4>
+                            <p className="text-slate-600 dark:text-zinc-400 text-sm mb-3 line-clamp-2">{campaign.description}</p>
+                            <div className="flex flex-wrap gap-4 text-xs text-slate-500 dark:text-zinc-500">
+                              {campaign.budget && (
+                                <span className="flex items-center gap-1">
+                                  <span className="material-symbols-outlined text-sm">payments</span>
+                                  ${campaign.budget} budget
+                                </span>
+                              )}
+                              {campaign.platform && (
+                                <span className="flex items-center gap-1">
+                                  <span className="material-symbols-outlined text-sm">devices</span>
+                                  {campaign.platform}
+                                </span>
+                              )}
+                              {campaign.estimatedReach && (
+                                <span className="flex items-center gap-1">
+                                  <span className="material-symbols-outlined text-sm">visibility</span>
+                                  {campaign.estimatedReach} reach
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="shrink-0">
+                            <button 
+                              onClick={() => handleApplyToCampaign(campaign.id, '', '')}
+                              className="px-6 py-3 bg-primary text-white rounded-xl font-bold text-sm hover:bg-primary/90 transition-all"
+                            >
+                              Apply Now
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      );
+    }
+
+    if (dashboardTab === 'messages') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left h-full">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Messages</h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Communicate with brands and collaborators</p>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/5 overflow-hidden min-h-[500px] flex">
+            <div className={`w-full md:w-80 border-r border-slate-200 dark:border-white/5 flex flex-col ${selectedConversation ? 'hidden md:flex' : 'flex'}`}>
+              <div className="p-4 border-b border-slate-200 dark:border-white/5">
+                <div className="relative">
+                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500 text-[20px]">search</span>
+                  <input 
+                    type="text" 
+                    placeholder="Search conversations..."
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-primary"
+                  />
+                </div>
+              </div>
+              <div className="flex-1 overflow-y-auto">
+                {loadingConversations ? (
+                  <div className="flex items-center justify-center py-12">
+                    <div className="w-8 h-8 border-3 border-slate-200 dark:border-white/10 border-t-primary rounded-full animate-spin"></div>
+                  </div>
+                ) : conversations.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
+                    <span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-700 mb-3">chat</span>
+                    <p className="text-slate-500 dark:text-zinc-500 text-sm">No conversations yet</p>
+                    <p className="text-slate-400 dark:text-zinc-600 text-xs mt-1">Messages from brands will appear here</p>
+                  </div>
+                ) : (
+                  conversations.map((conv: any) => (
+                    <button
+                      key={conv.partnerId}
+                      onClick={() => { setSelectedConversation(conv); loadConversationMessages(conv.partnerId); }}
+                      className={`w-full p-4 flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-white/5 transition-all border-b border-slate-100 dark:border-white/5 text-left ${
+                        selectedConversation?.partnerId === conv.partnerId ? 'bg-slate-50 dark:bg-white/5' : ''
+                      }`}
+                    >
+                      <div className="relative shrink-0">
+                        <img src={conv.partnerAvatar || `https://ui-avatars.com/api/?name=${conv.partnerName}&background=9e1c31&color=fff`} className="size-12 rounded-full object-cover" alt="" />
+                        {conv.unreadCount > 0 && (
+                          <div className="absolute -top-1 -right-1 size-5 bg-primary rounded-full flex items-center justify-center text-[10px] font-bold text-white">{conv.unreadCount}</div>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="font-bold text-slate-900 dark:text-white text-sm truncate">{conv.partnerName}</span>
+                          <span className="text-[10px] text-slate-400 dark:text-zinc-500 shrink-0">{new Date(conv.lastMessageAt).toLocaleDateString()}</span>
+                        </div>
+                        <p className="text-slate-500 dark:text-zinc-400 text-xs truncate">{conv.lastMessage}</p>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className={`flex-1 flex flex-col ${selectedConversation ? 'flex' : 'hidden md:flex'}`}>
+              {selectedConversation ? (
+                <>
+                  <div className="p-4 border-b border-slate-200 dark:border-white/5 flex items-center gap-3">
+                    <button onClick={() => setSelectedConversation(null)} className="md:hidden text-slate-500 dark:text-zinc-400">
+                      <span className="material-symbols-outlined">arrow_back</span>
+                    </button>
+                    <img src={selectedConversation.partnerAvatar || `https://ui-avatars.com/api/?name=${selectedConversation.partnerName}&background=9e1c31&color=fff`} className="size-10 rounded-full object-cover" alt="" />
+                    <div>
+                      <p className="font-bold text-slate-900 dark:text-white text-sm">{selectedConversation.partnerName}</p>
+                      <p className="text-xs text-slate-500 dark:text-zinc-500 capitalize">{selectedConversation.partnerRole}</p>
+                    </div>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                    {conversationMessages.map((msg: any) => (
+                      <div key={msg.id} className={`flex ${msg.senderId === selectedConversation.partnerId ? 'justify-start' : 'justify-end'}`}>
+                        <div className={`max-w-[70%] rounded-2xl px-4 py-3 ${
+                          msg.senderId === selectedConversation.partnerId 
+                            ? 'bg-slate-100 dark:bg-zinc-800 text-slate-900 dark:text-white' 
+                            : 'bg-primary text-white'
+                        }`}>
+                          <p className="text-sm">{msg.content}</p>
+                          <p className={`text-[10px] mt-1 ${msg.senderId === selectedConversation.partnerId ? 'text-slate-500 dark:text-zinc-500' : 'text-white/70'}`}>
+                            {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="p-4 border-t border-slate-200 dark:border-white/5">
+                    <div className="flex gap-3">
+                      <input
+                        type="text"
+                        value={newMessage}
+                        onChange={(e) => setNewMessage(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                        placeholder="Type your message..."
+                        className="flex-1 px-4 py-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-primary"
+                      />
+                      <button 
+                        onClick={handleSendMessage}
+                        disabled={sendingMessage || !newMessage.trim()}
+                        className="px-5 py-3 bg-primary text-white rounded-xl font-bold text-sm hover:bg-primary/90 transition-all disabled:opacity-50"
+                      >
+                        <span className="material-symbols-outlined">send</span>
+                      </button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
+                  <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-700 mb-4">forum</span>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Select a Conversation</h3>
+                  <p className="text-slate-500 dark:text-zinc-400 text-sm max-w-sm">Choose a conversation from the sidebar to start chatting</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (dashboardTab === 'payments') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">UGC & Brand Deals</h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Track your earnings and payment history</p>
+            </div>
+          </div>
+
+          {loadingEarnings ? (
+            <div className="flex items-center justify-center py-20">
+              <div className="w-10 h-10 border-4 border-slate-200 dark:border-white/10 border-t-primary rounded-full animate-spin"></div>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <StatCard label="Total Earned" value={`$${earningsData.totalEarned.toLocaleString()}`} icon="account_balance" color="primary" />
+                <StatCard label="Pending Payments" value={`$${earningsData.pendingAmount.toLocaleString()}`} icon="hourglass_top" color="orange" />
+                <StatCard label="This Month" value="$0" icon="calendar_month" color="purple" />
+                <StatCard label="Completed Deals" value={earningsData.paymentHistory.filter((p: any) => p.status === 'released').length.toString()} icon="check_circle" color="rose" />
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                <div className="glass-card rounded-2xl p-8 bg-white dark:bg-surface-card/40 shadow-sm">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Earnings Over Time</h3>
+                  {earningsData.monthlyEarnings.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                      <span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-700 mb-3">show_chart</span>
+                      <p className="text-slate-500 dark:text-zinc-500 text-sm">No earnings data yet</p>
+                      <p className="text-slate-400 dark:text-zinc-600 text-xs mt-1">Complete brand deals to see your earnings chart</p>
+                    </div>
+                  ) : (
+                    <div className="h-48 flex items-end justify-between gap-2">
+                      {earningsData.monthlyEarnings.map((m: any, i: number) => (
+                        <div key={i} className="flex-1 flex flex-col items-center">
+                          <div className="w-full bg-primary/20 rounded-t-lg relative" style={{ height: `${Math.max(20, (m.amount / Math.max(...earningsData.monthlyEarnings.map((x: any) => x.amount))) * 150)}px` }}>
+                            <div className="absolute inset-0 bg-primary rounded-t-lg"></div>
+                          </div>
+                          <span className="text-[10px] text-slate-500 dark:text-zinc-500 mt-2">{m.month.slice(5)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="glass-card rounded-2xl p-8 bg-white dark:bg-surface-card/40 shadow-sm">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Payment Methods</h3>
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-zinc-900/50 border border-slate-200 dark:border-white/5 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="material-symbols-outlined text-2xl text-slate-400 dark:text-zinc-500">account_balance</span>
+                        <div>
+                          <p className="text-slate-900 dark:text-white font-bold text-sm">Bank Transfer</p>
+                          <p className="text-slate-500 dark:text-zinc-500 text-xs">Not configured</p>
+                        </div>
+                      </div>
+                      <button className="text-primary text-sm font-bold hover:underline">Setup</button>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-zinc-900/50 border border-slate-200 dark:border-white/5 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="material-symbols-outlined text-2xl text-slate-400 dark:text-zinc-500">smartphone</span>
+                        <div>
+                          <p className="text-slate-900 dark:text-white font-bold text-sm">Mobile Money</p>
+                          <p className="text-slate-500 dark:text-zinc-500 text-xs">Not configured</p>
+                        </div>
+                      </div>
+                      <button className="text-primary text-sm font-bold hover:underline">Setup</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="glass-card rounded-2xl overflow-hidden bg-white dark:bg-surface-card/40 shadow-sm">
+                <div className="p-6 border-b border-slate-200 dark:border-white/5">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">Payment History</h3>
+                </div>
+                {earningsData.paymentHistory.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-700 mb-3 block">receipt_long</span>
+                    <p className="text-slate-500 dark:text-zinc-500 text-sm">No payment history yet</p>
+                    <p className="text-slate-400 dark:text-zinc-600 text-xs mt-1">Your completed transactions will appear here</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left">
+                      <thead>
+                        <tr className="text-slate-500 dark:text-text-secondary text-[11px] uppercase tracking-wider border-b border-slate-100 dark:border-white/5 bg-slate-50 dark:bg-white/[0.01]">
+                          <th className="px-6 py-4 font-bold">Date</th>
+                          <th className="px-6 py-4 font-bold">Amount</th>
+                          <th className="px-6 py-4 font-bold">Status</th>
+                          <th className="px-6 py-4 font-bold">Method</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-white/5 text-sm">
+                        {earningsData.paymentHistory.map((payment: any) => (
+                          <tr key={payment.id}>
+                            <td className="px-6 py-4 text-slate-900 dark:text-white">{new Date(payment.createdAt).toLocaleDateString()}</td>
+                            <td className="px-6 py-4 text-slate-900 dark:text-white font-bold">${payment.amount}</td>
+                            <td className="px-6 py-4">
+                              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                                payment.status === 'released' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' :
+                                payment.status === 'pending' || payment.status === 'escrow' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' :
+                                'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400'
+                              }`}>
+                                {payment.status}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 text-slate-500 dark:text-zinc-400">{payment.paymentMethod || 'N/A'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      );
+    }
+
     if (dashboardTab === 'settings') {
       return (
         <div className="bg-white dark:bg-[#1E1E1E] rounded-xl border border-slate-200 dark:border-[#333] p-8 text-left max-w-4xl mx-auto space-y-10 shadow-lg animate-fade-in transition-colors">
@@ -696,10 +1317,10 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <StatCard label="Total Reach" value="1.2M" trend="12%" trendUp icon="visibility" color="primary" />
-          <StatCard label="Active Collabs" value="4" trend="0%" icon="handshake" color="orange" />
-          <StatCard label="Budget Spent" value="$4,500" trend="5%" trendUp icon="account_balance_wallet" color="purple" />
-          <StatCard label="Engagement Rate" value="4.8%" trend="1%" trendUp={false} icon="favorite" color="rose" />
+          <StatCard label="Total Reach" value={formatNumber(dashboardStats.totalReach)} icon="visibility" color="primary" />
+          <StatCard label="Active Collabs" value={dashboardStats.activeCollabs.toString()} icon="handshake" color="orange" />
+          <StatCard label="Total Earnings" value={`$${dashboardStats.totalEarnings.toLocaleString()}`} icon="account_balance_wallet" color="purple" />
+          <StatCard label="Engagement Rate" value={`${dashboardStats.engagementRate}%`} icon="favorite" color="rose" />
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
