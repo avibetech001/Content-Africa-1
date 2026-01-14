@@ -5,6 +5,7 @@ import { dbService } from '../services/dbService';
 export const ActiveCampaignsTable: React.FC = () => {
   const [campaigns, setCampaigns] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(true);
 
   useEffect(() => {
     const fetchCampaigns = async () => {
@@ -46,13 +47,24 @@ export const ActiveCampaignsTable: React.FC = () => {
 
   return (
     <div className="w-full bg-white dark:bg-[#121417]/70 backdrop-blur-[120px] border border-slate-200 dark:border-white/5 rounded-2xl md:rounded-[2.5rem] overflow-hidden shadow-2xl transition-colors duration-500">
-      <div className="p-4 md:p-8 border-b border-slate-200 dark:border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <h3 className="text-slate-900 dark:text-white text-base md:text-lg font-bold">Live Network Campaigns</h3>
+      <div 
+        className="p-4 md:p-8 border-b border-slate-200 dark:border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors"
+        onClick={() => setIsExpanded(!isExpanded)}
+      >
+        <div className="flex items-center gap-3">
+          <button className="w-6 h-6 flex items-center justify-center rounded-lg bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-zinc-400 transition-transform duration-300" style={{ transform: isExpanded ? 'rotate(0deg)' : 'rotate(-90deg)' }}>
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <h3 className="text-slate-900 dark:text-white text-base md:text-lg font-bold">Live Network Campaigns</h3>
+        </div>
         <div className="flex items-center gap-3">
           <span className="text-[9px] md:text-[10px] font-bold text-slate-500 dark:text-zinc-600 uppercase tracking-widest bg-slate-100 dark:bg-white/5 px-2.5 md:px-3 py-1 rounded-full">{campaigns.length} Total</span>
         </div>
       </div>
       
+      <div className={`transition-all duration-300 ease-in-out overflow-hidden ${isExpanded ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'}`}>
       {/* Mobile Card Layout */}
       <div className="md:hidden divide-y divide-slate-100 dark:divide-white/5">
         {campaigns.map((c, i) => (
@@ -147,6 +159,7 @@ export const ActiveCampaignsTable: React.FC = () => {
             )}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );

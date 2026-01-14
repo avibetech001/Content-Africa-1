@@ -1,9 +1,30 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Logo } from './Logo';
 
 export const DashboardPreview: React.FC = () => {
+  const [isExpanded, setIsExpanded] = useState(true);
+
   return (
-    <div className="w-full max-w-6xl mx-auto relative group overflow-hidden">
+    <div className="w-full max-w-6xl mx-auto relative overflow-hidden">
+      {/* Collapsible Header */}
+      <div 
+        className="flex items-center justify-between mb-4 px-4 md:px-0 cursor-pointer group"
+        onClick={() => setIsExpanded(!isExpanded)}
+      >
+        <div className="flex items-center gap-3">
+          <button className="w-6 h-6 flex items-center justify-center rounded-lg bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-zinc-400 transition-transform duration-300 group-hover:bg-slate-200 dark:group-hover:bg-white/20" style={{ transform: isExpanded ? 'rotate(0deg)' : 'rotate(-90deg)' }}>
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <h3 className="text-slate-900 dark:text-white text-base md:text-lg font-bold">Dashboard Preview</h3>
+        </div>
+        <span className="text-[9px] md:text-[10px] font-bold text-slate-500 dark:text-zinc-600 uppercase tracking-widest bg-slate-100 dark:bg-white/5 px-2.5 md:px-3 py-1 rounded-full">
+          {isExpanded ? 'Collapse' : 'Expand'}
+        </span>
+      </div>
+
+      <div className={`transition-all duration-300 ease-in-out overflow-hidden ${isExpanded ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'}`}>
       {/* Subtle Dynamic Glow Layer */}
       <div className="absolute inset-0 bg-maroon-900/[0.03] dark:bg-maroon-900/20 blur-[60px] md:blur-[120px] -z-10 rounded-[2rem] md:rounded-[4rem] scale-100 md:scale-110 group-hover:bg-maroon-900/[0.05] dark:group-hover:bg-maroon-900/30 transition-all duration-700"></div>
       
@@ -214,6 +235,7 @@ export const DashboardPreview: React.FC = () => {
             </div>
           </div>
         </main>
+      </div>
       </div>
     </div>
   );
