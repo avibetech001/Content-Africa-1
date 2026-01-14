@@ -73,11 +73,19 @@ export const AuthPage: React.FC = () => {
       <div className="hidden lg:flex w-1/2 relative flex-col justify-between p-10 overflow-hidden">
         <div 
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=1200')" }}
+          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&q=80&w=1200')" }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-black/30" />
         
-        <div className="relative z-10" />
+        <div className="relative z-10">
+          <button 
+            onClick={() => setView('landing')}
+            className="flex items-center gap-2 text-white/70 hover:text-white transition-colors"
+          >
+            <span className="material-symbols-outlined text-lg">home</span>
+            <span className="text-xs font-bold uppercase tracking-wider">Home</span>
+          </button>
+        </div>
         
         <div className="relative z-10">
           <div className="flex items-center gap-3 mb-8">
