@@ -349,9 +349,11 @@ const CreatorArticle = ({ creator, onView, index }: any) => {
                   alt={creator.full_name} 
                 />
               </div>
-              <div className="absolute -bottom-1 -right-1 bg-primary text-white rounded-full p-[2px] md:p-[3px] border-2 border-[#161616] shadow-lg">
-                <span className="material-symbols-outlined text-[8px] md:text-[10px] block font-black">check</span>
-              </div>
+              {creator.is_verified && (
+                <div className="absolute -bottom-1 -right-1 bg-blue-500 text-white rounded-full p-[2px] md:p-[3px] border-2 border-[#161616] shadow-lg" title="Verified Creator">
+                  <span className="material-symbols-outlined text-[8px] md:text-[10px] block font-black">verified</span>
+                </div>
+              )}
             </div>
             <div className="overflow-hidden">
               <h3 className="text-base md:text-lg font-black text-white leading-tight truncate">{creator.full_name}</h3>

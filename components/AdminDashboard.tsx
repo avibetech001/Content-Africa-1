@@ -172,6 +172,17 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
+  const handleVerifyUser = async (userId: string, verify: boolean) => {
+    try {
+      await adminFetch(`/users/${userId}/${verify ? 'verify' : 'unverify'}`, {
+        method: 'POST',
+      });
+      fetchUsers();
+    } catch (err: any) {
+      alert('Failed to update verification: ' + err.message);
+    }
+  };
+
   const handleUpdateCampaign = async (campaignId: string, updates: any) => {
     try {
       await adminFetch(`/campaigns/${campaignId}`, {
@@ -323,6 +334,7 @@ export const AdminDashboard: React.FC = () => {
                       <th className="p-4">User</th>
                       <th className="p-4">Role</th>
                       <th className="p-4">Location</th>
+                      <th className="p-4">Verified</th>
                       <th className="p-4">Status</th>
                       <th className="p-4">Joined</th>
                       <th className="p-4 text-right">Actions</th>
@@ -352,6 +364,19 @@ export const AdminDashboard: React.FC = () => {
                           </select>
                         </td>
                         <td className="p-4 text-sm text-zinc-300">{u.location || '-'}</td>
+                        <td className="p-4">
+                          <button
+                            onClick={() => handleVerifyUser(u.id, !u.isVerified)}
+                            className={`flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide border transition-colors ${
+                              u.isVerified 
+                                ? 'bg-blue-900/20 text-blue-400 border-blue-900/30 hover:bg-blue-900/30' 
+                                : 'bg-zinc-800/50 text-zinc-500 border-zinc-700 hover:bg-zinc-700 hover:text-zinc-300'
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-[14px]">{u.isVerified ? 'verified' : 'verified'}</span>
+                            {u.isVerified ? 'Verified' : 'Unverified'}
+                          </button>
+                        </td>
                         <td className="p-4">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border ${u.onboarded ? 'bg-emerald-900/10 text-emerald-500 border-emerald-900/20' : 'bg-amber-900/10 text-amber-500 border-amber-900/20'}`}>
                             {u.onboarded ? 'Active' : 'Pending'}

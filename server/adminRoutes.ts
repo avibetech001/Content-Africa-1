@@ -346,6 +346,56 @@ export function registerAdminRoutes(app: Express): void {
     }
   });
 
+  app.post("/api/admin/users/:id/verify", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      if (!req.params.id) {
+        return res.status(400).json({ message: "User ID is required" });
+      }
+      
+      const [existing] = await db.select().from(profiles).where(eq(profiles.id, req.params.id));
+      if (!existing) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const [user] = await db.update(profiles)
+        .set({ isVerified: true, updatedAt: new Date() })
+        .where(eq(profiles.id, req.params.id))
+        .returning();
+      
+      await logAdminAction(req.adminProfile.id, "VERIFY_USER", "profile", req.params.id, { verified: true });
+      
+      res.json(user);
+    } catch (error) {
+      console.error("Error verifying user:", error);
+      res.status(500).json({ message: "Failed to verify user" });
+    }
+  });
+
+  app.post("/api/admin/users/:id/unverify", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      if (!req.params.id) {
+        return res.status(400).json({ message: "User ID is required" });
+      }
+      
+      const [existing] = await db.select().from(profiles).where(eq(profiles.id, req.params.id));
+      if (!existing) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const [user] = await db.update(profiles)
+        .set({ isVerified: false, updatedAt: new Date() })
+        .where(eq(profiles.id, req.params.id))
+        .returning();
+      
+      await logAdminAction(req.adminProfile.id, "UNVERIFY_USER", "profile", req.params.id, { verified: false });
+      
+      res.json(user);
+    } catch (error) {
+      console.error("Error unverifying user:", error);
+      res.status(500).json({ message: "Failed to unverify user" });
+    }
+  });
+
   app.get("/api/admin/analytics/overview", isAuthenticated, isAdmin, async (req: any, res) => {
     try {
       const thirtyDaysAgo = new Date();

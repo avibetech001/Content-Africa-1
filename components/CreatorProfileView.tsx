@@ -35,7 +35,8 @@ export const CreatorProfileView: React.FC = () => {
           bio: profile.bio,
           handle: profile.handle,
           id: profile.id,
-          avatarUrl: profile.avatar_url
+          avatarUrl: profile.avatar_url,
+          isVerified: profile.is_verified || false
         });
         setData(profile.extended_data || {});
       }
@@ -493,7 +494,11 @@ export const CreatorProfileView: React.FC = () => {
               <div className="relative shrink-0 group">
                 <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
                 <div className="relative bg-center bg-no-repeat bg-cover rounded-full size-24 sm:size-32 md:size-36 border-2 border-primary/30 shadow-2xl" style={{ backgroundImage: `url('${user.avatarUrl || `https://picsum.photos/seed/${user.id}/300`}')` }}></div>
-                <div className="absolute bottom-1 right-1 bg-primary text-white rounded-full p-1 border-4 border-[#0F0F0F] flex items-center justify-center shadow-lg"><span className="material-symbols-outlined text-[14px] md:text-[16px] font-bold">check</span></div>
+                {user.isVerified && (
+                  <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full p-1 border-4 border-[#0F0F0F] flex items-center justify-center shadow-lg" title="Verified Creator">
+                    <span className="material-symbols-outlined text-[14px] md:text-[16px] font-bold">verified</span>
+                  </div>
+                )}
               </div>
               <div className="flex flex-col gap-3 flex-1 overflow-hidden">
                 <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2 md:gap-3 justify-center lg:justify-start">
