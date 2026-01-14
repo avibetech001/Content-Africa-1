@@ -13,16 +13,6 @@ Key features include:
 
 ## Recent Changes
 
-**January 14, 2026 - Discovery Page Redesign**
-- Redesigned discovery page to match useallies.com style with clean white theme
-- Clean card layout showing creator image, name, and niche tags with +X indicator
-- Category filter dropdown and pill buttons for quick filtering
-- Search functionality with instant filtering
-- "Try A.I Search" button placeholder for future AI-powered search
-- Accumulative "Load More" pagination that appends results
-- Proper loading spinner and empty state handling
-- Verified creator badge display
-
 **January 14, 2026 - Demo Data Removal & Real Data Integration**
 - Removed all hardcoded demo/mock data from the application
 - Deleted 5 demo creator profiles from the database (c4-amara-okafor, c5-david-asante, c1-zainab-aliyu, c2-kofi-mensah, c3-nala-styles)
