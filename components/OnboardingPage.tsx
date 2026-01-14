@@ -123,6 +123,47 @@ export const OnboardingPage: React.FC = () => {
 
   useEffect(() => {
     const loadInit = async () => {
+      const storedRole = sessionStorage.getItem('onboarding_role');
+      if (storedRole === 'creator' || storedRole === 'brand') {
+        setSelectedRole(storedRole);
+        setStep(1);
+        sessionStorage.removeItem('onboarding_role');
+      }
+      
+      try {
+        const response = await fetch('/api/my/profile', { credentials: 'include' });
+        if (response.ok) {
+          const profile = await response.json();
+          if (profile && !profile.onboarded) {
+            const role = profile.role as 'creator' | 'brand';
+            if (role === 'brand') {
+              setSelectedRole('brand');
+              setBrandData(prev => ({
+                ...prev,
+                companyName: profile.full_name || profile.fullName || '',
+                contactName: profile.full_name || profile.fullName || '',
+                location: profile.location || 'Nigeria',
+                avatarUrl: profile.avatar_url || profile.avatarUrl || ''
+              }));
+              setStep(1);
+            } else if (role === 'creator') {
+              setSelectedRole('creator');
+              setCreatorData(prev => ({
+                ...prev,
+                fullName: profile.full_name || profile.fullName || '',
+                location: profile.location || 'Nigeria',
+                handle: profile.handle || '',
+                avatarUrl: profile.avatar_url || profile.avatarUrl || ''
+              }));
+              setStep(1);
+            }
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load profile:', err);
+      }
+      
       const email = localStorage.getItem('ca_session_email');
       if (email) {
         const profile = await dbService.getProfile(email);

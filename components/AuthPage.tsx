@@ -57,6 +57,10 @@ export const AuthPage: React.FC = () => {
         return;
       }
 
+      if (isSignUp) {
+        sessionStorage.setItem('onboarding_role', role);
+      }
+      
       window.location.reload();
     } catch (err) {
       setError('Something went wrong. Please try again.');
