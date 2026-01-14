@@ -81,28 +81,10 @@ export const AuthPage: React.FC = () => {
             <span className="text-white text-xl font-bold">Content Africa</span>
           </div>
           
-          <h1 className="text-4xl md:text-5xl font-black text-white leading-tight mb-10">
+          <h1 className="text-4xl md:text-5xl font-black text-white leading-tight">
             Amplify your voice<br />
             across the continent.
           </h1>
-          
-          <div className="bg-zinc-900/80 backdrop-blur-sm rounded-2xl p-5 max-w-xs border border-zinc-800">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-4">Test Logins</p>
-            <div className="space-y-3">
-              <div className="flex justify-between items-center">
-                <span className="text-zinc-400 text-sm">Creator</span>
-                <span className="text-white text-sm font-medium">creator@test.com</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-zinc-400 text-sm">Brand</span>
-                <span className="text-white text-sm font-medium">brand@test.com</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-zinc-400 text-sm">Admin</span>
-                <span className="text-white text-sm font-medium">admin@test.com</span>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
