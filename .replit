@@ -44,6 +44,6 @@ localPort = 5001
 externalPort = 3000
 
 [deployment]
-run = ["npm", "run", "start"]
+run = ["sh", "-c", "npm start"]
 deploymentTarget = "autoscale"
 build = ["npm", "run", "build"]
