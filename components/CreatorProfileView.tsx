@@ -22,11 +22,17 @@ export const CreatorProfileView: React.FC = () => {
 
   useEffect(() => {
     const fetchProfile = async () => {
+      if (!selectedProfileId) {
+        setUser(null);
+        setData({});
+        setLoading(false);
+        return;
+      }
+      setUser(null);
+      setData({});
       setLoading(true);
       try {
-        let targetId = selectedProfileId || 'c1c1c1c1-c1c1-c1c1-c1c1-c1c1c1c1c1c1';
-        
-        const response = await fetch(`/api/profiles/${targetId}`);
+        const response = await fetch(`/api/profiles/${selectedProfileId}`);
         if (response.ok) {
           const profile = await response.json();
           if (profile) {
@@ -66,11 +72,13 @@ export const CreatorProfileView: React.FC = () => {
     );
   }
 
-  if (!user) {
+  if (!selectedProfileId || !user) {
     return (
-      <div className="h-screen flex flex-col items-center justify-center bg-black text-white">
-        <h2 className="text-3xl font-black mb-4">Profile Not Found</h2>
-        <button onClick={handleBack} className="bg-primary text-white px-8 py-3 rounded-full font-bold">Back to Discovery</button>
+      <div className="h-screen flex flex-col items-center justify-center bg-black text-white px-6 text-center">
+        <span className="material-symbols-outlined text-6xl text-zinc-700 mb-6">person_search</span>
+        <h2 className="text-2xl font-black mb-3">Select a Creator</h2>
+        <p className="text-zinc-500 mb-8 max-w-md">Browse our discovery page to find verified creators and view their detailed profiles.</p>
+        <button onClick={handleBack} className="bg-primary text-white px-8 py-3 rounded-full font-bold hover:bg-primary-hover transition-all">Browse Creators</button>
       </div>
     );
   }
@@ -95,10 +103,10 @@ export const CreatorProfileView: React.FC = () => {
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 text-left animate-fade-in">
       <div className="lg:col-span-8 space-y-8 md:space-y-12">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-          <ProfileStatCard label="Total Reach" value={data.stats?.totalReach || "165K+"} />
-          <ProfileStatCard label="Engagement" value={data.stats?.engagement || "4.8%"} highlight />
-          <ProfileStatCard label="Avg. Likes" value={data.stats?.avgLikes || "12.5K"} />
-          <ProfileStatCard label="Completion" value={data.stats?.completion || "92%"} />
+          <ProfileStatCard label="Total Reach" value={data.stats?.totalReach || "--"} />
+          <ProfileStatCard label="Engagement" value={data.stats?.engagement || "--"} highlight />
+          <ProfileStatCard label="Avg. Likes" value={data.stats?.avgLikes || "--"} />
+          <ProfileStatCard label="Completion" value={data.stats?.completion || "--"} />
         </div>
 
         <div className="space-y-4">
@@ -111,56 +119,94 @@ export const CreatorProfileView: React.FC = () => {
         <div className="space-y-6">
           <div className="flex items-center justify-between px-1">
             <h3 className="text-lg md:text-xl font-bold">Featured Content</h3>
-            <button className="text-primary hover:text-white text-xs font-bold flex items-center gap-1 transition-colors uppercase tracking-widest">View All <span className="material-symbols-outlined text-[14px]">arrow_forward</span></button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-5">
-            <FeaturedContentCard title="Unboxing the new folding phone" stats="245K Views" type="play_circle" seed="phone" />
-            <FeaturedContentCard title="My WFH desk setup tour 2024" stats="12K Likes" type="photo_camera" seed="desk" />
-            <FeaturedContentCard title="Lagos Fashion Week VLOG" stats="89K Views" type="play_circle" seed="fashion" />
-          </div>
+          {data.featuredContent && data.featuredContent.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-5">
+              {data.featuredContent.map((item: any, i: number) => (
+                <FeaturedContentCard key={i} title={item.title} stats={item.stats} type={item.type || "play_circle"} seed={item.seed || `content-${i}`} />
+              ))}
+            </div>
+          ) : (
+            <div className="bg-[#141414] rounded-2xl p-8 border border-white/5 text-center">
+              <span className="material-symbols-outlined text-3xl text-zinc-700 mb-2 block">video_library</span>
+              <p className="text-zinc-500 text-sm">No featured content yet</p>
+            </div>
+          )}
         </div>
 
         <div className="space-y-6">
           <h3 className="text-lg md:text-xl font-bold px-1">Services & Rates</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
-            <ServiceCard title="Instagram Story" price="$150" desc="3-frame story sequence with link sticker." tags={["24h Delivery", "1 Revision"]} icon="auto_stories" />
-            <ServiceCard title="Reel + Story" price="$400" desc="High quality 30-60s Reel posted to feed." tags={["5 Day Delivery", "2 Revisions"]} icon="movie" />
-            <ServiceCard title="Campaign Package" price="$1,200" desc="2 Reels, 1 Post, 3 Stories over 1 month." tags={["30 Days", "Dedicated Support"]} icon="campaign" wide />
-          </div>
+          {data.services && data.services.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+              {data.services.map((service: any, i: number) => (
+                <ServiceCard key={i} title={service.title} price={service.price} desc={service.description} tags={service.tags || []} icon={service.icon || "campaign"} wide={i === 2} />
+              ))}
+            </div>
+          ) : (
+            <div className="bg-[#141414] rounded-2xl p-8 border border-white/5 text-center">
+              <span className="material-symbols-outlined text-3xl text-zinc-700 mb-2 block">sell</span>
+              <p className="text-zinc-500 text-sm">No services listed yet</p>
+            </div>
+          )}
         </div>
       </div>
 
       <div className="lg:col-span-4 space-y-6">
         <div className="bg-[#141414]/80 backdrop-blur-sm rounded-[1.5rem] md:rounded-[2rem] p-6 md:p-8 border border-white/5 space-y-8 md:space-y-10">
           <h3 className="text-base md:text-lg font-bold flex items-center gap-2"><span className="material-symbols-outlined text-primary">pie_chart</span> Quick Audience</h3>
-          <div className="space-y-4">
-            <p className="text-zinc-500 text-[9px] md:text-[10px] font-black uppercase tracking-widest">Gender Distribution</p>
-            <div className="h-3 w-full rounded-full bg-[#0F0F0F] border border-white/5 overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-primary to-rose-600" style={{ width: '65%' }}></div>
+          {data.audience ? (
+            <>
+              <div className="space-y-4">
+                <p className="text-zinc-500 text-[9px] md:text-[10px] font-black uppercase tracking-widest">Gender Distribution</p>
+                <div className="h-3 w-full rounded-full bg-[#0F0F0F] border border-white/5 overflow-hidden">
+                  <div className="h-full bg-gradient-to-r from-primary to-rose-600" style={{ width: `${data.audience.female || 50}%` }}></div>
+                </div>
+                <div className="flex justify-between text-[10px] md:text-xs font-bold">
+                  <div className="flex items-center gap-2"><span className="size-2 rounded-full bg-primary"></span> Female {data.audience.female || '--'}%</div>
+                  <div className="flex items-center gap-2"><span className="size-2 rounded-full bg-white/10"></span> Male {data.audience.male || '--'}%</div>
+                </div>
+              </div>
+              <div className="space-y-4 md:space-y-5">
+                <p className="text-zinc-500 text-[9px] md:text-[10px] font-black uppercase tracking-widest">Age Range</p>
+                {data.audience.ageRanges && data.audience.ageRanges.length > 0 ? (
+                  data.audience.ageRanges.map((range: any, i: number) => (
+                    <AgeBar key={i} label={range.label} percent={range.percent} />
+                  ))
+                ) : (
+                  <p className="text-zinc-600 text-sm">No age data available</p>
+                )}
+              </div>
+              <div className="space-y-4">
+                <p className="text-zinc-500 text-[9px] md:text-[10px] font-black uppercase tracking-widest">Top Locations</p>
+                {data.audience.geo && data.audience.geo.length > 0 ? (
+                  data.audience.geo.slice(0, 2).map((loc: any, i: number) => (
+                    <LocationItem key={i} name={loc.country} percent={`${loc.percent}%`} seed={loc.country.toLowerCase().slice(0, 2)} />
+                  ))
+                ) : (
+                  <p className="text-zinc-600 text-sm">No location data available</p>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="text-center py-4">
+              <span className="material-symbols-outlined text-3xl text-zinc-700 mb-2 block">group</span>
+              <p className="text-zinc-500 text-sm">No audience data available</p>
             </div>
-            <div className="flex justify-between text-[10px] md:text-xs font-bold">
-              <div className="flex items-center gap-2"><span className="size-2 rounded-full bg-primary"></span> Female 65%</div>
-              <div className="flex items-center gap-2"><span className="size-2 rounded-full bg-white/10"></span> Male 35%</div>
-            </div>
-          </div>
-          <div className="space-y-4 md:space-y-5">
-            <p className="text-zinc-500 text-[9px] md:text-[10px] font-black uppercase tracking-widest">Age Range</p>
-            <AgeBar label="18-24" percent={45} />
-            <AgeBar label="25-34" percent={38} />
-          </div>
-          <div className="space-y-4">
-            <p className="text-zinc-500 text-[9px] md:text-[10px] font-black uppercase tracking-widest">Top Locations</p>
-            <LocationItem name="Nigeria" percent="55%" seed="ng" />
-            <LocationItem name="Kenya" percent="15%" seed="ke" />
-          </div>
+          )}
         </div>
         <div className="bg-[#141414]/80 backdrop-blur-sm rounded-[1.5rem] md:rounded-[2rem] p-6 md:p-8 border border-white/5">
           <h3 className="text-base md:text-lg font-bold mb-6">Past Clients</h3>
-          <div className="grid grid-cols-3 gap-2 md:gap-3">
-            <ClientLogo color="bg-orange-500" label="Jumia" />
-            <ClientLogo color="bg-blue-600" label="Samsung" />
-            <div className="aspect-square bg-[#0F0F0F] border border-white/5 rounded-xl md:rounded-2xl flex items-center justify-center text-zinc-500 font-bold text-xs md:text-sm">+12</div>
-          </div>
+          {data.pastClients && data.pastClients.length > 0 ? (
+            <div className="grid grid-cols-3 gap-2 md:gap-3">
+              {data.pastClients.slice(0, 3).map((client: string, i: number) => (
+                <ClientLogo key={i} color="bg-zinc-700" label={client} />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-4">
+              <span className="text-zinc-600 text-sm">No past clients listed</span>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -168,93 +214,59 @@ export const CreatorProfileView: React.FC = () => {
 
   const renderPortfolio = () => {
     if (!canSeePremiumTabs) return renderLockedState('Portfolio');
+    
+    const hasPortfolio = data.portfolio && data.portfolio.length > 0;
+    
     return (
       <div className="animate-fade-in space-y-6 md:space-y-10">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-            {['All Works', 'Tech', 'Lifestyle', 'Video', 'Photography'].map(tab => (
-              <button
-                key={tab}
-                onClick={() => setPortfolioFilter(tab)}
-                className={`px-4 md:px-6 py-2 md:py-2.5 rounded-full text-[8px] md:text-[10px] font-black uppercase tracking-widest transition-all ${portfolioFilter === tab ? 'bg-primary text-white' : 'bg-[#141414] text-zinc-500 border border-white/5 hover:border-white/10'}`}
-              >
-                {tab}
-              </button>
-            ))}
+        {!hasPortfolio ? (
+          <div className="bg-[#141414] rounded-2xl p-12 border border-white/5 text-center">
+            <span className="material-symbols-outlined text-5xl text-zinc-700 mb-4 block">folder_open</span>
+            <h4 className="text-white text-lg font-bold mb-2">No Portfolio Items Yet</h4>
+            <p className="text-zinc-500 text-sm max-w-md mx-auto">This creator hasn't added any portfolio items yet. Check back later for their work samples and campaign deliverables.</p>
           </div>
-          <div className="flex items-center gap-3 md:gap-4 shrink-0">
-            <span className="text-[8px] md:text-[9px] font-black uppercase text-zinc-500 tracking-[0.2em]">Platform:</span>
-            <div className="flex items-center bg-[#141414] rounded-xl border border-white/5 p-1">
-               <PortfolioPlatformBtn active={platformFilter === 'all'} icon="grid_view" onClick={() => setPlatformFilter('all')} />
-               <PortfolioPlatformBtn active={platformFilter === 'instagram'} icon="photo_camera" onClick={() => setPlatformFilter('instagram')} />
-               <PortfolioPlatformBtn active={platformFilter === 'tiktok'} icon="music_note" onClick={() => setPlatformFilter('tiktok')} />
-               <PortfolioPlatformBtn active={platformFilter === 'youtube'} icon="play_circle" onClick={() => setPlatformFilter('youtube')} />
+        ) : (
+          <>
+            <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                {['All Works', 'Tech', 'Lifestyle', 'Video', 'Photography'].map(tab => (
+                  <button
+                    key={tab}
+                    onClick={() => setPortfolioFilter(tab)}
+                    className={`px-4 md:px-6 py-2 md:py-2.5 rounded-full text-[8px] md:text-[10px] font-black uppercase tracking-widest transition-all ${portfolioFilter === tab ? 'bg-primary text-white' : 'bg-[#141414] text-zinc-500 border border-white/5 hover:border-white/10'}`}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-3 md:gap-4 shrink-0">
+                <span className="text-[8px] md:text-[9px] font-black uppercase text-zinc-500 tracking-[0.2em]">Platform:</span>
+                <div className="flex items-center bg-[#141414] rounded-xl border border-white/5 p-1">
+                   <PortfolioPlatformBtn active={platformFilter === 'all'} icon="grid_view" onClick={() => setPlatformFilter('all')} />
+                   <PortfolioPlatformBtn active={platformFilter === 'instagram'} icon="photo_camera" onClick={() => setPlatformFilter('instagram')} />
+                   <PortfolioPlatformBtn active={platformFilter === 'tiktok'} icon="music_note" onClick={() => setPlatformFilter('tiktok')} />
+                   <PortfolioPlatformBtn active={platformFilter === 'youtube'} icon="play_circle" onClick={() => setPlatformFilter('youtube')} />
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-          <PortfolioItem 
-            title="Morning Skincare Routine with Organic Glow" 
-            platform="INSTAGRAM"
-            type="video"
-            stats={[{ label: 'VIEWS', value: '842K' }, { label: 'ER', value: '5.2%', highlight: true }]}
-            seed="skin"
-            aspect="aspect-[3/4]"
-            rowSpan="sm:row-span-2"
-          />
-          <PortfolioItem 
-            title="10 Best Hidden Coffee Shops in Lagos: A Full Tour" 
-            platform="YOUTUBE"
-            type="video"
-            duration="12:45"
-            stats={[{ label: 'VIEWS', value: '45K' }, { label: 'WATCH', value: '7.2m' }, { label: 'SUB+', value: '1.2K' }]}
-            seed="coffee"
-            aspect="aspect-video"
-          />
-          <PortfolioItem 
-            title="African Fashion Week Highlights" 
-            platform="COLLECTION"
-            type="layers"
-            stats={[{ label: 'SAVES', value: '3.4K' }]}
-            tags={['LIFESTYLE', 'CULTURE']}
-            seed="afw"
-            aspect="aspect-square"
-          />
-          <PortfolioItem 
-            title="Unboxing the limited edition smartphone #Techtok" 
-            platform="TIKTOK"
-            type="video"
-            stats={[{ label: 'VIEWS', value: '1.2M' }, { label: 'LIKES', value: '210K' }, { label: 'SHARES', value: '45K' }]}
-            seed="phone-unboxing"
-            aspect="aspect-[3/5]"
-            rowSpan="sm:row-span-2"
-          />
-          <PortfolioItem 
-            title="3 iPhone Camera Hacks you didn't know!" 
-            platform="SHORTS"
-            type="video"
-            stats={[{ label: 'REACH', value: '250K' }, { label: 'CTR', value: '8.5%', highlight: true }]}
-            seed="iphone-hacks"
-            aspect="aspect-[9/16]"
-          />
-          <PortfolioItem 
-            title="Minimalist Workspace Essentials" 
-            platform="GALLERY"
-            type="photo_camera"
-            stats={[{ label: 'LIKES', value: '12.5K' }, { label: 'COMMENTS', value: '428' }]}
-            tags={['TECH']}
-            seed="desk-min"
-            aspect="aspect-square"
-          />
-        </div>
-
-        <div className="flex justify-center pt-6 md:pt-10 pb-10">
-          <button className="flex items-center gap-3 px-8 md:px-10 py-3 md:py-4 border border-white/5 rounded-full text-[8px] md:text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 hover:text-white hover:bg-white/5 transition-all">
-            Load More Content
-            <span className="material-symbols-outlined text-sm">expand_more</span>
-          </button>
-        </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+              {data.portfolio.map((item: any, i: number) => (
+                <PortfolioItem 
+                  key={i}
+                  title={item.title} 
+                  platform={item.platform || 'CONTENT'}
+                  type={item.type || 'video'}
+                  duration={item.duration}
+                  stats={item.stats || []}
+                  tags={item.tags}
+                  seed={item.seed || `portfolio-${i}`}
+                  aspect={item.aspect || 'aspect-video'}
+                  rowSpan={item.rowSpan}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </div>
     );
   };
