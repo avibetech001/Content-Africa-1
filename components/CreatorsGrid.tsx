@@ -19,7 +19,7 @@ export const CreatorsGrid: React.FC = () => {
   useEffect(() => {
     const fetchCreators = async () => {
       try {
-        const response = await fetch('/api/creators');
+        const response = await fetch('/api/profiles');
         if (response.ok) {
           const data = await response.json();
           const verified = data
