@@ -13,6 +13,18 @@ Key features include:
 
 ## Recent Changes
 
+**January 14, 2026 - Discovery Page Redesign**
+- Redesigned Discovery page layout to match new reference design
+- New header with "Influencers & UGC Creators" title and descriptive subtitle
+- Simplified inline filters with niche dropdown and expandable filter panel
+- Full-bleed portrait creator cards (4:5 aspect ratio) with gradient overlay
+- Name and colorful niche tags displayed at bottom of each card
+- Dynamic niche tag colors based on category type with +X indicator for additional tags
+- 4-column responsive grid (1/2/3/4 columns based on screen size)
+- Load More pagination instead of numbered pages
+- "Try AI Search" CTA with sparkle icon
+- Footer with navigation links and social icons
+
 **January 14, 2026 - Demo Data Removal & Real Data Integration**
 - Removed all hardcoded demo/mock data from the application
 - Deleted 5 demo creator profiles from the database (c4-amara-okafor, c5-david-asante, c1-zainab-aliyu, c2-kofi-mensah, c3-nala-styles)
