@@ -13,6 +13,17 @@ Key features include:
 
 ## Recent Changes
 
+**January 14, 2026 - Demo Data Removal & Real Data Integration**
+- Removed all hardcoded demo/mock data from the application
+- Deleted 5 demo creator profiles from the database (c4-amara-okafor, c5-david-asante, c1-zainab-aliyu, c2-kofi-mensah, c3-nala-styles)
+- Cleared seed data arrays in dbService.ts (INITIAL_PROFILES and INITIAL_CAMPAIGNS now empty)
+- Updated all components to fetch real data from APIs with appropriate empty states:
+  - CreatorsGrid: Fetches verified creators from API, shows empty state when none exist
+  - DashboardPage: Empty states for proposals, recommendations, and activity sections
+  - DashboardPreview: Generic placeholders instead of hardcoded names
+  - CreatorProfileView: Dynamic data loading for stats, portfolio, services, audience, reviews with neutral placeholders ("--") when data is unavailable
+- Fixed stale data issue in CreatorProfileView by clearing state before each profile fetch
+
 **January 14, 2026 - Enhanced Creator Onboarding & Admin Dossiers**
 - Implemented comprehensive 7-step creator onboarding: Basic Info, Location/Availability, Social Media Accounts (with stats), Services & Rates, Audience Insights, Contact & Preferences, Review & Submit
 - Discovery page now only displays verified creators (is_verified = true)
