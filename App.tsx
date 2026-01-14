@@ -181,14 +181,22 @@ const App: React.FC = () => {
             }
             
             const profileResponse = await fetch('/api/my/profile', { credentials: 'include' });
+            const urlParams = new URLSearchParams(window.location.search);
+            const justAuthenticated = sessionStorage.getItem('just_authenticated') === 'true' || urlParams.get('auth') === 'success';
+            sessionStorage.removeItem('just_authenticated');
+            if (urlParams.get('auth')) {
+              window.history.replaceState({}, '', '/');
+            }
+            
             if (profileResponse.ok) {
               const profile = await profileResponse.json();
+              setUserRole(profile?.role || 'creator');
+              setProfileExt(profile?.extendedData || {});
+              
               if (profile && profile.onboarded) {
-                setUserRole(profile.role || 'creator');
-                setProfileExt(profile.extendedData || {});
                 if (profile.role === 'admin') {
                   setView('admin');
-                } else {
+                } else if (justAuthenticated) {
                   setView('dashboard');
                 }
               } else {

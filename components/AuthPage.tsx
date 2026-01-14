@@ -60,6 +60,7 @@ export const AuthPage: React.FC = () => {
       if (isSignUp) {
         sessionStorage.setItem('onboarding_role', role);
       }
+      sessionStorage.setItem('just_authenticated', 'true');
       
       window.location.reload();
     } catch (err) {
