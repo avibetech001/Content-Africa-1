@@ -41,7 +41,7 @@ export const suggestCreators = async (query: string, liveCreators: any[]) => {
     const influencersContext = JSON.stringify(liveCreators);
     const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
-      contents: `You are the "Atlas AI Scouter" for Content Africa. 
+      contents: `You are the "Content Africa AI" - an intelligent creator discovery assistant. 
       Your goal is to meticulously scan the REAL database of African talent provided below and select the perfect matches for the user's specific request.
       
       REAL TALENT POOL:
@@ -65,7 +65,7 @@ export const suggestCreators = async (query: string, liveCreators: any[]) => {
               id: { type: Type.STRING, description: "The UUID/ID of the creator" },
               name: { type: Type.STRING },
               location: { type: Type.STRING },
-              whyFit: { type: Type.STRING, description: "The Atlas Scout's professional reasoning for this match." }
+              whyFit: { type: Type.STRING, description: "Professional reasoning for why this creator is a great match." }
             },
             required: ["id", "name", "location", "whyFit"]
           }

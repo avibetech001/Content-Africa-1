@@ -51,14 +51,14 @@ export const CreatorSearchAI: React.FC = () => {
           <div className="text-left space-y-4 max-w-2xl">
             <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-maroon-900/10 border border-maroon-900/20 text-maroon-700 dark:text-maroon-500 text-[10px] font-black uppercase tracking-[0.3em]">
                <span className="material-symbols-outlined text-sm animate-pulse">auto_awesome</span>
-               Atlas AI Scouter
+               Content Africa AI
             </div>
             <h2 className="text-3xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tighter leading-none">
-              AI Creator <span style={{ color: branding.primaryColor }}>Scout</span>
+              AI Creator <span style={{ color: branding.primaryColor }}>Discovery</span>
             </h2>
             <p className="text-slate-500 dark:text-zinc-500 text-base md:text-lg font-medium leading-relaxed">
-              Query your talent pool using natural language. <br className="hidden md:block" />
-              <span className="text-slate-400 dark:text-zinc-700 text-xs md:text-sm font-bold">e.g. "Someone good at tech in Nairobi" or "Lifestyle vlogger in Lagos"</span>
+              Find the perfect African creators using natural language. <br className="hidden md:block" />
+              <span className="text-slate-400 dark:text-zinc-700 text-xs md:text-sm font-bold">e.g. "Tech reviewer in Nairobi" or "Fashion influencer in Lagos with 50k+ followers"</span>
             </p>
           </div>
           
@@ -83,8 +83,8 @@ export const CreatorSearchAI: React.FC = () => {
                 <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
               ) : (
                 <>
-                  Scout Atlas
-                  <span className="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">travel_explore</span>
+                  Find Creators
+                  <span className="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">search</span>
                 </>
               )}
             </button>
@@ -129,8 +129,8 @@ export const CreatorSearchAI: React.FC = () => {
             ))
           ) : (
             <div className="col-span-full py-28 flex flex-col items-center justify-center text-slate-400 dark:text-zinc-800 border-2 border-dashed border-slate-200 dark:border-white/5 rounded-[3.5rem] bg-slate-50 dark:bg-white/[0.01]">
-              <span className="material-symbols-outlined text-6xl mb-6 opacity-30">psychology_alt</span>
-              <p className="text-[11px] font-black uppercase tracking-[0.4em] opacity-60 dark:opacity-40">AI Intelligence Waiting for Query</p>
+              <span className="material-symbols-outlined text-6xl mb-6 opacity-30">person_search</span>
+              <p className="text-[11px] font-black uppercase tracking-[0.4em] opacity-60 dark:opacity-40">Describe your ideal creator to get started</p>
               <div className="mt-8 flex gap-3">
                 <div className="w-1 h-1 rounded-full bg-maroon-500 dark:bg-maroon-900 animate-bounce [animation-delay:-0.3s]"></div>
                 <div className="w-1 h-1 rounded-full bg-maroon-500 dark:bg-maroon-900 animate-bounce [animation-delay:-0.15s]"></div>
