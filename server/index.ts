@@ -4,6 +4,7 @@ import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 import { registerRoutes } from "./routes";
 import { registerAdminRoutes } from "./adminRoutes";
 import { registerSocialMediaRoutes } from "./socialMediaApi";
+import { registerEmailAuthRoutes } from "./emailAuth";
 import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
@@ -21,6 +22,7 @@ app.use(express.urlencoded({ extended: false }));
 (async () => {
   await setupAuth(app);
   registerAuthRoutes(app);
+  registerEmailAuthRoutes(app);
   registerRoutes(app);
   registerAdminRoutes(app);
   registerSocialMediaRoutes(app);

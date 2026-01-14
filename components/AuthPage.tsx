@@ -1,12 +1,64 @@
-import React, { useContext } from 'react';
+import React, { useContext, useState } from 'react';
 import { ThemeContext } from '../App';
 import { Logo } from './Logo';
 
 export const AuthPage: React.FC = () => {
   const { setView } = useContext(ThemeContext);
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = () => {
+  const handleOAuthLogin = () => {
     window.location.href = '/api/login';
+  };
+
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+
+    if (isSignUp && password !== confirmPassword) {
+      setError('Passwords do not match');
+      setLoading(false);
+      return;
+    }
+
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters');
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const endpoint = isSignUp ? '/api/auth/register' : '/api/auth/login';
+      const body = isSignUp 
+        ? { email, password, fullName }
+        : { email, password };
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        credentials: 'include'
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.message || 'Authentication failed');
+        setLoading(false);
+        return;
+      }
+
+      window.location.reload();
+    } catch (err) {
+      setError('Something went wrong. Please try again.');
+      setLoading(false);
+    }
   };
 
   return (
@@ -72,10 +124,110 @@ export const AuthPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex flex-col gap-6 max-w-sm mx-auto w-full">
+          <div className="flex flex-col gap-5 max-w-sm mx-auto w-full">
+            <form onSubmit={handleEmailAuth} className="flex flex-col gap-4">
+              {isSignUp && (
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Enter your full name"
+                    required
+                    className="w-full px-4 py-3.5 rounded-xl border-2 border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:border-maroon-500 dark:focus:border-maroon-500 focus:outline-none transition-colors text-sm"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  required
+                  className="w-full px-4 py-3.5 rounded-xl border-2 border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:border-maroon-500 dark:focus:border-maroon-500 focus:outline-none transition-colors text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  required
+                  className="w-full px-4 py-3.5 rounded-xl border-2 border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:border-maroon-500 dark:focus:border-maroon-500 focus:outline-none transition-colors text-sm"
+                />
+              </div>
+
+              {isSignUp && (
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2">
+                    Confirm Password
+                  </label>
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm your password"
+                    required
+                    className="w-full px-4 py-3.5 rounded-xl border-2 border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:border-maroon-500 dark:focus:border-maroon-500 focus:outline-none transition-colors text-sm"
+                  />
+                </div>
+              )}
+
+              {error && (
+                <p className="text-red-500 text-sm text-center font-medium">{error}</p>
+              )}
+
+              <button 
+                type="submit"
+                disabled={loading}
+                className="w-full flex items-center justify-center gap-3 bg-maroon-900 hover:bg-maroon-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-full py-4 px-6 text-sm uppercase tracking-wider transition-all transform active:scale-[0.98] shadow-xl"
+              >
+                {loading ? (
+                  <span className="material-symbols-outlined text-lg animate-spin">progress_activity</span>
+                ) : (
+                  <span className="material-symbols-outlined text-lg">mail</span>
+                )}
+                {isSignUp ? 'Create Account' : 'Sign In'}
+              </button>
+            </form>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsSignUp(!isSignUp);
+                setError('');
+              }}
+              className="text-sm text-maroon-600 dark:text-maroon-400 hover:underline font-medium"
+            >
+              {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
+            </button>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-slate-200 dark:border-white/10"></div>
+              </div>
+              <div className="relative flex justify-center text-xs">
+                <span className="px-4 bg-white dark:bg-[#060606] text-slate-400 dark:text-zinc-500 font-bold uppercase tracking-widest">or continue with</span>
+              </div>
+            </div>
+
             <div className="flex items-center justify-center gap-4">
               <button 
-                onClick={handleLogin}
+                type="button"
+                onClick={handleOAuthLogin}
                 className="w-14 h-14 flex items-center justify-center bg-white border-2 border-slate-200 hover:border-slate-300 hover:shadow-lg rounded-2xl transition-all transform active:scale-95"
                 title="Continue with Google"
               >
@@ -88,7 +240,8 @@ export const AuthPage: React.FC = () => {
               </button>
 
               <button 
-                onClick={handleLogin}
+                type="button"
+                onClick={handleOAuthLogin}
                 className="w-14 h-14 flex items-center justify-center bg-[#24292e] hover:bg-[#2f363d] hover:shadow-lg rounded-2xl transition-all transform active:scale-95"
                 title="Continue with GitHub"
               >
@@ -98,7 +251,8 @@ export const AuthPage: React.FC = () => {
               </button>
 
               <button 
-                onClick={handleLogin}
+                type="button"
+                onClick={handleOAuthLogin}
                 className="w-14 h-14 flex items-center justify-center bg-black dark:bg-white hover:shadow-lg rounded-2xl transition-all transform active:scale-95"
                 title="Continue with X"
               >
@@ -108,7 +262,8 @@ export const AuthPage: React.FC = () => {
               </button>
 
               <button 
-                onClick={handleLogin}
+                type="button"
+                onClick={handleOAuthLogin}
                 className="w-14 h-14 flex items-center justify-center bg-black hover:shadow-lg rounded-2xl transition-all transform active:scale-95"
                 title="Continue with Apple"
               >
@@ -117,27 +272,6 @@ export const AuthPage: React.FC = () => {
                 </svg>
               </button>
             </div>
-
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-200 dark:border-white/10"></div>
-              </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="px-4 bg-white dark:bg-[#060606] text-slate-400 dark:text-zinc-500 font-bold uppercase tracking-widest">or continue with email</span>
-              </div>
-            </div>
-
-            <button 
-              onClick={handleLogin}
-              className="w-full flex items-center justify-center gap-3 bg-maroon-900 hover:bg-maroon-800 text-white font-bold rounded-full py-4 px-6 text-sm uppercase tracking-wider transition-all transform active:scale-[0.98] shadow-xl"
-            >
-              <span className="material-symbols-outlined text-lg">mail</span>
-              Sign in with Email
-            </button>
-
-            <p className="text-center text-xs text-slate-400 dark:text-zinc-600 mt-2">
-              Quick sign in with your social accounts above
-            </p>
           </div>
 
           <p className="mt-10 text-slate-400 dark:text-zinc-600 text-[10px] font-medium text-center max-w-xs mx-auto leading-relaxed">
