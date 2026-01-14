@@ -1,6 +1,7 @@
 
 import React, { useContext, useState, useMemo, useEffect } from 'react';
 import { ThemeContext, DashboardTab } from '../App';
+import { Navbar } from './Navbar';
 import { Logo } from './Logo';
 
 const NICHE_COLORS: Record<string, string> = {
@@ -124,45 +125,9 @@ export const DiscoveryPage: React.FC = () => {
         <div className="absolute bottom-[-10%] right-[-5%] w-[40%] h-[40%] bg-indigo-900/10 rounded-full blur-[100px]"></div>
       </div>
 
-      <header className="relative z-50 flex items-center justify-between border-b border-white/5 bg-[#0A0A0F]/80 backdrop-blur-md px-4 lg:px-12 py-4">
-        <div className="flex items-center gap-3 cursor-pointer" onClick={() => setView('landing')}>
-          <div className="size-8 md:size-9 flex items-center justify-center text-primary bg-primary/10 rounded-xl shadow-lg">
-            <Logo iconOnly className="size-5 md:size-6" />
-          </div>
-          <h2 className="text-lg md:text-xl font-bold tracking-tight text-white hidden sm:block">Content Africa</h2>
-        </div>
-        
-        <nav className="hidden lg:flex items-center gap-6 text-sm">
-          <button onClick={() => setView('landing')} className="text-zinc-400 hover:text-white transition-colors font-medium">UGC & Brand Deals</button>
-          <button className="text-zinc-400 hover:text-white transition-colors font-medium">Pricing</button>
-        </nav>
+      <Navbar />
 
-        <div className="flex items-center gap-4">
-          {isAuthenticated ? (
-            <>
-              <button onClick={() => setView('dashboard')} className="text-zinc-400 hover:text-white transition-colors text-sm font-medium">Dashboard</button>
-              <div 
-                className="size-9 rounded-full bg-gradient-to-tr from-primary to-rose-500 p-[2px] cursor-pointer overflow-hidden border border-white/10 hover:shadow-glow transition-all" 
-                onClick={handleProfileClick}
-              >
-                <img src={userAvatar || `https://picsum.photos/seed/default/200`} className="w-full h-full rounded-full object-cover" alt="Profile" />
-              </div>
-            </>
-          ) : (
-            <>
-              <button onClick={() => setView('auth')} className="text-zinc-400 hover:text-white transition-colors text-sm font-medium">Log in</button>
-              <button 
-                onClick={() => setView('auth')}
-                className="bg-primary text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-primary-hover transition-all"
-              >
-                Create Account
-              </button>
-            </>
-          )}
-        </div>
-      </header>
-
-      <main className="relative z-10 max-w-7xl mx-auto px-4 lg:px-8 py-8 md:py-12">
+      <main className="relative z-10 max-w-7xl mx-auto px-4 lg:px-8 pt-24 md:pt-28 pb-8 md:pb-12">
         <div className="mb-8 md:mb-10 text-left">
           <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-3">Influencers & UGC Creators</h1>
           <p className="text-zinc-400 text-base md:text-lg max-w-2xl">

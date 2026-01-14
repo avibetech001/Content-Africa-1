@@ -2,6 +2,7 @@
 import React, { useContext, useState, useEffect, useMemo } from 'react';
 import { ThemeContext } from '../App';
 import { Logo } from './Logo';
+import { Navbar } from './Navbar';
 
 type ProfileTab = 'overview' | 'portfolio' | 'audience' | 'reviews';
 
@@ -449,30 +450,9 @@ export const CreatorProfileView: React.FC = () => {
     <div className="flex-1 flex flex-col bg-black text-white font-sans selection:bg-primary selection:text-white relative min-h-screen transition-colors duration-500 overflow-x-hidden">
       <div className="absolute top-[-200px] left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-[radial-gradient(circle,_rgba(158,28,49,0.15)_0%,_rgba(0,0,0,0)_70%)] pointer-events-none z-0"></div>
 
-      <nav className="sticky top-0 z-50 border-b border-white/5 bg-black/80 backdrop-blur-xl shrink-0 transition-all">
-        <div className="px-4 lg:px-10 py-4 max-w-[1440px] mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => setView('landing')}>
-            <Logo iconOnly className="h-7 w-auto md:h-8" />
-            <h2 className="text-white text-base md:text-lg font-bold leading-tight tracking-tight hidden sm:block">Content Africa</h2>
-          </div>
-          <div className="flex-1 max-w-md hidden md:block">
-            <div className="flex items-center w-full h-10 rounded-full bg-[#141414] border border-white/5 px-4 focus-within:border-primary/50 transition-all">
-              <span className="material-symbols-outlined text-[20px] text-zinc-500">search</span>
-              <input className="w-full bg-transparent text-white placeholder-zinc-500 text-sm focus:outline-none border-none ml-2" placeholder="Search creators, campaigns..." />
-            </div>
-          </div>
-          <div className="flex items-center gap-4 md:gap-8">
-            <div className="hidden lg:flex items-center gap-8 text-sm font-medium text-zinc-400">
-              <button onClick={() => setView('discovery')} className="hover:text-white transition-colors">Discover</button>
-              <button className="hover:text-white transition-colors">Campaigns</button>
-              <button className="hover:text-white transition-colors">Analytics</button>
-            </div>
-            <div className="size-8 md:size-9 rounded-full bg-cover bg-center border border-white/10" style={{ backgroundImage: `url('https://picsum.photos/seed/admin/100')` }}></div>
-          </div>
-        </div>
-      </nav>
+      <Navbar />
 
-      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-6 py-6 md:py-8 relative z-10">
+      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-6 pt-24 md:pt-28 pb-6 md:pb-8 relative z-10">
         <div className="rounded-[1.5rem] md:rounded-[2rem] bg-[#0F0F0F]/50 backdrop-blur-sm p-6 md:p-8 mb-6 md:mb-8 border border-white/5 shadow-2xl">
           <div className="flex flex-col lg:flex-row gap-6 md:gap-8 items-center lg:items-center justify-between text-center lg:text-left">
             <div className="flex flex-col sm:flex-row gap-6 md:gap-8 items-center w-full">
