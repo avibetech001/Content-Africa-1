@@ -1,0 +1,147 @@
+# Content Africa – Creator Onboarding Form
+
+This onboarding form is designed to capture all the information needed to create a creator profile like the one shown (profile header, stats, services, audience insights, and portfolio).
+
+---
+
+## 1. Basic Information
+
+* **Full Name / Display Name**
+* **Username / Creator Handle**
+* **Primary Niche** (e.g. Lifestyle, Tech, Beauty, Fashion)
+* **Secondary Niche(s)** (optional)
+* **Short Bio / Tagline** (max 150 characters)
+* **About You** (short description for the profile)
+
+---
+
+## 2. Location & Availability
+
+* **Country**
+* **City**
+* **Available for Remote Campaigns?** (Yes / No)
+* **Available for In-Person Campaigns?** (Yes / No)
+
+---
+
+## 3. Social Media Accounts
+
+Provide links and current stats for each platform.
+
+### Instagram
+
+* Profile Link
+* Followers Count
+* Average Likes
+* Average Views (Reels)
+* Engagement Rate (optional)
+
+### TikTok (Optional)
+
+* Profile Link
+* Followers Count
+* Average Views
+
+### YouTube (Optional)
+
+* Channel Link
+* Subscribers Count
+* Average Views
+
+---
+
+## 4. Performance Metrics (Auto-calculated or Manual)
+
+* **Total Reach**
+* **Average Engagement Rate (%)**
+* **Average Likes**
+* **Content Completion Rate (%)**
+
+---
+
+## 5. Featured Content
+
+Upload or link up to **3–6 featured content pieces**.
+
+For each content item:
+
+* Content Title
+* Content Type (Reel, Video, Photo, Story)
+* Platform
+* Views / Likes
+* Media Upload or Link
+
+---
+
+## 6. Services & Rates
+
+Add one or more services you offer.
+
+For each service:
+
+* Service Name (e.g. Instagram Story, Reel + Story, Campaign Package)
+* Description
+* Deliverables (e.g. 1 Reel, 3 Stories)
+* Delivery Timeline
+* Number of Revisions
+* Price (USD)
+
+---
+
+## 7. Audience Insights
+
+### Gender Distribution
+
+* Female (%)
+* Male (%)
+
+### Age Range
+
+* 18–24 (%)
+* 25–34 (%)
+* 35–44 (%) (optional)
+* 45+ (%) (optional)
+
+### Top Locations
+
+Add up to 5 locations with percentages.
+
+* Location
+* Percentage
+
+---
+
+## 8. Past Clients & Brand Collaborations
+
+* List of past brands worked with (optional)
+* Upload brand logos (optional)
+* Total number of past clients (if applicable)
+
+---
+
+## 9. Contact & Preferences
+
+* Preferred Contact Email
+* WhatsApp Number (optional)
+* Preferred Campaign Types (UGC, Reviews, Brand Awareness, Conversions)
+* Preferred Industries (Tech, Beauty, Fashion, Lifestyle, Finance, etc.)
+
+---
+
+## 10. Verification & Agreement
+
+* Upload Government-Issued ID (for verification)
+* Confirm all information provided is accurate
+* Accept **Content Africa Terms & Conditions**
+* Accept **Privacy Policy**
+
+---
+
+## 11. Submit
+
+* **Submit for Review**
+* Status after submission: *Pending Review → Approved → Profile Live*
+
+---
+
+*This form powers the full creator profile, services marketplace, and audience analytics on Content Africa.*
