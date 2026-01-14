@@ -3,6 +3,7 @@ import cors from "cors";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 import { registerRoutes } from "./routes";
 import { registerAdminRoutes } from "./adminRoutes";
+import { registerSocialMediaRoutes } from "./socialMediaApi";
 import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
@@ -22,6 +23,7 @@ app.use(express.urlencoded({ extended: false }));
   registerAuthRoutes(app);
   registerRoutes(app);
   registerAdminRoutes(app);
+  registerSocialMediaRoutes(app);
 
   if (isProduction) {
     const distPath = path.resolve(__dirname, "../dist");

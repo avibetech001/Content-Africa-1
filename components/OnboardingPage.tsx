@@ -74,8 +74,10 @@ export const OnboardingPage: React.FC = () => {
     location: 'Nigeria',
     bio: '',
     selectedPlatforms: [] as string[],
-    platformDetails: {} as Record<string, { handle: string, followers: string, engagement: string, link: string }>
+    platformDetails: {} as Record<string, { handle: string, followers: string, engagement: string, link: string, fetching?: boolean, verified?: boolean }>
   });
+  
+  const [fetchingStats, setFetchingStats] = useState<Record<string, boolean>>({});
 
   const [brandData, setBrandData] = useState({
     companyName: '',
@@ -188,6 +190,49 @@ export const OnboardingPage: React.FC = () => {
         [platform]: { ...prev.platformDetails[platform], [field]: value }
       }
     }));
+  };
+  
+  const fetchSocialStats = async (platform: string, handle: string) => {
+    if (!handle || handle.length < 2) return;
+    
+    setFetchingStats(prev => ({ ...prev, [platform]: true }));
+    
+    try {
+      const response = await fetch('/api/social/stats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform, handle })
+      });
+      
+      if (response.ok) {
+        const stats = await response.json();
+        setCreatorData(prev => ({
+          ...prev,
+          platformDetails: {
+            ...prev.platformDetails,
+            [platform]: {
+              ...prev.platformDetails[platform],
+              followers: stats.followers || prev.platformDetails[platform]?.followers || '',
+              engagement: stats.engagementRate || prev.platformDetails[platform]?.engagement || '',
+              link: stats.profileUrl || prev.platformDetails[platform]?.link || '',
+              verified: stats.verified
+            }
+          }
+        }));
+      }
+    } catch (error) {
+      console.error('Failed to fetch social stats:', error);
+    } finally {
+      setFetchingStats(prev => ({ ...prev, [platform]: false }));
+    }
+  };
+  
+  const handlePlatformHandleChange = (platform: string, value: string) => {
+    updatePlatformDetail(platform, 'handle', value);
+  };
+  
+  const handleFetchStats = (platform: string, handle: string) => {
+    fetchSocialStats(platform, handle);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -481,8 +526,35 @@ export const OnboardingPage: React.FC = () => {
                           <h3 className="text-slate-900 dark:text-white font-black uppercase tracking-widest text-sm">{platform?.label} Metrics</h3>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                          <Input label="Platform Handle" value={creatorData.platformDetails[pId].handle} onChange={(v: string) => updatePlatformDetail(pId, 'handle', v)} placeholder="@username" />
-                          <Input label="Follower Count" value={creatorData.platformDetails[pId].followers} onChange={(v: string) => updatePlatformDetail(pId, 'followers', v)} placeholder="e.g. 50k" />
+                          <div className="space-y-2">
+                            <Input label="Platform Handle" value={creatorData.platformDetails[pId].handle} onChange={(v: string) => handlePlatformHandleChange(pId, v)} placeholder="@username" />
+                            <button
+                              type="button"
+                              onClick={() => handleFetchStats(pId, creatorData.platformDetails[pId].handle)}
+                              disabled={fetchingStats[pId] || !creatorData.platformDetails[pId].handle}
+                              className="w-full py-2 px-4 rounded-xl text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 bg-maroon-900/10 text-maroon-700 dark:text-maroon-400 hover:bg-maroon-900/20 disabled:opacity-40 transition-all"
+                            >
+                              {fetchingStats[pId] ? (
+                                <>
+                                  <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                                  Fetching...
+                                </>
+                              ) : (
+                                <>
+                                  <span className="material-symbols-outlined text-sm">cloud_download</span>
+                                  Fetch Stats
+                                </>
+                              )}
+                            </button>
+                          </div>
+                          <div className="relative">
+                            <Input label="Follower Count" value={creatorData.platformDetails[pId].followers} onChange={(v: string) => updatePlatformDetail(pId, 'followers', v)} placeholder="e.g. 50k" />
+                            {creatorData.platformDetails[pId].verified && (
+                              <span className="absolute top-0 right-4 text-blue-500" title="Verified Account">
+                                <span className="material-symbols-outlined text-lg">verified</span>
+                              </span>
+                            )}
+                          </div>
                           <Input label="Engagement Rate" value={creatorData.platformDetails[pId].engagement} onChange={(v: string) => updatePlatformDetail(pId, 'engagement', v)} placeholder="e.g. 5.2%" />
                           <Input label="Profile Link" value={creatorData.platformDetails[pId].link} onChange={(v: string) => updatePlatformDetail(pId, 'link', v)} placeholder="https://..." />
                         </div>
