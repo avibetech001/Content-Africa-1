@@ -11,6 +11,15 @@ Key features include:
 - Role-based dashboards for creators, brands, and admins
 - Real-time messaging and payment tracking
 
+## Recent Changes
+
+**January 14, 2026 - Enhanced Creator Onboarding & Admin Dossiers**
+- Implemented comprehensive 7-step creator onboarding: Basic Info, Location/Availability, Social Media Accounts (with stats), Services & Rates, Audience Insights, Contact & Preferences, Review & Submit
+- Discovery page now only displays verified creators (is_verified = true)
+- Added Admin Creator Dossiers feature with full profile viewing and inline editing capabilities
+- All enriched profile data stored in extendedData JSON field (niche, platforms, services, audience, contact, preferences, pastClients)
+- Dossier editable fields include: primary niche (dropdown), total reach, engagement rate, platform details, contact info, past clients
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
