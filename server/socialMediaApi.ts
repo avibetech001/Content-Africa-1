@@ -106,7 +106,8 @@ async function fetchTikTokStats(username: string, apiKey: string): Promise<Socia
 async function fetchYouTubeStats(username: string, apiKey: string): Promise<SocialStats> {
   try {
     const cleanUsername = username.replace('@', '').trim();
-    const response = await fetch(`https://youtube-v2.p.rapidapi.com/channel/about?channel_id=${cleanUsername}`, {
+    
+    const searchResponse = await fetch(`https://youtube-v2.p.rapidapi.com/search?query=${encodeURIComponent(cleanUsername)}&type=channel`, {
       method: 'GET',
       headers: {
         'X-RapidAPI-Key': apiKey,
@@ -114,18 +115,28 @@ async function fetchYouTubeStats(username: string, apiKey: string): Promise<Soci
       }
     });
     
-    if (!response.ok) {
-      throw new Error('API request failed');
+    if (!searchResponse.ok) {
+      throw new Error('Search API request failed');
     }
     
-    const data = await response.json();
+    const searchData = await searchResponse.json();
+    const channels = searchData.channels || searchData.items || [];
+    const channel = channels[0];
+    
+    if (!channel) {
+      return generateMockStats('youtube', cleanUsername);
+    }
+    
+    const channelId = channel.channel_id || channel.id;
+    const subscribers = channel.subscriber_count || channel.subscriberCount || 0;
+    const verified = channel.is_verified || channel.verified || false;
     
     return {
       platform: 'youtube',
       handle: cleanUsername,
-      followers: formatFollowerCount(data.subscribers || 0),
+      followers: formatFollowerCount(typeof subscribers === 'number' ? subscribers : parseInt(subscribers.replace(/[^0-9]/g, '') || '0')),
       engagementRate: '3.5%',
-      verified: data.isVerified || false,
+      verified: verified,
       profileUrl: `https://youtube.com/@${cleanUsername}`
     };
   } catch (error) {
