@@ -62,6 +62,9 @@ export const AdminDashboard: React.FC = () => {
   const [userSearch, setUserSearch] = useState('');
   const [campaignFilter, setCampaignFilter] = useState('all');
   const [editingUser, setEditingUser] = useState<any>(null);
+  const [selectedDossier, setSelectedDossier] = useState<any>(null);
+  const [editingDossier, setEditingDossier] = useState<any>(null);
+  const [dossierSaving, setDossierSaving] = useState(false);
 
   const fetchStats = async () => {
     try {
@@ -220,6 +223,45 @@ export const AdminDashboard: React.FC = () => {
       alert('Failed to save content: ' + err.message);
     }
   };
+
+  const handleOpenDossier = (user: any) => {
+    setSelectedDossier(user);
+    setEditingDossier({
+      fullName: user.fullName || '',
+      handle: user.handle || '',
+      bio: user.bio || '',
+      location: user.location || '',
+      isVerified: user.isVerified || false,
+      extendedData: user.extendedData || {}
+    });
+  };
+
+  const handleSaveDossier = async () => {
+    if (!selectedDossier || !editingDossier) return;
+    setDossierSaving(true);
+    try {
+      await adminFetch(`/users/${selectedDossier.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          fullName: editingDossier.fullName,
+          handle: editingDossier.handle,
+          bio: editingDossier.bio,
+          location: editingDossier.location,
+          isVerified: editingDossier.isVerified,
+          extendedData: editingDossier.extendedData
+        }),
+      });
+      fetchUsers();
+      setSelectedDossier(null);
+      setEditingDossier(null);
+    } catch (err: any) {
+      alert('Failed to save dossier: ' + err.message);
+    } finally {
+      setDossierSaving(false);
+    }
+  };
+
+  const creatorUsers = useMemo(() => allUsers.filter(u => u.role === 'creator'), [allUsers]);
 
   const renderContent = () => {
     if (loading) {
@@ -594,6 +636,245 @@ export const AdminDashboard: React.FC = () => {
           </div>
         );
 
+      case 'dossiers':
+        return (
+          <div className="space-y-6">
+            {selectedDossier && editingDossier ? (
+              <div className="bg-[#1E1E1E] rounded-xl border border-[#333] overflow-hidden">
+                <div className="p-6 border-b border-[#333] flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <button onClick={() => { setSelectedDossier(null); setEditingDossier(null); }} className="text-zinc-500 hover:text-white">
+                      <span className="material-symbols-outlined">arrow_back</span>
+                    </button>
+                    <div>
+                      <h3 className="text-lg font-semibold text-white">Creator Dossier</h3>
+                      <p className="text-xs text-zinc-500">{selectedDossier.email}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => handleVerifyUser(selectedDossier.id, !editingDossier.isVerified)}
+                      className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-colors ${
+                        editingDossier.isVerified 
+                          ? 'bg-blue-900/20 text-blue-400 border border-blue-900/30' 
+                          : 'bg-zinc-800/50 text-zinc-400 border border-zinc-700'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-sm">{editingDossier.isVerified ? 'verified' : 'shield'}</span>
+                      {editingDossier.isVerified ? 'Verified' : 'Not Verified'}
+                    </button>
+                    <button
+                      onClick={handleSaveDossier}
+                      disabled={dossierSaving}
+                      className="bg-maroon-900 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-maroon-800 disabled:opacity-50 flex items-center gap-2"
+                    >
+                      {dossierSaving ? <span className="size-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></span> : <span className="material-symbols-outlined text-sm">save</span>}
+                      Save Changes
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-6 space-y-6 max-h-[calc(100vh-250px)] overflow-y-auto">
+                  <div className="flex items-start gap-6">
+                    <div className="size-24 rounded-xl overflow-hidden bg-zinc-800 shrink-0">
+                      <img src={selectedDossier.avatarUrl || `https://ui-avatars.com/api/?name=${selectedDossier.fullName}&background=7e1122&color=fff&size=200`} className="size-full object-cover" alt="" />
+                    </div>
+                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <AdminInput label="Full Name" value={editingDossier.fullName} onChange={(v: string) => setEditingDossier({...editingDossier, fullName: v})} />
+                      <AdminInput label="Handle" value={editingDossier.handle} onChange={(v: string) => setEditingDossier({...editingDossier, handle: v})} />
+                      <AdminInput label="Location" value={editingDossier.location} onChange={(v: string) => setEditingDossier({...editingDossier, location: v})} />
+                      <div className="space-y-2">
+                        <span className="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-4">Joined</span>
+                        <p className="p-4 bg-[#121212] border border-[#333] rounded-xl text-white text-sm">{selectedDossier.createdAt ? new Date(selectedDossier.createdAt).toLocaleDateString() : '-'}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-4">Bio</span>
+                    <textarea 
+                      className="w-full bg-[#121212] border border-[#333] rounded-xl p-4 text-white text-sm min-h-[100px] resize-none focus:border-maroon-600 outline-none"
+                      value={editingDossier.bio}
+                      onChange={e => setEditingDossier({...editingDossier, bio: e.target.value})}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="bg-[#121212] rounded-xl p-4 border border-[#333]">
+                      <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">Primary Niche</p>
+                      <p className="text-white font-bold">{editingDossier.extendedData?.niche?.primary || 'Not set'}</p>
+                    </div>
+                    <div className="bg-[#121212] rounded-xl p-4 border border-[#333]">
+                      <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">Total Reach</p>
+                      <p className="text-white font-bold">{editingDossier.extendedData?.stats?.totalReach || '0'}</p>
+                    </div>
+                    <div className="bg-[#121212] rounded-xl p-4 border border-[#333]">
+                      <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">Engagement Rate</p>
+                      <p className="text-white font-bold">{editingDossier.extendedData?.stats?.engagement || '0%'}</p>
+                    </div>
+                  </div>
+
+                  {editingDossier.extendedData?.platforms && Object.keys(editingDossier.extendedData.platforms).length > 0 && (
+                    <div className="space-y-3">
+                      <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Connected Platforms</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {Object.entries(editingDossier.extendedData.platforms).map(([platform, data]: [string, any]) => (
+                          <div key={platform} className="bg-[#121212] rounded-xl p-4 border border-[#333]">
+                            <div className="flex items-center justify-between mb-3">
+                              <span className="text-white font-bold capitalize">{platform}</span>
+                              <span className="text-xs text-zinc-500">{data.handle}</span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 text-xs">
+                              <div><span className="text-zinc-500">Followers:</span> <span className="text-white font-medium">{data.followers || data.reach || '-'}</span></div>
+                              <div><span className="text-zinc-500">Engagement:</span> <span className="text-white font-medium">{data.engagement || '-'}</span></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {editingDossier.extendedData?.audience && (
+                    <div className="space-y-3">
+                      <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Audience Insights</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {editingDossier.extendedData.audience.gender && (
+                          <div className="bg-[#121212] rounded-xl p-4 border border-[#333]">
+                            <p className="text-zinc-500 text-xs uppercase tracking-wider mb-2">Gender</p>
+                            <div className="flex gap-4 text-sm">
+                              <span className="text-white">Female: <span className="font-bold text-pink-400">{editingDossier.extendedData.audience.gender.female}%</span></span>
+                              <span className="text-white">Male: <span className="font-bold text-blue-400">{editingDossier.extendedData.audience.gender.male}%</span></span>
+                            </div>
+                          </div>
+                        )}
+                        {editingDossier.extendedData.audience.geo && (
+                          <div className="bg-[#121212] rounded-xl p-4 border border-[#333] md:col-span-2">
+                            <p className="text-zinc-500 text-xs uppercase tracking-wider mb-2">Top Locations</p>
+                            <div className="flex flex-wrap gap-2">
+                              {editingDossier.extendedData.audience.geo.map((loc: any, i: number) => (
+                                <span key={i} className="px-2 py-1 bg-zinc-800 rounded text-xs text-white">{loc.country}: <span className="font-bold">{loc.percent}%</span></span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {editingDossier.extendedData?.services && editingDossier.extendedData.services.length > 0 && (
+                    <div className="space-y-3">
+                      <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Services & Rates</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {editingDossier.extendedData.services.map((service: any) => (
+                          <div key={service.id} className="bg-[#121212] rounded-xl p-4 border border-[#333]">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-white font-bold">{service.name || 'Unnamed Service'}</span>
+                              <span className="text-maroon-400 font-bold">${service.price || '0'}</span>
+                            </div>
+                            <p className="text-zinc-500 text-xs mb-2">{service.description || 'No description'}</p>
+                            <div className="flex flex-wrap gap-2 text-xs">
+                              {service.deliverables && <span className="px-2 py-0.5 bg-zinc-800 rounded text-zinc-400">{service.deliverables}</span>}
+                              {service.timeline && <span className="px-2 py-0.5 bg-zinc-800 rounded text-zinc-400">{service.timeline}</span>}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {editingDossier.extendedData?.contact && (
+                    <div className="space-y-3">
+                      <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Contact Information</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="bg-[#121212] rounded-xl p-4 border border-[#333]">
+                          <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">Email</p>
+                          <p className="text-white font-medium">{editingDossier.extendedData.contact.email || selectedDossier.email || '-'}</p>
+                        </div>
+                        {editingDossier.extendedData.contact.whatsapp && (
+                          <div className="bg-[#121212] rounded-xl p-4 border border-[#333]">
+                            <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">WhatsApp</p>
+                            <p className="text-white font-medium">{editingDossier.extendedData.contact.whatsapp}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {editingDossier.extendedData?.pastClients && editingDossier.extendedData.pastClients.length > 0 && (
+                    <div className="space-y-3">
+                      <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Past Clients</h4>
+                      <div className="flex flex-wrap gap-2">
+                        {editingDossier.extendedData.pastClients.map((client: string, i: number) => (
+                          <span key={i} className="px-3 py-1.5 bg-zinc-800 rounded-lg text-sm text-white border border-zinc-700">{client}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="bg-[#1E1E1E] rounded-xl border border-[#333] overflow-hidden text-left">
+                <div className="p-6 border-b border-[#333] flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-white">Creator Dossiers</h3>
+                    <p className="text-xs text-zinc-500">View and manage detailed creator profiles</p>
+                  </div>
+                  <span className="text-zinc-500 text-sm">{creatorUsers.length} creators</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-6">
+                  {creatorUsers.map((user) => (
+                    <div key={user.id} className="bg-[#121212] rounded-xl border border-[#333] p-4 hover:border-maroon-900/50 transition-colors">
+                      <div className="flex items-center gap-4 mb-4">
+                        <div className="relative">
+                          <img src={user.avatarUrl || `https://ui-avatars.com/api/?name=${user.fullName}&background=7e1122&color=fff`} className="size-12 rounded-full object-cover" alt="" />
+                          {user.isVerified && (
+                            <div className="absolute -bottom-1 -right-1 bg-blue-500 text-white rounded-full p-0.5 border-2 border-[#121212]">
+                              <span className="material-symbols-outlined text-[10px]">verified</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex-1 overflow-hidden">
+                          <p className="text-white font-bold truncate">{user.fullName}</p>
+                          <p className="text-zinc-500 text-xs truncate">{user.handle}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between text-xs mb-4">
+                        <span className="text-zinc-500">{user.location || 'No location'}</span>
+                        <span className={`px-2 py-0.5 rounded font-bold ${user.onboarded ? 'bg-emerald-900/20 text-emerald-500' : 'bg-amber-900/20 text-amber-500'}`}>
+                          {user.onboarded ? 'Active' : 'Pending'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-xs mb-4">
+                        <div className="bg-[#1E1E1E] rounded-lg p-2 text-center">
+                          <p className="text-zinc-500 mb-0.5">Niche</p>
+                          <p className="text-white font-medium truncate">{user.extendedData?.niche?.primary || '-'}</p>
+                        </div>
+                        <div className="bg-[#1E1E1E] rounded-lg p-2 text-center">
+                          <p className="text-zinc-500 mb-0.5">Reach</p>
+                          <p className="text-white font-medium">{user.extendedData?.stats?.totalReach || '0'}</p>
+                        </div>
+                      </div>
+                      <button 
+                        onClick={() => handleOpenDossier(user)}
+                        className="w-full py-2.5 bg-maroon-900/20 text-maroon-400 rounded-lg text-xs font-bold hover:bg-maroon-900/40 transition-colors flex items-center justify-center gap-2"
+                      >
+                        <span className="material-symbols-outlined text-sm">folder_open</span>
+                        View Dossier
+                      </button>
+                    </div>
+                  ))}
+                  {creatorUsers.length === 0 && (
+                    <div className="col-span-full py-12 text-center text-zinc-500">
+                      <span className="material-symbols-outlined text-4xl mb-2 block">person_off</span>
+                      No creators found
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+
       case 'analytics':
         return (
           <div className="space-y-6">
@@ -659,6 +940,7 @@ export const AdminDashboard: React.FC = () => {
         <nav className="flex-1 overflow-y-auto px-4 py-2 space-y-1">
           <AdminSidebarItem icon="dashboard" label="Dashboard" active={activeTab === 'dashboard'} onClick={() => setTab('dashboard')} />
           <AdminSidebarItem icon="group" label="Users" active={activeTab === 'users'} onClick={() => setTab('users')} badge={String(stats?.users?.total || 0)} />
+          <AdminSidebarItem icon="folder_shared" label="Creator Dossiers" active={activeTab === 'dossiers'} onClick={() => setTab('dossiers')} badge={String(creatorUsers.length)} />
           <AdminSidebarItem icon="campaign" label="Campaigns" active={activeTab === 'campaigns'} onClick={() => setTab('campaigns')} />
           <AdminSidebarItem icon="verified_user" label="Moderation" active={activeTab === 'moderation'} onClick={() => setTab('moderation')} badge={stats?.moderation?.pending > 0 ? String(stats.moderation.pending) : undefined} />
           <AdminSidebarItem icon="analytics" label="Analytics" active={activeTab === 'analytics'} onClick={() => { setTab('analytics'); fetchAnalytics(); }} />

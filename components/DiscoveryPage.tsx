@@ -40,6 +40,9 @@ export const DiscoveryPage: React.FC = () => {
   const filteredCreators = useMemo(() => {
     return creators.filter(c => {
       if (c.role !== 'creator') return false;
+      
+      const isVerified = c.isVerified || c.is_verified;
+      if (!isVerified) return false;
 
       const fullName = c.fullName || c.full_name || '';
       const matchesSearch = fullName.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -50,7 +53,13 @@ export const DiscoveryPage: React.FC = () => {
       const rateNum = parseFloat(stats.engagement?.replace('%', '') || '0');
       const matchesEng = rateNum >= engValue;
 
+      const nicheData = extData.niche || {};
+      const primaryNiche = nicheData.primary || '';
+      const secondaryNiches = nicheData.secondary || [];
+      const allNiches = [primaryNiche, ...secondaryNiches].filter(Boolean);
+      
       const matchesNiche = selectedNiches.length === 0 || 
+                          allNiches.some(n => selectedNiches.some(sn => n.toLowerCase().includes(sn.toLowerCase()))) ||
                           (c.bio && selectedNiches.some(n => c.bio.toLowerCase().includes(n.toLowerCase()))) ||
                           (c.specialization && selectedNiches.some(n => c.specialization.toLowerCase().includes(n.toLowerCase())));
 
@@ -341,9 +350,15 @@ const CreatorArticle = ({ creator, onView, index }: any) => {
           </button>
         </div>
         <div className="absolute bottom-3 left-3 md:bottom-4 md:left-4 z-20 flex gap-1.5">
-          {['Lifestyle', 'Tech'].map(tag => (
-            <span key={tag} className="px-2 py-0.5 md:px-3 md:py-1 rounded-lg bg-black/60 backdrop-blur-md border border-white/10 text-[8px] md:text-[9px] font-black text-white uppercase tracking-widest shadow-xl">{tag}</span>
-          ))}
+          {(() => {
+            const extData = creator.extendedData || creator.extended_data || {};
+            const nicheData = extData.niche || {};
+            const niches = [nicheData.primary, ...(nicheData.secondary || [])].filter(Boolean).slice(0, 2);
+            if (niches.length === 0) niches.push(creator.specialization || 'Creator');
+            return niches.map(tag => (
+              <span key={tag} className="px-2 py-0.5 md:px-3 md:py-1 rounded-lg bg-black/60 backdrop-blur-md border border-white/10 text-[8px] md:text-[9px] font-black text-white uppercase tracking-widest shadow-xl">{tag}</span>
+            ));
+          })()}
         </div>
       </div>
 
