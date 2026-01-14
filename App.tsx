@@ -107,7 +107,7 @@ export const ThemeContext = React.createContext<any>(null);
 
 const App: React.FC = () => {
   const [view, setView] = useState<ViewType>('landing');
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(true);
   const [userName, setUserName] = useState('');
   const [userAvatar, setUserAvatar] = useState('');
   const [userRole, setUserRole] = useState<'creator' | 'brand' | 'admin'>('creator');

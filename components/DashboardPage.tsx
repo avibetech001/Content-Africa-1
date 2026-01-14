@@ -786,42 +786,42 @@ export const DashboardPage: React.FC = () => {
         </div>
         <div className="flex-1 overflow-y-auto px-4 py-8 flex flex-col gap-1.5 scrollbar-hide">
           <p className="px-4 text-[10px] font-semibold text-slate-400 dark:text-gray-500 uppercase tracking-wider mb-2">Main Menu</p>
-          <NavItem icon="dashboard" label="Dashboard" active={dashboardTab === 'dashboard'} onClick={() => { setDashboardTab('dashboard'); setIsSidebarOpen(false); }} />
+          <NavItem icon="space_dashboard" label="Dashboard" active={dashboardTab === 'dashboard'} onClick={() => { setDashboardTab('dashboard'); setIsSidebarOpen(false); }} />
           {isBrand ? (
             <>
-              <NavItem icon="person_search" label="Influencer Search" active={dashboardTab === 'analytics'} onClick={() => { setDashboardTab('analytics'); setIsSidebarOpen(false); }} />
-              <NavItem icon="assignment" label="Campaign Management" active={dashboardTab === 'campaigns'} onClick={() => { setDashboardTab('campaigns'); setIsSidebarOpen(false); }} />
+              <NavItem icon="groups" label="Influencer Search" active={dashboardTab === 'analytics'} onClick={() => { setDashboardTab('analytics'); setIsSidebarOpen(false); }} />
+              <NavItem icon="rocket_launch" label="Campaign Management" active={dashboardTab === 'campaigns'} onClick={() => { setDashboardTab('campaigns'); setIsSidebarOpen(false); }} />
             </>
           ) : (
             <>
-              <NavItem icon="bar_chart" label="Analytics" active={dashboardTab === 'analytics'} onClick={() => { setDashboardTab('analytics'); setIsSidebarOpen(false); }} />
-              <NavItem icon="campaign" label="Campaigns" active={dashboardTab === 'campaigns'} onClick={() => { setDashboardTab('campaigns'); setIsSidebarOpen(false); }} />
+              <NavItem icon="monitoring" label="Analytics" active={dashboardTab === 'analytics'} onClick={() => { setDashboardTab('analytics'); setIsSidebarOpen(false); }} />
+              <NavItem icon="rocket_launch" label="Campaigns" active={dashboardTab === 'campaigns'} onClick={() => { setDashboardTab('campaigns'); setIsSidebarOpen(false); }} />
             </>
           )}
-          <NavItem icon="chat" label="Messages" active={dashboardTab === 'messages'} onClick={() => { setDashboardTab('messages'); setIsSidebarOpen(false); }} badge={isBrand ? "8" : "3"} />
-          <NavItem icon="description" label="Proposals" active={dashboardTab === 'proposals'} onClick={() => { setDashboardTab('proposals'); setIsSidebarOpen(false); }} />
+          <NavItem icon="forum" label="Messages" active={dashboardTab === 'messages'} onClick={() => { setDashboardTab('messages'); setIsSidebarOpen(false); }} badge={isBrand ? "8" : "3"} />
+          <NavItem icon="contract" label="Proposals" active={dashboardTab === 'proposals'} onClick={() => { setDashboardTab('proposals'); setIsSidebarOpen(false); }} />
           {!isBrand && (
-            <NavItem icon="collections" label="My Portfolio" active={dashboardTab === 'portfolio'} onClick={() => { setDashboardTab('portfolio'); setIsSidebarOpen(false); }} />
+            <NavItem icon="photo_library" label="My Portfolio" active={dashboardTab === 'portfolio'} onClick={() => { setDashboardTab('portfolio'); setIsSidebarOpen(false); }} />
           )}
           
           <p className="px-4 text-[10px] font-semibold text-slate-400 dark:text-gray-500 uppercase tracking-wider mb-2 mt-6">{isBrand ? 'Finances' : 'Monetization'}</p>
           {isBrand ? (
             <>
-              <NavItem icon="account_balance_wallet" label="Budget" active={false} onClick={() => {}} />
-              <NavItem icon="payments" label="Payments" active={false} onClick={() => {}} />
-              <NavItem icon="description" label="Invoices" active={false} onClick={() => {}} />
+              <NavItem icon="account_balance" label="Budget" active={false} onClick={() => {}} />
+              <NavItem icon="credit_card" label="Payments" active={false} onClick={() => {}} />
+              <NavItem icon="receipt_long" label="Invoices" active={false} onClick={() => {}} />
             </>
           ) : (
             <>
-              <NavItem icon="handshake" label="UGC & Brand Deals" active={dashboardTab === 'payments'} onClick={() => { setDashboardTab('payments'); setIsSidebarOpen(false); }} />
-              <NavItem icon="menu_book" label="Courses" active={false} onClick={() => {}} />
-              <NavItem icon="payments" label="Earnings" active={false} onClick={() => {}} />
+              <NavItem icon="diversity_3" label="UGC & Brand Deals" active={dashboardTab === 'payments'} onClick={() => { setDashboardTab('payments'); setIsSidebarOpen(false); }} />
+              <NavItem icon="school" label="Courses" active={false} onClick={() => {}} />
+              <NavItem icon="currency_exchange" label="Earnings" active={false} onClick={() => {}} />
             </>
           )}
 
           <p className="px-4 text-[10px] font-semibold text-slate-400 dark:text-gray-500 uppercase tracking-wider mb-2 mt-6">Account</p>
-          <NavItem icon="settings" label="Settings" active={dashboardTab === 'settings'} onClick={() => { setDashboardTab('settings'); setIsSidebarOpen(false); }} />
-          <NavItem icon="home" label="Return Home" active={false} onClick={() => setView('landing')} />
+          <NavItem icon="tune" label="Settings" active={dashboardTab === 'settings'} onClick={() => { setDashboardTab('settings'); setIsSidebarOpen(false); }} />
+          <NavItem icon="cottage" label="Return Home" active={false} onClick={() => setView('landing')} />
         </div>
         <div className="p-4 border-t border-slate-100 dark:border-border-subtle/50">
           <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-gradient-to-r dark:from-surface-card dark:to-transparent border border-slate-100 dark:border-white/5 hover:border-slate-300 dark:hover:border-white/10 transition-colors group cursor-pointer">
