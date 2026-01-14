@@ -31,7 +31,7 @@ interface AuthUser {
 }
 
 export type ViewType = 'landing' | 'auth' | 'discovery' | 'dashboard' | 'profile' | 'onboarding' | 'admin' | 'creators' | 'adminLogin';
-export type DashboardTab = 'dashboard' | 'campaigns' | 'analytics' | 'messages' | 'payments' | 'settings';
+export type DashboardTab = 'dashboard' | 'campaigns' | 'analytics' | 'messages' | 'payments' | 'settings' | 'proposals' | 'portfolio';
 
 interface BrandingConfig {
   primaryColor: string;

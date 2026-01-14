@@ -15,6 +15,18 @@ export const CreatorProfileView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ProfileTab>('overview');
   const [portfolioFilter, setPortfolioFilter] = useState('All Works');
   const [platformFilter, setPlatformFilter] = useState('all');
+  
+  const [showProposalModal, setShowProposalModal] = useState(false);
+  const [proposalForm, setProposalForm] = useState({
+    title: '',
+    description: '',
+    budget: '',
+    deliverables: '',
+    timeline: '',
+    brandNotes: ''
+  });
+  const [proposalSubmitting, setProposalSubmitting] = useState(false);
+  const [proposalSuccess, setProposalSuccess] = useState(false);
 
   // Permission Logic
   const isAuthenticated = userName && userName !== 'Guest';
@@ -62,6 +74,37 @@ export const CreatorProfileView: React.FC = () => {
   const handleBack = () => {
     setSelectedProfileId(null);
     setView('discovery');
+  };
+
+  const handleSendProposal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedProfileId) return;
+    
+    setProposalSubmitting(true);
+    try {
+      const response = await fetch('/api/proposals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          creatorId: selectedProfileId,
+          ...proposalForm
+        })
+      });
+      
+      if (response.ok) {
+        setProposalSuccess(true);
+        setTimeout(() => {
+          setShowProposalModal(false);
+          setProposalSuccess(false);
+          setProposalForm({ title: '', description: '', budget: '', deliverables: '', timeline: '', brandNotes: '' });
+        }, 2000);
+      }
+    } catch (err) {
+      console.error('Failed to send proposal:', err);
+    } finally {
+      setProposalSubmitting(false);
+    }
   };
 
   if (loading) {
@@ -121,16 +164,46 @@ export const CreatorProfileView: React.FC = () => {
           <div className="flex items-center justify-between px-1">
             <h3 className="text-lg md:text-xl font-bold">Featured Content</h3>
           </div>
-          {data.featuredContent && data.featuredContent.length > 0 ? (
+          {(data.portfolioItems && data.portfolioItems.length > 0) || (data.featuredContent && data.featuredContent.length > 0) ? (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-5">
-              {data.featuredContent.map((item: any, i: number) => (
-                <FeaturedContentCard key={i} title={item.title} stats={item.stats} type={item.type || "play_circle"} seed={item.seed || `content-${i}`} />
+              {(data.portfolioItems || data.featuredContent || []).map((item: any, i: number) => (
+                <div key={item.id || i} className="group relative rounded-2xl overflow-hidden bg-slate-100 dark:bg-[#141414] border border-slate-200 dark:border-white/5 hover:border-primary/30 transition-all">
+                  <div className="aspect-video relative">
+                    {item.imageUrl ? (
+                      <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-900 dark:to-zinc-800">
+                        <span className="material-symbols-outlined text-4xl text-slate-400 dark:text-zinc-600">
+                          {item.type === 'video' ? 'play_circle' : item.type === 'photo' ? 'image' : 'article'}
+                        </span>
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-all"></div>
+                  </div>
+                  <div className="p-4">
+                    <h4 className="font-bold text-slate-900 dark:text-white text-sm mb-1 truncate">{item.title}</h4>
+                    {item.description && (
+                      <p className="text-slate-500 dark:text-zinc-500 text-xs line-clamp-2 mb-2">{item.description}</p>
+                    )}
+                    {item.link && (
+                      <a 
+                        href={item.link} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-primary text-xs font-medium hover:underline flex items-center gap-1"
+                      >
+                        <span className="material-symbols-outlined text-xs">open_in_new</span>
+                        View Content
+                      </a>
+                    )}
+                  </div>
+                </div>
               ))}
             </div>
           ) : (
-            <div className="bg-[#141414] rounded-2xl p-8 border border-white/5 text-center">
-              <span className="material-symbols-outlined text-3xl text-zinc-700 mb-2 block">video_library</span>
-              <p className="text-zinc-500 text-sm">No featured content yet</p>
+            <div className="bg-slate-100 dark:bg-[#141414] rounded-2xl p-8 border border-slate-200 dark:border-white/5 text-center">
+              <span className="material-symbols-outlined text-3xl text-slate-400 dark:text-zinc-700 mb-2 block">video_library</span>
+              <p className="text-slate-500 dark:text-zinc-500 text-sm">No featured content yet</p>
             </div>
           )}
         </div>
@@ -490,7 +563,28 @@ export const CreatorProfileView: React.FC = () => {
               </div>
             </div>
             <div className="w-full lg:w-auto shrink-0 flex flex-col gap-3 sm:flex-row lg:flex-col sm:justify-center">
-              <button className="h-12 md:h-14 px-8 md:px-10 bg-gradient-to-br from-primary to-[#5a0c1a] text-white text-xs md:text-sm font-bold rounded-full shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-2 whitespace-nowrap active:scale-95"><span className="material-symbols-outlined text-[18px] md:text-[20px]">send</span> Send Proposal</button>
+              {isBrand && isAuthenticated ? (
+                <button 
+                  onClick={() => setShowProposalModal(true)}
+                  className="h-12 md:h-14 px-8 md:px-10 bg-gradient-to-br from-primary to-[#5a0c1a] text-white text-xs md:text-sm font-bold rounded-full shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-2 whitespace-nowrap active:scale-95 hover:scale-105"
+                >
+                  <span className="material-symbols-outlined text-[18px] md:text-[20px]">send</span> Send Proposal
+                </button>
+              ) : isAuthenticated ? (
+                <button 
+                  className="h-12 md:h-14 px-8 md:px-10 bg-slate-200 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 text-xs md:text-sm font-bold rounded-full flex items-center justify-center gap-2 whitespace-nowrap cursor-not-allowed"
+                  disabled
+                >
+                  <span className="material-symbols-outlined text-[18px] md:text-[20px]">lock</span> Brands Only
+                </button>
+              ) : (
+                <button 
+                  onClick={() => setView('auth')}
+                  className="h-12 md:h-14 px-8 md:px-10 bg-gradient-to-br from-primary to-[#5a0c1a] text-white text-xs md:text-sm font-bold rounded-full shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-2 whitespace-nowrap active:scale-95 hover:scale-105"
+                >
+                  <span className="material-symbols-outlined text-[18px] md:text-[20px]">login</span> Sign In to Propose
+                </button>
+              )}
               <button onClick={handleBack} className="h-10 md:h-12 px-6 md:px-8 border border-slate-200 dark:border-white/10 rounded-full text-slate-500 dark:text-zinc-400 font-bold text-[10px] md:text-xs uppercase tracking-widest hover:bg-slate-100 dark:hover:bg-white/5 transition-all">Back</button>
             </div>
           </div>
@@ -526,6 +620,143 @@ export const CreatorProfileView: React.FC = () => {
           </div>
         </div>
       </footer>
+
+      {showProposalModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white dark:bg-[#141414] rounded-2xl md:rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto border border-slate-200 dark:border-white/10 shadow-2xl">
+            {proposalSuccess ? (
+              <div className="p-10 md:p-12 text-center">
+                <div className="size-20 mx-auto mb-6 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-4xl text-emerald-500">check_circle</span>
+                </div>
+                <h3 className="text-2xl font-bold mb-2 text-slate-900 dark:text-white">Proposal Sent!</h3>
+                <p className="text-slate-500 dark:text-zinc-400">Your proposal has been sent to {user?.fullName}. They will review and respond soon.</p>
+              </div>
+            ) : (
+              <form onSubmit={handleSendProposal}>
+                <div className="p-6 md:p-8 border-b border-slate-200 dark:border-white/5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="size-12 rounded-full bg-primary/10 flex items-center justify-center">
+                        <span className="material-symbols-outlined text-xl text-primary">send</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xl font-bold text-slate-900 dark:text-white">Send Proposal</h3>
+                        <p className="text-sm text-slate-500 dark:text-zinc-400">to {user?.fullName}</p>
+                      </div>
+                    </div>
+                    <button 
+                      type="button" 
+                      onClick={() => setShowProposalModal(false)}
+                      className="size-10 rounded-full hover:bg-slate-100 dark:hover:bg-white/5 flex items-center justify-center transition-all"
+                    >
+                      <span className="material-symbols-outlined text-slate-500 dark:text-zinc-400">close</span>
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="p-6 md:p-8 space-y-5">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-2">Campaign Title *</label>
+                    <input
+                      type="text"
+                      required
+                      value={proposalForm.title}
+                      onChange={(e) => setProposalForm(prev => ({ ...prev, title: e.target.value }))}
+                      placeholder="e.g. Summer Fashion Collection Launch"
+                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0F0F0F] border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-primary transition-all"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-2">Description *</label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={proposalForm.description}
+                      onChange={(e) => setProposalForm(prev => ({ ...prev, description: e.target.value }))}
+                      placeholder="Describe your campaign goals and what you're looking for..."
+                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0F0F0F] border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-primary transition-all resize-none"
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-2">Budget (USD)</label>
+                      <input
+                        type="text"
+                        value={proposalForm.budget}
+                        onChange={(e) => setProposalForm(prev => ({ ...prev, budget: e.target.value }))}
+                        placeholder="e.g. $2,500"
+                        className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0F0F0F] border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-primary transition-all"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-2">Timeline</label>
+                      <input
+                        type="text"
+                        value={proposalForm.timeline}
+                        onChange={(e) => setProposalForm(prev => ({ ...prev, timeline: e.target.value }))}
+                        placeholder="e.g. 2 weeks"
+                        className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0F0F0F] border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-primary transition-all"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-2">Deliverables</label>
+                    <textarea
+                      rows={2}
+                      value={proposalForm.deliverables}
+                      onChange={(e) => setProposalForm(prev => ({ ...prev, deliverables: e.target.value }))}
+                      placeholder="e.g. 2 Instagram Reels, 3 Stories, 1 TikTok video"
+                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0F0F0F] border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-primary transition-all resize-none"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-2">Additional Notes</label>
+                    <textarea
+                      rows={2}
+                      value={proposalForm.brandNotes}
+                      onChange={(e) => setProposalForm(prev => ({ ...prev, brandNotes: e.target.value }))}
+                      placeholder="Any other details you'd like to share..."
+                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0F0F0F] border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-primary transition-all resize-none"
+                    />
+                  </div>
+                </div>
+                
+                <div className="p-6 md:p-8 border-t border-slate-200 dark:border-white/5 flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowProposalModal(false)}
+                    className="flex-1 py-3 px-6 rounded-xl border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400 font-bold hover:bg-slate-50 dark:hover:bg-white/5 transition-all"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={proposalSubmitting}
+                    className="flex-1 py-3 px-6 rounded-xl bg-gradient-to-br from-primary to-[#5a0c1a] text-white font-bold shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  >
+                    {proposalSubmitting ? (
+                      <>
+                        <div className="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        <span className="material-symbols-outlined text-lg">send</span>
+                        Send Proposal
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useContext, useState, useEffect, useCallback } from 'react';
 import { ThemeContext, DashboardTab } from '../App';
 
 interface NavItemProps {
@@ -39,6 +39,12 @@ export const DashboardPage: React.FC = () => {
   
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [proposals, setProposals] = useState<any[]>([]);
+  const [loadingProposals, setLoadingProposals] = useState(false);
+  const [portfolioItems, setPortfolioItems] = useState<any[]>([]);
+  const [showAddPortfolio, setShowAddPortfolio] = useState(false);
+  const [newPortfolioItem, setNewPortfolioItem] = useState({ title: '', description: '', link: '', type: 'video', imageUrl: '' });
+  const [savingPortfolio, setSavingPortfolio] = useState(false);
   const [profileData, setProfileData] = useState<any>({
     fullName: userName,
     handle: "@" + userName.toLowerCase(),
@@ -78,6 +84,121 @@ export const DashboardPage: React.FC = () => {
     loadProfile();
   }, [userName, userAvatar, isBrand]);
 
+  const fetchProposals = useCallback(async () => {
+    setLoadingProposals(true);
+    try {
+      const endpoint = isBrand ? '/api/my/proposals/sent' : '/api/my/proposals/received';
+      const response = await fetch(endpoint, { credentials: 'include' });
+      if (response.ok) {
+        const data = await response.json();
+        setProposals(data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch proposals:', err);
+    } finally {
+      setLoadingProposals(false);
+    }
+  }, [isBrand]);
+
+  useEffect(() => {
+    if (dashboardTab === 'proposals') {
+      fetchProposals();
+    }
+  }, [dashboardTab, fetchProposals]);
+
+  useEffect(() => {
+    const loadPortfolio = async () => {
+      try {
+        const response = await fetch('/api/my/profile', { credentials: 'include' });
+        if (response.ok) {
+          const profile = await response.json();
+          if (profile?.extendedData?.portfolioItems) {
+            setPortfolioItems(profile.extendedData.portfolioItems);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load portfolio:', err);
+      }
+    };
+    if (dashboardTab === 'portfolio') {
+      loadPortfolio();
+    }
+  }, [dashboardTab]);
+
+  const handleAddPortfolioItem = async () => {
+    if (!newPortfolioItem.title) return;
+    setSavingPortfolio(true);
+    try {
+      const profileResponse = await fetch('/api/my/profile', { credentials: 'include' });
+      if (!profileResponse.ok) throw new Error('Failed to load profile');
+      
+      const profile = await profileResponse.json();
+      const currentItems = profile?.extendedData?.portfolioItems || [];
+      const updatedItems = [...currentItems, { ...newPortfolioItem, id: Date.now().toString() }];
+      
+      const updateResponse = await fetch(`/api/profiles/${profile.id}`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          extendedData: { ...profile.extendedData, portfolioItems: updatedItems }
+        })
+      });
+      
+      if (updateResponse.ok) {
+        setPortfolioItems(updatedItems);
+        setNewPortfolioItem({ title: '', description: '', link: '', type: 'video', imageUrl: '' });
+        setShowAddPortfolio(false);
+      }
+    } catch (err) {
+      console.error('Failed to add portfolio item:', err);
+    } finally {
+      setSavingPortfolio(false);
+    }
+  };
+
+  const handleDeletePortfolioItem = async (itemId: string) => {
+    try {
+      const profileResponse = await fetch('/api/my/profile', { credentials: 'include' });
+      if (!profileResponse.ok) throw new Error('Failed to load profile');
+      
+      const profile = await profileResponse.json();
+      const updatedItems = portfolioItems.filter((item: any) => item.id !== itemId);
+      
+      const updateResponse = await fetch(`/api/profiles/${profile.id}`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          extendedData: { ...profile.extendedData, portfolioItems: updatedItems }
+        })
+      });
+      
+      if (updateResponse.ok) {
+        setPortfolioItems(updatedItems);
+      }
+    } catch (err) {
+      console.error('Failed to delete portfolio item:', err);
+    }
+  };
+
+  const handleRespondToProposal = async (proposalId: string, status: string) => {
+    try {
+      const response = await fetch(`/api/proposals/${proposalId}/respond`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      
+      if (response.ok) {
+        fetchProposals();
+      }
+    } catch (err) {
+      console.error('Failed to respond to proposal:', err);
+    }
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -114,6 +235,266 @@ export const DashboardPage: React.FC = () => {
   };
 
   const renderContent = () => {
+    if (dashboardTab === 'proposals') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                {isBrand ? 'Sent Proposals' : 'Received Proposals'}
+              </h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">
+                {isBrand ? 'Track proposals you\'ve sent to creators' : 'Review and respond to brand proposals'}
+              </p>
+            </div>
+            {isBrand && (
+              <button 
+                onClick={() => setView('discovery')}
+                className="bg-primary text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-primary/90 transition-all flex items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-lg">person_search</span>
+                Find Creators
+              </button>
+            )}
+          </div>
+
+          {loadingProposals ? (
+            <div className="flex items-center justify-center py-20">
+              <div className="w-10 h-10 border-4 border-slate-200 dark:border-white/10 border-t-primary rounded-full animate-spin"></div>
+            </div>
+          ) : proposals.length === 0 ? (
+            <div className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/5 p-12 text-center">
+              <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-700 mb-4 block">description</span>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No Proposals Yet</h3>
+              <p className="text-slate-500 dark:text-zinc-400 text-sm max-w-md mx-auto">
+                {isBrand 
+                  ? "You haven't sent any proposals yet. Browse creators and send your first proposal!" 
+                  : "You haven't received any proposals yet. Make sure your profile is complete and verified to attract brands."}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {proposals.map((proposal: any) => (
+                <div key={proposal.id} className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/5 p-6 hover:border-primary/30 transition-all">
+                  <div className="flex flex-col md:flex-row justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <h3 className="text-lg font-bold text-slate-900 dark:text-white">{proposal.title}</h3>
+                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                          proposal.status === 'pending' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' :
+                          proposal.status === 'accepted' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' :
+                          proposal.status === 'rejected' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' :
+                          'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400'
+                        }`}>
+                          {proposal.status}
+                        </span>
+                      </div>
+                      <p className="text-slate-600 dark:text-zinc-400 text-sm mb-3">{proposal.description}</p>
+                      <div className="flex flex-wrap gap-4 text-xs text-slate-500 dark:text-zinc-500">
+                        {proposal.budget && (
+                          <span className="flex items-center gap-1">
+                            <span className="material-symbols-outlined text-sm">payments</span>
+                            ${proposal.budget}
+                          </span>
+                        )}
+                        {proposal.timeline && (
+                          <span className="flex items-center gap-1">
+                            <span className="material-symbols-outlined text-sm">schedule</span>
+                            {proposal.timeline}
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1">
+                          <span className="material-symbols-outlined text-sm">calendar_today</span>
+                          {new Date(proposal.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                    {!isBrand && proposal.status === 'pending' && (
+                      <div className="flex gap-2 shrink-0">
+                        <button 
+                          onClick={() => handleRespondToProposal(proposal.id, 'accepted')}
+                          className="px-4 py-2 bg-emerald-500 text-white rounded-lg font-bold text-sm hover:bg-emerald-600 transition-all"
+                        >
+                          Accept
+                        </button>
+                        <button 
+                          onClick={() => handleRespondToProposal(proposal.id, 'rejected')}
+                          className="px-4 py-2 border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400 rounded-lg font-bold text-sm hover:bg-slate-50 dark:hover:bg-white/5 transition-all"
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (dashboardTab === 'portfolio') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">My Portfolio</h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Showcase your best work to attract brands</p>
+            </div>
+            <button 
+              onClick={() => setShowAddPortfolio(true)}
+              className="bg-primary text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-primary/90 transition-all flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-lg">add</span>
+              Add Content
+            </button>
+          </div>
+
+          {portfolioItems.length === 0 ? (
+            <div className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/5 p-12 text-center">
+              <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-700 mb-4 block">collections</span>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No Portfolio Items Yet</h3>
+              <p className="text-slate-500 dark:text-zinc-400 text-sm max-w-md mx-auto mb-6">
+                Add your best work to showcase to potential brand partners. Include videos, photos, and content links.
+              </p>
+              <button 
+                onClick={() => setShowAddPortfolio(true)}
+                className="bg-primary text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-primary/90 transition-all inline-flex items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-lg">add</span>
+                Add Your First Content
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {portfolioItems.map((item: any) => (
+                <div key={item.id} className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/5 overflow-hidden hover:border-primary/30 transition-all group">
+                  <div className="aspect-video bg-slate-100 dark:bg-zinc-900 relative">
+                    {item.imageUrl ? (
+                      <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-700">
+                          {item.type === 'video' ? 'play_circle' : item.type === 'photo' ? 'image' : 'link'}
+                        </span>
+                      </div>
+                    )}
+                    <button 
+                      onClick={() => handleDeletePortfolioItem(item.id)}
+                      className="absolute top-2 right-2 size-8 bg-red-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center hover:bg-red-600"
+                    >
+                      <span className="material-symbols-outlined text-sm">delete</span>
+                    </button>
+                  </div>
+                  <div className="p-4">
+                    <h4 className="font-bold text-slate-900 dark:text-white mb-1">{item.title}</h4>
+                    {item.description && (
+                      <p className="text-slate-500 dark:text-zinc-400 text-sm mb-2 line-clamp-2">{item.description}</p>
+                    )}
+                    {item.link && (
+                      <a 
+                        href={item.link} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-primary text-sm font-medium hover:underline flex items-center gap-1"
+                      >
+                        <span className="material-symbols-outlined text-sm">open_in_new</span>
+                        View Content
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {showAddPortfolio && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+              <div className="bg-white dark:bg-[#141414] rounded-2xl w-full max-w-md border border-slate-200 dark:border-white/10 shadow-2xl">
+                <div className="p-6 border-b border-slate-200 dark:border-white/5 flex items-center justify-between">
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">Add Portfolio Item</h3>
+                  <button onClick={() => setShowAddPortfolio(false)} className="text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                    <span className="material-symbols-outlined">close</span>
+                  </button>
+                </div>
+                <div className="p-6 space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-2">Title *</label>
+                    <input
+                      type="text"
+                      value={newPortfolioItem.title}
+                      onChange={(e) => setNewPortfolioItem(prev => ({ ...prev, title: e.target.value }))}
+                      placeholder="e.g. Summer Fashion Campaign"
+                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0F0F0F] border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-2">Type</label>
+                    <select
+                      value={newPortfolioItem.type}
+                      onChange={(e) => setNewPortfolioItem(prev => ({ ...prev, type: e.target.value }))}
+                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0F0F0F] border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white focus:outline-none focus:border-primary"
+                    >
+                      <option value="video">Video</option>
+                      <option value="photo">Photo</option>
+                      <option value="article">Article</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-2">Content Link</label>
+                    <input
+                      type="url"
+                      value={newPortfolioItem.link}
+                      onChange={(e) => setNewPortfolioItem(prev => ({ ...prev, link: e.target.value }))}
+                      placeholder="https://..."
+                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0F0F0F] border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-2">Image URL (optional)</label>
+                    <input
+                      type="url"
+                      value={newPortfolioItem.imageUrl}
+                      onChange={(e) => setNewPortfolioItem(prev => ({ ...prev, imageUrl: e.target.value }))}
+                      placeholder="https://..."
+                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0F0F0F] border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-2">Description</label>
+                    <textarea
+                      rows={2}
+                      value={newPortfolioItem.description}
+                      onChange={(e) => setNewPortfolioItem(prev => ({ ...prev, description: e.target.value }))}
+                      placeholder="Brief description..."
+                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0F0F0F] border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:outline-none focus:border-primary resize-none"
+                    />
+                  </div>
+                </div>
+                <div className="p-6 border-t border-slate-200 dark:border-white/5 flex gap-3">
+                  <button
+                    onClick={() => setShowAddPortfolio(false)}
+                    className="flex-1 py-3 px-6 rounded-xl border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400 font-bold hover:bg-slate-50 dark:hover:bg-white/5 transition-all"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleAddPortfolioItem}
+                    disabled={savingPortfolio || !newPortfolioItem.title}
+                    className="flex-1 py-3 px-6 rounded-xl bg-primary text-white font-bold hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {savingPortfolio ? 'Saving...' : 'Add Item'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
     if (dashboardTab === 'settings') {
       return (
         <div className="bg-white dark:bg-[#1E1E1E] rounded-xl border border-slate-200 dark:border-[#333] p-8 text-left max-w-4xl mx-auto space-y-10 shadow-lg animate-fade-in transition-colors">
@@ -418,6 +799,10 @@ export const DashboardPage: React.FC = () => {
             </>
           )}
           <NavItem icon="chat" label="Messages" active={dashboardTab === 'messages'} onClick={() => { setDashboardTab('messages'); setIsSidebarOpen(false); }} badge={isBrand ? "8" : "3"} />
+          <NavItem icon="description" label="Proposals" active={dashboardTab === 'proposals'} onClick={() => { setDashboardTab('proposals'); setIsSidebarOpen(false); }} />
+          {!isBrand && (
+            <NavItem icon="collections" label="My Portfolio" active={dashboardTab === 'portfolio'} onClick={() => { setDashboardTab('portfolio'); setIsSidebarOpen(false); }} />
+          )}
           
           <p className="px-4 text-[10px] font-semibold text-slate-400 dark:text-gray-500 uppercase tracking-wider mb-2 mt-6">{isBrand ? 'Finances' : 'Monetization'}</p>
           {isBrand ? (

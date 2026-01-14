@@ -15,8 +15,8 @@ export const Hero: React.FC = () => {
       <div className="absolute bottom-0 right-0 w-[60%] max-w-[50vw] h-[40%] bg-maroon-900/10 blur-[80px] md:blur-[150px] rounded-tl-[100%] pointer-events-none z-0"></div>
       <div className="absolute bottom-0 right-0 w-[30%] max-w-[30vw] h-[30%] bg-maroon-900/20 blur-[60px] md:blur-[100px] rounded-full pointer-events-none z-0"></div>
 
-      <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-maroon-900/30 bg-maroon-900/10 text-maroon-700 dark:text-maroon-500 text-[10px] md:text-xs font-bold uppercase tracking-[0.25em] mb-5 md:mb-7 animate-pulse relative z-20">
-        <span className="w-2 h-2 rounded-full bg-maroon-500"></span>
+      <div className="inline-flex items-center gap-1.5 md:gap-2 px-2.5 md:px-3.5 py-0.5 md:py-1 rounded-full border border-maroon-900/30 bg-maroon-900/10 text-maroon-700 dark:text-maroon-500 text-[8px] md:text-xs font-bold uppercase tracking-[0.15em] md:tracking-[0.25em] mt-4 md:mt-0 mb-5 md:mb-7 animate-pulse relative z-20">
+        <span className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-maroon-500"></span>
         {hero.badge}
       </div>
       

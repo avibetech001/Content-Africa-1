@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { db } from "./db";
-import { profiles, campaigns, campaignApplications, messages, payments, analytics } from "../shared/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { profiles, campaigns, campaignApplications, messages, payments, analytics, proposals } from "../shared/schema";
+import { eq, desc, and, or } from "drizzle-orm";
 import { isAuthenticated } from "./replit_integrations/auth";
 
 export function registerRoutes(app: Express): void {
@@ -75,6 +75,21 @@ export function registerRoutes(app: Express): void {
 
   app.put("/api/profiles/:id", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
+      const profileId = req.params.id;
+      
+      const [existingProfile] = await db.select().from(profiles).where(eq(profiles.id, profileId));
+      if (!existingProfile) {
+        return res.status(404).json({ message: "Profile not found" });
+      }
+      
+      if (existingProfile.userId !== userId && existingProfile.id !== userId) {
+        const [userProfile] = await db.select().from(profiles).where(eq(profiles.userId, userId));
+        if (!userProfile || userProfile.role !== 'admin') {
+          return res.status(403).json({ message: "Not authorized to update this profile" });
+        }
+      }
+      
       const { adminCode, ...bodyData } = req.body;
       
       if (bodyData.role === 'admin') {
@@ -231,6 +246,99 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error("Error fetching profile:", error);
       res.status(500).json({ message: "Failed to fetch profile" });
+    }
+  });
+
+  app.post("/api/proposals", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      const [userProfile] = await db.select().from(profiles).where(eq(profiles.userId, userId));
+      if (!userProfile || userProfile.role !== 'brand') {
+        return res.status(403).json({ message: "Only brands can send proposals" });
+      }
+      
+      const [proposal] = await db.insert(proposals).values({
+        brandId: userId,
+        creatorId: req.body.creatorId,
+        title: req.body.title,
+        description: req.body.description,
+        budget: req.body.budget,
+        deliverables: req.body.deliverables,
+        timeline: req.body.timeline,
+        brandNotes: req.body.brandNotes,
+        status: 'pending',
+      }).returning();
+      res.json(proposal);
+    } catch (error) {
+      console.error("Error creating proposal:", error);
+      res.status(500).json({ message: "Failed to create proposal" });
+    }
+  });
+
+  app.get("/api/my/proposals", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const userProposals = await db.select().from(proposals)
+        .where(or(eq(proposals.creatorId, userId), eq(proposals.brandId, userId)))
+        .orderBy(desc(proposals.createdAt));
+      res.json(userProposals);
+    } catch (error) {
+      console.error("Error fetching proposals:", error);
+      res.status(500).json({ message: "Failed to fetch proposals" });
+    }
+  });
+
+  app.get("/api/my/proposals/received", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const received = await db.select().from(proposals)
+        .where(eq(proposals.creatorId, userId))
+        .orderBy(desc(proposals.createdAt));
+      res.json(received);
+    } catch (error) {
+      console.error("Error fetching received proposals:", error);
+      res.status(500).json({ message: "Failed to fetch received proposals" });
+    }
+  });
+
+  app.get("/api/my/proposals/sent", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const sent = await db.select().from(proposals)
+        .where(eq(proposals.brandId, userId))
+        .orderBy(desc(proposals.createdAt));
+      res.json(sent);
+    } catch (error) {
+      console.error("Error fetching sent proposals:", error);
+      res.status(500).json({ message: "Failed to fetch sent proposals" });
+    }
+  });
+
+  app.put("/api/proposals/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const [proposal] = await db.update(proposals)
+        .set({ ...req.body, updatedAt: new Date() })
+        .where(eq(proposals.id, req.params.id))
+        .returning();
+      res.json(proposal);
+    } catch (error) {
+      console.error("Error updating proposal:", error);
+      res.status(500).json({ message: "Failed to update proposal" });
+    }
+  });
+
+  app.put("/api/proposals/:id/respond", isAuthenticated, async (req: any, res) => {
+    try {
+      const { status, creatorResponse } = req.body;
+      const [proposal] = await db.update(proposals)
+        .set({ status, creatorResponse, updatedAt: new Date() })
+        .where(eq(proposals.id, req.params.id))
+        .returning();
+      res.json(proposal);
+    } catch (error) {
+      console.error("Error responding to proposal:", error);
+      res.status(500).json({ message: "Failed to respond to proposal" });
     }
   });
 }

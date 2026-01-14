@@ -117,6 +117,25 @@ export const moderationQueue = pgTable("moderation_queue", {
   reviewedAt: timestamp("reviewed_at"),
 });
 
+export const proposals = pgTable("proposals", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  brandId: varchar("brand_id").references(() => profiles.id).notNull(),
+  creatorId: varchar("creator_id").references(() => profiles.id).notNull(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  budget: decimal("budget", { precision: 10, scale: 2 }),
+  deliverables: text("deliverables"),
+  timeline: varchar("timeline"),
+  status: varchar("status", { enum: ["pending", "accepted", "rejected", "negotiating", "completed", "cancelled"] }).default("pending"),
+  brandNotes: text("brand_notes"),
+  creatorResponse: text("creator_response"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_proposals_brand").on(table.brandId),
+  index("idx_proposals_creator").on(table.creatorId),
+]);
+
 export const auditLogs = pgTable("audit_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   adminId: varchar("admin_id").references(() => profiles.id).notNull(),
@@ -143,3 +162,5 @@ export type SiteContent = typeof siteContent.$inferSelect;
 export type PlatformSetting = typeof platformSettings.$inferSelect;
 export type ModerationItem = typeof moderationQueue.$inferSelect;
 export type AuditLog = typeof auditLogs.$inferSelect;
+export type Proposal = typeof proposals.$inferSelect;
+export type InsertProposal = typeof proposals.$inferInsert;
