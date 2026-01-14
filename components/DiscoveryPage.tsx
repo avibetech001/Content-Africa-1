@@ -119,18 +119,18 @@ export const DiscoveryPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen font-sans bg-[#0A0A0F] text-white selection:bg-primary selection:text-white">
+    <div className="min-h-screen font-sans bg-slate-50 dark:bg-[#0A0A0F] text-slate-900 dark:text-white selection:bg-primary selection:text-white transition-colors duration-300">
       <div className="fixed top-0 left-0 w-full h-full pointer-events-none z-0 overflow-hidden">
-        <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-primary/5 rounded-full blur-[120px]"></div>
-        <div className="absolute bottom-[-10%] right-[-5%] w-[40%] h-[40%] bg-indigo-900/10 rounded-full blur-[100px]"></div>
+        <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-primary/10 dark:bg-primary/5 rounded-full blur-[120px]"></div>
+        <div className="absolute bottom-[-10%] right-[-5%] w-[40%] h-[40%] bg-indigo-200/30 dark:bg-indigo-900/10 rounded-full blur-[100px]"></div>
       </div>
 
       <Navbar />
 
       <main className="relative z-10 max-w-7xl mx-auto px-4 lg:px-8 pt-24 md:pt-28 pb-8 md:pb-12">
         <div className="mb-8 md:mb-10 text-left">
-          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-3">Influencers & UGC Creators</h1>
-          <p className="text-zinc-400 text-base md:text-lg max-w-2xl">
+          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 dark:text-white mb-3">Influencers & UGC Creators</h1>
+          <p className="text-slate-600 dark:text-zinc-400 text-base md:text-lg max-w-2xl">
             Find and hire influencers, UGC creators, streamers, and podcasters to promote your brand with authentic content.
           </p>
         </div>
@@ -140,7 +140,7 @@ export const DiscoveryPage: React.FC = () => {
             <select 
               value={selectedNiche}
               onChange={(e) => setSelectedNiche(e.target.value)}
-              className="w-full bg-[#12121A] border border-white/10 rounded-lg py-3.5 px-4 text-sm text-zinc-300 focus:ring-1 focus:ring-primary focus:border-primary appearance-none cursor-pointer transition-all"
+              className="w-full bg-white dark:bg-[#12121A] border border-slate-200 dark:border-white/10 rounded-lg py-3.5 px-4 text-sm text-slate-700 dark:text-zinc-300 focus:ring-1 focus:ring-primary focus:border-primary appearance-none cursor-pointer transition-all"
             >
               <option value="">Select niche...</option>
               <option value="Content Creation">Content Creation</option>
@@ -156,12 +156,12 @@ export const DiscoveryPage: React.FC = () => {
               <option value="Health">Health</option>
               <option value="Finance">Finance</option>
             </select>
-            <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none">expand_more</span>
+            <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500 pointer-events-none">expand_more</span>
           </div>
           
           <button 
             onClick={() => setIsFilterOpen(!isFilterOpen)}
-            className="flex items-center gap-2 px-5 py-3.5 bg-[#12121A] border border-white/10 rounded-lg text-sm text-zinc-300 hover:border-white/20 transition-all"
+            className="flex items-center gap-2 px-5 py-3.5 bg-white dark:bg-[#12121A] border border-slate-200 dark:border-white/10 rounded-lg text-sm text-slate-700 dark:text-zinc-300 hover:border-slate-300 dark:hover:border-white/20 transition-all"
           >
             <span className="material-symbols-outlined text-lg">tune</span>
             Filter
@@ -169,24 +169,24 @@ export const DiscoveryPage: React.FC = () => {
         </div>
 
         {isFilterOpen && (
-          <div className="mb-6 p-4 bg-[#12121A] border border-white/10 rounded-xl animate-fade-in">
+          <div className="mb-6 p-4 bg-white dark:bg-[#12121A] border border-slate-200 dark:border-white/10 rounded-xl animate-fade-in shadow-sm dark:shadow-none">
             <div className="flex flex-wrap gap-4">
               <div className="flex-1 min-w-[200px]">
-                <label className="block text-xs text-zinc-500 mb-2 font-medium">Search</label>
+                <label className="block text-xs text-slate-500 dark:text-zinc-500 mb-2 font-medium">Search</label>
                 <input 
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search by name..."
-                  className="w-full bg-[#0A0A0F] border border-white/10 rounded-lg py-2.5 px-4 text-sm text-white placeholder-zinc-600 focus:ring-1 focus:ring-primary outline-none"
+                  className="w-full bg-slate-50 dark:bg-[#0A0A0F] border border-slate-200 dark:border-white/10 rounded-lg py-2.5 px-4 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:ring-1 focus:ring-primary outline-none"
                 />
               </div>
               <div className="flex-1 min-w-[200px]">
-                <label className="block text-xs text-zinc-500 mb-2 font-medium">Location</label>
+                <label className="block text-xs text-slate-500 dark:text-zinc-500 mb-2 font-medium">Location</label>
                 <select 
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  className="w-full bg-[#0A0A0F] border border-white/10 rounded-lg py-2.5 px-4 text-sm text-zinc-300 appearance-none cursor-pointer focus:ring-1 focus:ring-primary outline-none"
+                  className="w-full bg-slate-50 dark:bg-[#0A0A0F] border border-slate-200 dark:border-white/10 rounded-lg py-2.5 px-4 text-sm text-slate-700 dark:text-zinc-300 appearance-none cursor-pointer focus:ring-1 focus:ring-primary outline-none"
                 >
                   <option value="">All Locations</option>
                   <option value="Nigeria">Nigeria</option>
@@ -218,9 +218,9 @@ export const DiscoveryPage: React.FC = () => {
           </div>
         ) : displayedCreators.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-center">
-            <span className="material-symbols-outlined text-6xl text-zinc-700 mb-4">search_off</span>
-            <h3 className="text-xl font-bold text-white mb-2">No creators found</h3>
-            <p className="text-zinc-500 max-w-md">
+            <span className="material-symbols-outlined text-6xl text-slate-300 dark:text-zinc-700 mb-4">search_off</span>
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No creators found</h3>
+            <p className="text-slate-500 dark:text-zinc-500 max-w-md">
               No verified creators match your current filters. Try adjusting your search criteria or check back later.
             </p>
           </div>
@@ -251,7 +251,7 @@ export const DiscoveryPage: React.FC = () => {
         )}
       </main>
 
-      <footer className="relative z-10 border-t border-white/5 bg-[#0A0A0F] mt-20">
+      <footer className="relative z-10 border-t border-slate-200 dark:border-white/5 bg-white dark:bg-[#0A0A0F] mt-20 transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-4 lg:px-8 py-12">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <div>
@@ -263,48 +263,48 @@ export const DiscoveryPage: React.FC = () => {
             </div>
             
             <div>
-              <h4 className="text-white font-semibold mb-4">Explore</h4>
-              <ul className="space-y-2 text-sm text-zinc-500">
-                <li><button className="hover:text-white transition-colors">Communities</button></li>
-                <li><button className="hover:text-white transition-colors">Pricing</button></li>
-                <li><button className="hover:text-white transition-colors">Resources</button></li>
+              <h4 className="text-slate-900 dark:text-white font-semibold mb-4">Explore</h4>
+              <ul className="space-y-2 text-sm text-slate-500 dark:text-zinc-500">
+                <li><button className="hover:text-slate-900 dark:hover:text-white transition-colors">Communities</button></li>
+                <li><button className="hover:text-slate-900 dark:hover:text-white transition-colors">Pricing</button></li>
+                <li><button className="hover:text-slate-900 dark:hover:text-white transition-colors">Resources</button></li>
               </ul>
             </div>
             
             <div>
-              <h4 className="text-white font-semibold mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-zinc-500">
-                <li><button className="hover:text-white transition-colors">Privacy</button></li>
-                <li><button className="hover:text-white transition-colors">Terms & Conditions</button></li>
+              <h4 className="text-slate-900 dark:text-white font-semibold mb-4">Legal</h4>
+              <ul className="space-y-2 text-sm text-slate-500 dark:text-zinc-500">
+                <li><button className="hover:text-slate-900 dark:hover:text-white transition-colors">Privacy</button></li>
+                <li><button className="hover:text-slate-900 dark:hover:text-white transition-colors">Terms & Conditions</button></li>
               </ul>
             </div>
             
             <div>
-              <h4 className="text-white font-semibold mb-4">Contact</h4>
-              <ul className="space-y-2 text-sm text-zinc-500">
-                <li><button className="hover:text-white transition-colors">Contact Us</button></li>
+              <h4 className="text-slate-900 dark:text-white font-semibold mb-4">Contact</h4>
+              <ul className="space-y-2 text-sm text-slate-500 dark:text-zinc-500">
+                <li><button className="hover:text-slate-900 dark:hover:text-white transition-colors">Contact Us</button></li>
               </ul>
               <div className="flex items-center gap-3 mt-4">
-                <button className="text-zinc-500 hover:text-white transition-colors">
+                <button className="text-slate-400 dark:text-zinc-500 hover:text-slate-900 dark:hover:text-white transition-colors">
                   <span className="material-symbols-outlined">photo_camera</span>
                 </button>
-                <button className="text-zinc-500 hover:text-white transition-colors">
+                <button className="text-slate-400 dark:text-zinc-500 hover:text-slate-900 dark:hover:text-white transition-colors">
                   <span className="material-symbols-outlined">music_note</span>
                 </button>
-                <button className="text-zinc-500 hover:text-white transition-colors">
+                <button className="text-slate-400 dark:text-zinc-500 hover:text-slate-900 dark:hover:text-white transition-colors">
                   <span className="material-symbols-outlined">close</span>
                 </button>
-                <button className="text-zinc-500 hover:text-white transition-colors">
+                <button className="text-slate-400 dark:text-zinc-500 hover:text-slate-900 dark:hover:text-white transition-colors">
                   <span className="material-symbols-outlined">work</span>
                 </button>
-                <button className="text-zinc-500 hover:text-white transition-colors">
+                <button className="text-slate-400 dark:text-zinc-500 hover:text-slate-900 dark:hover:text-white transition-colors">
                   <span className="material-symbols-outlined">play_circle</span>
                 </button>
               </div>
             </div>
           </div>
           
-          <div className="border-t border-white/5 mt-8 pt-8 text-center text-sm text-zinc-600">
+          <div className="border-t border-slate-200 dark:border-white/5 mt-8 pt-8 text-center text-sm text-slate-500 dark:text-zinc-600">
             © 2026 Content Africa. All Rights Reserved.
           </div>
         </div>

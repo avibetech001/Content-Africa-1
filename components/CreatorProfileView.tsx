@@ -66,8 +66,8 @@ export const CreatorProfileView: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="h-screen flex flex-col items-center justify-center bg-black text-white">
-        <div className="w-12 h-12 border-4 border-white/10 border-t-primary rounded-full animate-spin mb-6"></div>
+      <div className="h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-black text-slate-900 dark:text-white transition-colors duration-300">
+        <div className="w-12 h-12 border-4 border-slate-200 dark:border-white/10 border-t-primary rounded-full animate-spin mb-6"></div>
         <p className="font-black uppercase tracking-[0.4em] text-xs">Syncing Talent Profile...</p>
       </div>
     );
@@ -75,10 +75,10 @@ export const CreatorProfileView: React.FC = () => {
 
   if (!selectedProfileId || !user) {
     return (
-      <div className="h-screen flex flex-col items-center justify-center bg-black text-white px-6 text-center">
-        <span className="material-symbols-outlined text-6xl text-zinc-700 mb-6">person_search</span>
+      <div className="h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-black text-slate-900 dark:text-white px-6 text-center transition-colors duration-300">
+        <span className="material-symbols-outlined text-6xl text-slate-300 dark:text-zinc-700 mb-6">person_search</span>
         <h2 className="text-2xl font-black mb-3">Select a Creator</h2>
-        <p className="text-zinc-500 mb-8 max-w-md">Browse our discovery page to find verified creators and view their detailed profiles.</p>
+        <p className="text-slate-500 dark:text-zinc-500 mb-8 max-w-md">Browse our discovery page to find verified creators and view their detailed profiles.</p>
         <button onClick={handleBack} className="bg-primary text-white px-8 py-3 rounded-full font-bold hover:bg-primary-hover transition-all">Browse Creators</button>
       </div>
     );
@@ -90,12 +90,12 @@ export const CreatorProfileView: React.FC = () => {
         <span className="material-symbols-outlined text-3xl md:text-4xl">lock</span>
       </div>
       <h3 className="text-xl md:text-2xl font-bold mb-3">Premium Insights Locked</h3>
-      <p className="text-zinc-500 max-w-md mx-auto mb-8 md:mb-10 leading-relaxed text-sm md:text-base">
+      <p className="text-slate-500 dark:text-zinc-500 max-w-md mx-auto mb-8 md:mb-10 leading-relaxed text-sm md:text-base">
         Detailed {tabName} data is exclusively available to authenticated Brand Partners. Upgrade your account or sign in as a brand to access these metrics.
       </p>
       <div className="flex flex-col sm:flex-row gap-3 md:gap-4 w-full sm:w-auto">
         <button onClick={() => setView('auth')} className="bg-primary text-white px-8 py-4 rounded-full font-bold text-xs md:text-sm uppercase tracking-widest shadow-xl active:scale-95">Brand Sign In</button>
-        <button onClick={handleBack} className="border border-white/10 text-zinc-400 px-8 py-4 rounded-full font-bold text-xs md:text-sm uppercase tracking-widest hover:bg-white/5 transition-all active:scale-95">Back to List</button>
+        <button onClick={handleBack} className="border border-slate-200 dark:border-white/10 text-slate-500 dark:text-zinc-400 px-8 py-4 rounded-full font-bold text-xs md:text-sm uppercase tracking-widest hover:bg-slate-100 dark:hover:bg-white/5 transition-all active:scale-95">Back to List</button>
       </div>
     </div>
   );
@@ -447,13 +447,13 @@ export const CreatorProfileView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-black text-white font-sans selection:bg-primary selection:text-white relative min-h-screen transition-colors duration-500 overflow-x-hidden">
-      <div className="absolute top-[-200px] left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-[radial-gradient(circle,_rgba(158,28,49,0.15)_0%,_rgba(0,0,0,0)_70%)] pointer-events-none z-0"></div>
+    <div className="flex-1 flex flex-col bg-slate-50 dark:bg-black text-slate-900 dark:text-white font-sans selection:bg-primary selection:text-white relative min-h-screen transition-colors duration-300 overflow-x-hidden">
+      <div className="absolute top-[-200px] left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-[radial-gradient(circle,_rgba(158,28,49,0.08)_0%,_rgba(0,0,0,0)_70%)] dark:bg-[radial-gradient(circle,_rgba(158,28,49,0.15)_0%,_rgba(0,0,0,0)_70%)] pointer-events-none z-0"></div>
 
       <Navbar />
 
       <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-6 pt-24 md:pt-28 pb-6 md:pb-8 relative z-10">
-        <div className="rounded-[1.5rem] md:rounded-[2rem] bg-[#0F0F0F]/50 backdrop-blur-sm p-6 md:p-8 mb-6 md:mb-8 border border-white/5 shadow-2xl">
+        <div className="rounded-[1.5rem] md:rounded-[2rem] bg-white/80 dark:bg-[#0F0F0F]/50 backdrop-blur-sm p-6 md:p-8 mb-6 md:mb-8 border border-slate-200 dark:border-white/5 shadow-lg dark:shadow-2xl">
           <div className="flex flex-col lg:flex-row gap-6 md:gap-8 items-center lg:items-center justify-between text-center lg:text-left">
             <div className="flex flex-col sm:flex-row gap-6 md:gap-8 items-center w-full">
               <div className="relative shrink-0 group">
@@ -469,34 +469,34 @@ export const CreatorProfileView: React.FC = () => {
                 <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2 md:gap-3 justify-center lg:justify-start">
                   <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight truncate max-w-full">{user.fullName}</h1>
                   <div className="flex gap-2">
-                    <span className="px-2.5 py-1 rounded-full bg-[#141414] border border-white/5 text-zinc-400 text-[8px] md:text-[10px] font-black uppercase tracking-wider">Lifestyle</span>
-                    <span className="px-2.5 py-1 rounded-full bg-[#141414] border border-white/5 text-zinc-400 text-[8px] md:text-[10px] font-black uppercase tracking-wider">Tech</span>
+                    <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#141414] border border-slate-200 dark:border-white/5 text-slate-500 dark:text-zinc-400 text-[8px] md:text-[10px] font-black uppercase tracking-wider">Lifestyle</span>
+                    <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#141414] border border-slate-200 dark:border-white/5 text-slate-500 dark:text-zinc-400 text-[8px] md:text-[10px] font-black uppercase tracking-wider">Tech</span>
                   </div>
                 </div>
-                <p className="text-zinc-500 text-sm md:text-base max-w-xl leading-relaxed mx-auto lg:mx-0">
+                <p className="text-slate-500 dark:text-zinc-500 text-sm md:text-base max-w-xl leading-relaxed mx-auto lg:mx-0">
                   {activeTab === 'audience' ? 'Audience Analysis & Demographic Deep-dive • Last updated 2 hours ago' : 
                    activeTab === 'portfolio' ? 'Work History & Campaign Deliverables' : 
                    activeTab === 'reviews' ? 'Verified Client Feedback & Performance Metrics' : (user.bio || "Digital storyteller bridging aesthetics and tech.")}
                 </p>
                 <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 mt-1 md:mt-2">
-                  <span className="flex items-center gap-1.5 text-[10px] md:text-xs text-zinc-500 font-bold uppercase tracking-widest"><span className="material-symbols-outlined text-[16px] md:text-[18px] text-primary">location_on</span> {user.location}</span>
-                  <div className="hidden sm:block h-4 w-px bg-white/10"></div>
+                  <span className="flex items-center gap-1.5 text-[10px] md:text-xs text-slate-500 dark:text-zinc-500 font-bold uppercase tracking-widest"><span className="material-symbols-outlined text-[16px] md:text-[18px] text-primary">location_on</span> {user.location}</span>
+                  <div className="hidden sm:block h-4 w-px bg-slate-200 dark:bg-white/10"></div>
                   <div className="flex items-center gap-4">
-                    <button className="text-zinc-500 hover:text-white transition-colors"><span className="material-symbols-outlined text-[18px] md:text-[20px]">photo_camera</span></button>
-                    <button className="text-zinc-500 hover:text-white transition-colors"><span className="material-symbols-outlined text-[18px] md:text-[20px]">music_note</span></button>
-                    <button className="text-zinc-500 hover:text-white transition-colors"><span className="material-symbols-outlined text-[18px] md:text-[20px]">play_circle</span></button>
+                    <button className="text-slate-400 dark:text-zinc-500 hover:text-slate-900 dark:hover:text-white transition-colors"><span className="material-symbols-outlined text-[18px] md:text-[20px]">photo_camera</span></button>
+                    <button className="text-slate-400 dark:text-zinc-500 hover:text-slate-900 dark:hover:text-white transition-colors"><span className="material-symbols-outlined text-[18px] md:text-[20px]">music_note</span></button>
+                    <button className="text-slate-400 dark:text-zinc-500 hover:text-slate-900 dark:hover:text-white transition-colors"><span className="material-symbols-outlined text-[18px] md:text-[20px]">play_circle</span></button>
                   </div>
                 </div>
               </div>
             </div>
             <div className="w-full lg:w-auto shrink-0 flex flex-col gap-3 sm:flex-row lg:flex-col sm:justify-center">
               <button className="h-12 md:h-14 px-8 md:px-10 bg-gradient-to-br from-primary to-[#5a0c1a] text-white text-xs md:text-sm font-bold rounded-full shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-2 whitespace-nowrap active:scale-95"><span className="material-symbols-outlined text-[18px] md:text-[20px]">send</span> Send Proposal</button>
-              <button onClick={handleBack} className="h-10 md:h-12 px-6 md:px-8 border border-white/10 rounded-full text-zinc-400 font-bold text-[10px] md:text-xs uppercase tracking-widest hover:bg-white/5 transition-all">Back</button>
+              <button onClick={handleBack} className="h-10 md:h-12 px-6 md:px-8 border border-slate-200 dark:border-white/10 rounded-full text-slate-500 dark:text-zinc-400 font-bold text-[10px] md:text-xs uppercase tracking-widest hover:bg-slate-100 dark:hover:bg-white/5 transition-all">Back</button>
             </div>
           </div>
         </div>
 
-        <div className="border-b border-white/5 mb-8 sticky top-[72px] z-40 bg-black/80 backdrop-blur-xl -mx-4 px-4 md:px-10 transition-all overflow-x-auto no-scrollbar">
+        <div className="border-b border-slate-200 dark:border-white/5 mb-8 sticky top-[72px] z-40 bg-white/80 dark:bg-black/80 backdrop-blur-xl -mx-4 px-4 md:px-10 transition-all overflow-x-auto no-scrollbar">
           <div className="flex gap-6 md:gap-10 min-w-max">
             <ProfileTabBtn active={activeTab === 'overview'} icon="dashboard" label="Overview" onClick={() => setActiveTab('overview')} />
             <ProfileTabBtn active={activeTab === 'portfolio'} icon="grid_view" label="Portfolio" onClick={() => setActiveTab('portfolio')} />
@@ -513,16 +513,16 @@ export const CreatorProfileView: React.FC = () => {
         </div>
       </main>
 
-      <footer className="mt-auto py-10 md:py-12 border-t border-white/5 text-center transition-all bg-[#0F0F0F]/30 shrink-0">
+      <footer className="mt-auto py-10 md:py-12 border-t border-slate-200 dark:border-white/5 text-center transition-all bg-white/50 dark:bg-[#0F0F0F]/30 shrink-0">
         <div className="max-w-[1280px] mx-auto px-6 md:px-10 flex flex-col md:flex-row justify-between items-center gap-8">
           <div className="flex items-center gap-3">
              <Logo iconOnly className="h-5 md:h-6 w-auto opacity-50" />
-             <p className="text-zinc-600 text-[8px] md:text-[10px] font-black uppercase tracking-widest">© 2024 Content Africa • All rights reserved</p>
+             <p className="text-slate-500 dark:text-zinc-600 text-[8px] md:text-[10px] font-black uppercase tracking-widest">© 2024 Content Africa • All rights reserved</p>
           </div>
-          <div className="flex gap-6 md:gap-8 text-zinc-500 font-bold text-[8px] md:text-[10px] uppercase tracking-widest">
-            <a href="#" className="hover:text-white transition-all">Privacy Policy</a>
-            <a href="#" className="hover:text-white transition-all">Terms</a>
-            <a href="#" className="hover:text-white transition-all">Support</a>
+          <div className="flex gap-6 md:gap-8 text-slate-400 dark:text-zinc-500 font-bold text-[8px] md:text-[10px] uppercase tracking-widest">
+            <a href="#" className="hover:text-slate-900 dark:hover:text-white transition-all">Privacy Policy</a>
+            <a href="#" className="hover:text-slate-900 dark:hover:text-white transition-all">Terms</a>
+            <a href="#" className="hover:text-slate-900 dark:hover:text-white transition-all">Support</a>
           </div>
         </div>
       </footer>

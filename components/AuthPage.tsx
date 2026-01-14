@@ -70,7 +70,7 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex bg-black font-sans">
+    <div className="min-h-screen w-full flex bg-slate-50 dark:bg-black font-sans transition-colors duration-300">
       <div className="hidden lg:flex w-1/2 relative flex-col justify-between p-10 overflow-hidden">
         <div 
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
@@ -101,10 +101,10 @@ export const AuthPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 md:p-12 lg:p-16 bg-[#0a0a0a]">
+      <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 md:p-12 lg:p-16 bg-white dark:bg-[#0a0a0a] transition-colors duration-300">
         <button 
           onClick={() => setView('landing')}
-          className="absolute top-6 left-6 lg:hidden flex items-center gap-2 text-zinc-500 hover:text-white transition-colors"
+          className="absolute top-6 left-6 lg:hidden flex items-center gap-2 text-slate-500 dark:text-zinc-500 hover:text-slate-900 dark:hover:text-white transition-colors"
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
           <span className="text-xs font-bold uppercase tracking-wider">Back</span>
@@ -113,24 +113,24 @@ export const AuthPage: React.FC = () => {
         <div className="max-w-md mx-auto w-full">
           <div className="lg:hidden flex items-center gap-3 mb-8">
             <Logo iconOnly className="size-8" />
-            <span className="text-white text-lg font-bold">Content Africa</span>
+            <span className="text-slate-900 dark:text-white text-lg font-bold">Content Africa</span>
           </div>
 
-          <h2 className="text-3xl md:text-4xl font-black text-white mb-2">
+          <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white mb-2">
             Join our network
           </h2>
-          <p className="text-zinc-500 mb-8">
+          <p className="text-slate-500 dark:text-zinc-500 mb-8">
             {isSignUp ? 'Create a profile to get started.' : 'Welcome back! Sign in to continue.'}
           </p>
 
-          <div className="flex mb-8 bg-zinc-900 rounded-full p-1">
+          <div className="flex mb-8 bg-slate-100 dark:bg-zinc-900 rounded-full p-1">
             <button
               type="button"
               onClick={() => setIsSignUp(false)}
               className={`flex-1 py-3 px-6 rounded-full text-sm font-bold uppercase tracking-wider transition-all ${
                 !isSignUp 
                   ? 'bg-maroon-900 text-white' 
-                  : 'text-zinc-400 hover:text-white'
+                  : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Log In
@@ -141,7 +141,7 @@ export const AuthPage: React.FC = () => {
               className={`flex-1 py-3 px-6 rounded-full text-sm font-bold uppercase tracking-wider transition-all ${
                 isSignUp 
                   ? 'bg-maroon-900 text-white' 
-                  : 'text-zinc-400 hover:text-white'
+                  : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Sign Up
@@ -152,7 +152,7 @@ export const AuthPage: React.FC = () => {
             {isSignUp && (
               <>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 mb-2">
                     I am a...
                   </label>
                   <div className="flex gap-3">
@@ -162,7 +162,7 @@ export const AuthPage: React.FC = () => {
                       className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-full border-2 text-sm font-medium transition-all ${
                         role === 'creator'
                           ? 'bg-maroon-900 border-maroon-900 text-white'
-                          : 'border-zinc-700 text-zinc-400 hover:border-zinc-500'
+                          : 'border-slate-300 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 hover:border-slate-400 dark:hover:border-zinc-500'
                       }`}
                     >
                       <span className="material-symbols-outlined text-lg">person</span>
@@ -174,7 +174,7 @@ export const AuthPage: React.FC = () => {
                       className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-full border-2 text-sm font-medium transition-all ${
                         role === 'brand'
                           ? 'bg-maroon-900 border-maroon-900 text-white'
-                          : 'border-zinc-700 text-zinc-400 hover:border-zinc-500'
+                          : 'border-slate-300 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 hover:border-slate-400 dark:hover:border-zinc-500'
                       }`}
                     >
                       <span className="material-symbols-outlined text-lg">business</span>
@@ -184,7 +184,7 @@ export const AuthPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 mb-2">
                     Full Name
                   </label>
                   <input
@@ -193,14 +193,14 @@ export const AuthPage: React.FC = () => {
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Amara Okoro"
                     required
-                    className="w-full px-4 py-3.5 rounded-xl bg-zinc-900 border border-zinc-800 text-white placeholder-zinc-600 focus:border-maroon-500 focus:outline-none transition-colors text-sm"
+                    className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:border-maroon-500 focus:outline-none transition-colors text-sm"
                   />
                 </div>
               </>
             )}
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 mb-2">
                 Email Address
               </label>
               <input
@@ -209,20 +209,20 @@ export const AuthPage: React.FC = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
                 required
-                className="w-full px-4 py-3.5 rounded-xl bg-zinc-900 border border-zinc-800 text-white placeholder-zinc-600 focus:border-maroon-500 focus:outline-none transition-colors text-sm"
+                className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:border-maroon-500 focus:outline-none transition-colors text-sm"
               />
             </div>
 
             {isSignUp && (
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 mb-2">
                   Base Country
                 </label>
                 <div className="relative">
                   <select
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
-                    className="w-full px-4 py-3.5 rounded-xl bg-zinc-900 border border-zinc-800 text-white focus:border-maroon-500 focus:outline-none transition-colors text-sm appearance-none cursor-pointer"
+                    className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white focus:border-maroon-500 focus:outline-none transition-colors text-sm appearance-none cursor-pointer"
                   >
                     {AFRICAN_COUNTRIES.map(c => (
                       <option key={c} value={c}>{c}</option>
@@ -236,7 +236,7 @@ export const AuthPage: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 mb-2">
                 Password
               </label>
               <input
@@ -245,7 +245,7 @@ export const AuthPage: React.FC = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
-                className="w-full px-4 py-3.5 rounded-xl bg-zinc-900 border border-zinc-800 text-white placeholder-zinc-600 focus:border-maroon-500 focus:outline-none transition-colors text-sm"
+                className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:border-maroon-500 focus:outline-none transition-colors text-sm"
               />
             </div>
 
@@ -265,7 +265,7 @@ export const AuthPage: React.FC = () => {
             </button>
           </form>
 
-          <p className="text-center text-sm text-zinc-500 mt-6">
+          <p className="text-center text-sm text-slate-500 dark:text-zinc-500 mt-6">
             {isSignUp ? (
               <>Already have an account? <button type="button" onClick={() => setIsSignUp(false)} className="text-maroon-500 hover:text-maroon-400 font-medium">Log In</button></>
             ) : (
@@ -275,17 +275,17 @@ export const AuthPage: React.FC = () => {
 
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-zinc-800"></div>
+              <div className="w-full border-t border-slate-200 dark:border-zinc-800"></div>
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="px-4 bg-[#0a0a0a] text-zinc-600 uppercase tracking-widest">or</span>
+              <span className="px-4 bg-white dark:bg-[#0a0a0a] text-slate-500 dark:text-zinc-600 uppercase tracking-widest">or</span>
             </div>
           </div>
 
           <button 
             type="button"
             onClick={handleOAuthLogin}
-            className="w-full flex items-center justify-center gap-3 bg-white hover:bg-zinc-100 text-black font-bold rounded-full py-4 px-6 text-sm transition-all active:scale-[0.98]"
+            className="w-full flex items-center justify-center gap-3 bg-slate-100 hover:bg-slate-200 dark:bg-white dark:hover:bg-zinc-100 text-slate-900 dark:text-black font-bold rounded-full py-4 px-6 text-sm transition-all active:scale-[0.98]"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
