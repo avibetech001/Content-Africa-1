@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
+import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 
 interface LoadingScreenProps {
   onComplete: () => void;
@@ -7,10 +8,10 @@ interface LoadingScreenProps {
 
 export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const logoRef = useRef<HTMLDivElement>(null);
+  const lottieRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
+  const taglineRef = useRef<HTMLParagraphElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
-  const svgPathRef = useRef<SVGPathElement>(null);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -25,27 +26,19 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
         }
       });
 
-      if (svgPathRef.current) {
-        const pathLength = svgPathRef.current.getTotalLength();
-        gsap.set(svgPathRef.current, {
-          strokeDasharray: pathLength,
-          strokeDashoffset: pathLength
-        });
-      }
-
-      tl.fromTo(logoRef.current,
-        { scale: 0, rotation: -180 },
-        { scale: 1, rotation: 0, duration: 0.8, ease: 'back.out(1.7)' }
+      tl.fromTo(lottieRef.current,
+        { scale: 0, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.8, ease: 'back.out(1.7)' }
       )
-      .to(svgPathRef.current, {
-        strokeDashoffset: 0,
-        duration: 1,
-        ease: 'power2.inOut'
-      }, '-=0.3')
       .fromTo(textRef.current?.children || [],
         { opacity: 0, y: 20 },
-        { opacity: 1, y: 0, duration: 0.4, stagger: 0.05, ease: 'power3.out' },
-        '-=0.5'
+        { opacity: 1, y: 0, duration: 0.4, stagger: 0.04, ease: 'power3.out' },
+        '-=0.3'
+      )
+      .fromTo(taglineRef.current,
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' },
+        '-=0.2'
       )
       .fromTo(progressRef.current,
         { scaleX: 0 },
@@ -67,38 +60,20 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
         <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-champagne/20 rounded-full blur-[100px]" />
       </div>
 
-      <div ref={logoRef} className="relative mb-8">
-        <svg width="120" height="120" viewBox="0 0 48 48" className="drop-shadow-2xl">
-          <defs>
-            <linearGradient id="loadingLogoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#F2E5C6" />
-              <stop offset="50%" stopColor="#F2D900" />
-              <stop offset="100%" stopColor="#F2E5C6" />
-            </linearGradient>
-            <clipPath id="africaClipLoading">
-              <path d="M24 8c-2 0-3.5 1-4.5 2.5-1.5 2-2 3.5-3.5 5-1 1-2.5 1.5-3 3-.5 1.5 0 3 .5 4.5.8 2 1.5 3.5 1 5.5-.3 1.2-1 2.5-.5 4 .5 1.8 2 3 3.5 4 2 1.3 4 2 6.5 2.5 2 .4 4 .2 5.5-.5 1.5-.7 2.5-2 3.5-3.5 1.2-1.8 2-3.5 2.5-5.5.4-1.5.3-3-.2-4.5-.5-1.5-1.2-2.8-1.5-4.3-.3-1.8.2-3.5 1-5 .6-1.2.8-2.5.3-3.7-.7-1.5-2-2.5-3.5-3-1.5-.5-3.2-.8-4.6-1-.5-.1-1.8 0-3 0z" />
-            </clipPath>
-          </defs>
-          <circle cx="24" cy="24" r="22" fill="url(#loadingLogoGradient)" />
-          <circle cx="24" cy="24" r="22" fill="#75162D" clipPath="url(#africaClipLoading)" />
-          <path
-            ref={svgPathRef}
-            d="M20 16 L20 32 L34 24 Z"
-            fill="none"
-            stroke="url(#loadingLogoGradient)"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path d="M20 16 L20 32 L34 24 Z" fill="url(#loadingLogoGradient)" opacity="0.9" />
-        </svg>
+      <div ref={lottieRef} className="relative mb-6 w-32 h-32 md:w-40 md:h-40">
+        <DotLottieReact
+          src="/attached_assets/Map_Africa_1768546787004.lottie"
+          loop
+          autoplay
+          style={{ width: '100%', height: '100%' }}
+        />
       </div>
 
-      <div ref={textRef} className="flex items-center gap-1 text-3xl md:text-4xl font-black tracking-tight mb-12">
+      <div ref={textRef} className="flex items-center gap-0.5 text-xl md:text-2xl font-black tracking-tight mb-2">
         {'CONTENT AFRICA'.split('').map((char, i) => (
           <span
             key={i}
-            className={char === ' ' ? 'w-3' : 'text-champagne'}
+            className={char === ' ' ? 'w-2' : 'text-champagne'}
             style={{ display: 'inline-block' }}
           >
             {char}
@@ -106,14 +81,18 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
         ))}
       </div>
 
-      <div className="w-48 h-1 bg-champagne/20 rounded-full overflow-hidden">
+      <p ref={taglineRef} className="text-sand-gold text-sm md:text-base font-medium tracking-wide mb-8">
+        Show them Africa
+      </p>
+
+      <div className="w-40 h-0.5 bg-champagne/20 rounded-full overflow-hidden">
         <div
           ref={progressRef}
           className="h-full bg-gradient-to-r from-champagne via-sand-gold to-champagne rounded-full origin-left"
         />
       </div>
 
-      <p className="mt-6 text-champagne/60 text-sm tracking-widest uppercase">
+      <p className="mt-4 text-champagne/50 text-xs tracking-widest uppercase">
         Loading Experience
       </p>
     </div>

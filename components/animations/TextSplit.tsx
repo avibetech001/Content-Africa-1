@@ -122,18 +122,24 @@ export const GradientTextSplit: React.FC<GradientTextSplitProps> = ({
     const elements = container.querySelectorAll('.gradient-split-element');
 
     gsap.set(elements, {
-      opacity: 0,
       y: 40,
       scale: 0.8,
       rotateY: -45
     });
 
+    gsap.set(container, { opacity: 0 });
+
     const animate = () => {
       if (hasAnimated.current) return;
       hasAnimated.current = true;
 
-      gsap.to(elements, {
+      gsap.to(container, {
         opacity: 1,
+        duration: 0.3,
+        delay: props.delay || 0
+      });
+
+      gsap.to(elements, {
         y: 0,
         scale: 1,
         rotateY: 0,
