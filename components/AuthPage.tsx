@@ -74,7 +74,7 @@ export const AuthPage: React.FC = () => {
       <div className="hidden lg:flex w-1/2 relative flex-col justify-between p-10 overflow-hidden">
         <div 
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1531384441138-2736e62e0919?auto=format&fit=crop&q=80&w=1200')" }}
+          style={{ backgroundImage: "url('/attached_assets/image_1768552628038.png')" }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-black/30" />
         
