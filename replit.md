@@ -13,6 +13,13 @@ Key features include:
 
 ## Recent Changes
 
+**January 16, 2026 - Navigation & Messaging Improvements**
+- Replaced "Pricing" page with "Creator Academy" - a courses page for creators with 8 curated courses
+- Creator Academy features: course cards with categories (Beginner/Intermediate/Advanced), duration, lessons, instructor info, ratings
+- Login button now leads to login mode, Sign Up button leads to signup mode (authMode state added to context)
+- Improved messaging error messages: now shows friendly explanations instead of generic "Failed to send message"
+- When messaging rule is violated, users see the specific reason and helpful hints
+
 **January 16, 2026 - Brand Dashboard Enhancement**
 - Brand dashboard now has 7 functional tabs: Dashboard, Influencer Search, Campaign Management, Analytics, Budget, Payments, Invoices
 - Separated Influencer Search from Analytics into its own tab with creator search and AI discovery functionality

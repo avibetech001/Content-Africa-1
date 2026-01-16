@@ -139,11 +139,16 @@ export const CreatorProfileView: React.FC = () => {
           setMessageForm({ subject: '', message: '' });
         }, 2000);
       } else {
-        alert('Failed to send message. Please try again.');
+        const error = await response.json().catch(() => ({}));
+        if (error.reason) {
+          alert(error.reason + (error.hint ? '\n\n' + error.hint : ''));
+        } else {
+          alert('We couldn\'t deliver your message right now. Please check your connection and try again.');
+        }
       }
     } catch (err) {
       console.error('Failed to send message:', err);
-      alert('Failed to send message. Please try again.');
+      alert('Something went wrong while sending your message. Please try again in a moment.');
     } finally {
       setMessageSending(false);
     }

@@ -4,7 +4,7 @@ import { ThemeContext } from '../App';
 import { Logo } from './Logo';
 
 export const Navbar: React.FC = () => {
-  const { isDark, toggleTheme, setView, userName } = useContext(ThemeContext);
+  const { isDark, toggleTheme, setView, userName, setAuthMode } = useContext(ThemeContext);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   
   const isLoggedIn = userName && userName !== 'Guest';
@@ -29,7 +29,12 @@ export const Navbar: React.FC = () => {
           >
             For Creators
           </button>
-          <a href="#" className="hover:text-sand-gold dark:hover:text-sand-gold transition-all">Pricing</a>
+          <button 
+            onClick={() => setView('academy')} 
+            className="hover:text-sand-gold dark:hover:text-sand-gold transition-all text-sm font-bold uppercase tracking-wider"
+          >
+            Creator Academy
+          </button>
         </div>
 
         <div className="flex items-center gap-3 md:gap-5 z-10">
@@ -61,16 +66,16 @@ export const Navbar: React.FC = () => {
             ) : (
               <>
                 <button 
-                  onClick={() => setView('auth')}
+                  onClick={() => { setAuthMode('login'); setView('auth'); }}
                   className="text-xs font-bold uppercase tracking-widest text-dark-maroon dark:text-champagne/70 hover:text-sand-gold dark:hover:text-sand-gold transition-colors"
                 >
                   Login
                 </button>
                 <button 
-                  onClick={() => setView('auth')}
+                  onClick={() => { setAuthMode('signup'); setView('auth'); }}
                   className="bg-gradient-to-r from-burgundy to-dark-maroon hover:from-dark-maroon hover:to-deep-wine text-champagne px-5 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 group shadow-md shadow-burgundy/30 hover:scale-105 active:scale-95 uppercase tracking-tight border border-champagne/10"
                 >
-                  Sign In
+                  Sign Up
                   <svg className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                   </svg>
@@ -108,15 +113,20 @@ export const Navbar: React.FC = () => {
             >
               For Creators
             </button>
-            <a href="#" className="font-bold text-sm text-slate-800 dark:text-slate-200">Pricing</a>
+            <button 
+              onClick={() => { setView('academy'); setIsMenuOpen(false); }} 
+              className="font-bold text-sm text-slate-800 dark:text-slate-200"
+            >
+              Creator Academy
+            </button>
           </div>
           <div className="flex flex-col gap-3 pt-1">
             {isLoggedIn ? (
                <button onClick={() => { setView('dashboard'); setIsMenuOpen(false); }} className="bg-maroon-900 text-white px-5 py-3 rounded-full font-bold text-xs uppercase tracking-tight">Go to Dashboard</button>
             ) : (
               <>
-                <button onClick={() => { setView('auth'); setIsMenuOpen(false); }} className="text-slate-600 dark:text-slate-400 font-bold text-xs uppercase tracking-widest py-2">Login</button>
-                <button onClick={() => { setView('auth'); setIsMenuOpen(false); }} className="bg-maroon-900 text-white px-5 py-3 rounded-full font-bold text-xs uppercase tracking-tight">Sign In</button>
+                <button onClick={() => { setAuthMode('login'); setView('auth'); setIsMenuOpen(false); }} className="text-slate-600 dark:text-slate-400 font-bold text-xs uppercase tracking-widest py-2">Login</button>
+                <button onClick={() => { setAuthMode('signup'); setView('auth'); setIsMenuOpen(false); }} className="bg-maroon-900 text-white px-5 py-3 rounded-full font-bold text-xs uppercase tracking-tight">Sign Up</button>
               </>
             )}
           </div>

@@ -258,14 +258,14 @@ export const DashboardPage: React.FC = () => {
       } else {
         const error = await response.json();
         if (error.reason) {
-          setMessageError(error.reason + ' ' + (error.hint || ''));
+          setMessageError(error.reason + (error.hint ? ' ' + error.hint : ''));
         } else {
-          setMessageError('Failed to send message');
+          setMessageError('We couldn\'t deliver your message right now. Please check your connection and try again.');
         }
       }
     } catch (err) {
       console.error('Failed to send message:', err);
-      setMessageError('Failed to send message');
+      setMessageError('Something went wrong while sending your message. Please try again in a moment.');
     } finally {
       setSendingMessage(false);
     }

@@ -20,6 +20,7 @@ import { DotGrid } from './components/DotGrid';
 import { SparkleManager } from './components/SparkleManager';
 import { WorkflowSection } from './components/WorkflowSection';
 import { ForCreatorsPage } from './components/ForCreatorsPage';
+import { CreatorAcademy } from './components/CreatorAcademy';
 import { AdminLoginPage } from './components/AdminLoginPage';
 
 interface AuthUser {
@@ -30,7 +31,7 @@ interface AuthUser {
   profileImageUrl: string | null;
 }
 
-export type ViewType = 'landing' | 'auth' | 'discovery' | 'dashboard' | 'profile' | 'onboarding' | 'admin' | 'creators' | 'adminLogin';
+export type ViewType = 'landing' | 'auth' | 'discovery' | 'dashboard' | 'profile' | 'onboarding' | 'admin' | 'creators' | 'adminLogin' | 'academy';
 export type DashboardTab = 'dashboard' | 'campaigns' | 'analytics' | 'messages' | 'payments' | 'settings' | 'proposals' | 'portfolio' | 'marketplace' | 'learning' | 'influencer_search' | 'budget' | 'invoices';
 
 interface BrandingConfig {
@@ -112,6 +113,7 @@ const App: React.FC = () => {
   const [userAvatar, setUserAvatar] = useState('');
   const [userRole, setUserRole] = useState<'creator' | 'brand' | 'admin'>('creator');
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>('dashboard');
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [profileExt, setProfileExt] = useState<any>({});
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   
@@ -263,6 +265,8 @@ const App: React.FC = () => {
     setUserRole,
     dashboardTab,
     setDashboardTab,
+    authMode,
+    setAuthMode,
     profileExt,
     setProfileExt,
     logout,
@@ -326,6 +330,7 @@ const App: React.FC = () => {
             </>
           )}
           {view === 'creators' && <ForCreatorsPage />}
+          {view === 'academy' && <CreatorAcademy />}
           {view === 'adminLogin' && <AdminLoginPage />}
           {view === 'onboarding' && authUser && <OnboardingPage />}
           {view === 'onboarding' && !authUser && !authLoading && <AuthPage />}
