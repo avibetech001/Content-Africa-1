@@ -64,7 +64,7 @@ interface Course {
 }
 
 export const AdminDashboard: React.FC = () => {
-  const { branding, updateBranding, siteContent, updateSiteContent, setView, logout, userName, isDarkMode, toggleDarkMode } = useContext(ThemeContext);
+  const { branding, updateBranding, siteContent, updateSiteContent, setView, logout, userName, isDark, toggleTheme } = useContext(ThemeContext);
   const [activeTab, setTab] = useState('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
@@ -267,6 +267,8 @@ export const AdminDashboard: React.FC = () => {
           bio: editingDossier.bio,
           location: editingDossier.location,
           specialization: editingDossier.specialization,
+          languages: editingDossier.languages,
+          website: editingDossier.website,
           extendedData: editingDossier.extendedData
         }),
       });
@@ -325,10 +327,19 @@ export const AdminDashboard: React.FC = () => {
     extendedData: u.extendedData || u.extended_data || {}
   })), [allUsers]);
 
+  const brandUsers = useMemo(() => allUsers.filter(u => u.role === 'brand').map(u => ({
+    ...u,
+    fullName: u.fullName || u.full_name || '',
+    avatarUrl: u.avatarUrl || u.avatar_url || '',
+    isVerified: u.isVerified || u.is_verified || false,
+    extendedData: u.extendedData || u.extended_data || {}
+  })), [allUsers]);
+
   const menuItems = [
     { icon: 'dashboard', label: 'Dashboard', id: 'dashboard' },
     { icon: 'group', label: 'Users', id: 'users', badge: String(stats?.users?.total || 0) },
-    { icon: 'folder_shared', label: 'Creator Dossiers', id: 'dossiers', badge: String(creatorUsers.length) },
+    { icon: 'person', label: 'Creator Dossiers', id: 'creator-dossiers', badge: String(creatorUsers.length) },
+    { icon: 'storefront', label: 'Brand Dossiers', id: 'brand-dossiers', badge: String(brandUsers.length) },
     { icon: 'campaign', label: 'Campaigns', id: 'campaigns' },
     { icon: 'verified_user', label: 'Moderation', id: 'moderation', badge: stats?.moderation?.pending > 0 ? String(stats.moderation.pending) : undefined },
     { icon: 'school', label: 'Courses', id: 'courses', badge: String(courses.length) },
@@ -548,102 +559,176 @@ export const AdminDashboard: React.FC = () => {
           </div>
         );
 
-      case 'dossiers':
+      case 'creator-dossiers':
         return (
           <div className="space-y-6 animate-fade-in">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {creatorUsers.map((creator) => (
-                <div 
-                  key={creator.id} 
-                  onClick={() => setSelectedDossier(creator)}
-                  className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/5 p-6 cursor-pointer hover:border-primary/30 transition-all group"
-                >
-                  <div className="flex items-center gap-4 mb-4">
-                    <ImageWithFallback 
-                      src={creator.avatarUrl} 
-                      alt={creator.fullName}
-                      className="size-16 rounded-xl object-cover border border-slate-200 dark:border-white/10"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-bold text-slate-900 dark:text-white truncate">{creator.fullName}</h3>
-                        {creator.isVerified && <span className="material-symbols-outlined text-emerald-500 text-lg">verified</span>}
-                      </div>
-                      <p className="text-sm text-slate-500 dark:text-zinc-400">{creator.handle || creator.email}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <span className="bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-zinc-400 text-xs px-2.5 py-1 rounded-full">
-                      {creator.location || 'No location'}
-                    </span>
-                    <span className="bg-primary/10 text-primary text-xs px-2.5 py-1 rounded-full">
-                      {creator.specialization || 'Creator'}
-                    </span>
-                  </div>
-                </div>
-              ))}
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Creator Dossiers</h2>
+                <p className="text-slate-500 dark:text-zinc-400 text-sm mt-1">Comprehensive profiles for all registered creators</p>
+              </div>
+              <div className="flex gap-3">
+                <StatCard label="Total Creators" value={creatorUsers.length} icon="person" color="primary" mini />
+                <StatCard label="Verified" value={creatorUsers.filter(c => c.isVerified).length} icon="verified" color="emerald" mini />
+              </div>
             </div>
 
-            {selectedDossier && (
-              <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                <div className="bg-white dark:bg-[#141414] rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto border border-slate-200 dark:border-white/10">
-                  <div className="p-6 border-b border-slate-200 dark:border-white/10 flex items-center justify-between sticky top-0 bg-white dark:bg-[#141414] z-10">
-                    <div className="flex items-center gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {creatorUsers.map((creator) => {
+                const extData = creator.extendedData || {};
+                const socialStats = extData.socialStats || {};
+                const totalFollowers = (socialStats.instagram || 0) + (socialStats.tiktok || 0) + (socialStats.youtube || 0) + (socialStats.twitter || 0);
+                return (
+                  <div 
+                    key={creator.id} 
+                    onClick={() => setSelectedDossier({ ...creator, type: 'creator' })}
+                    className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/5 overflow-hidden cursor-pointer hover:border-primary/30 hover:shadow-lg transition-all group"
+                  >
+                    <div className="h-20 bg-gradient-to-r from-primary/20 to-primary/5 relative">
+                      {creator.isVerified && (
+                        <span className="absolute top-3 right-3 bg-emerald-500 text-white text-[10px] font-bold px-2 py-1 rounded-full flex items-center gap-1">
+                          <span className="material-symbols-outlined text-xs">verified</span> Verified
+                        </span>
+                      )}
+                    </div>
+                    <div className="px-5 pb-5 -mt-10">
                       <ImageWithFallback 
-                        src={selectedDossier.avatarUrl} 
-                        alt={selectedDossier.fullName}
-                        className="size-14 rounded-xl object-cover border border-slate-200 dark:border-white/10"
+                        src={creator.avatarUrl} 
+                        alt={creator.fullName}
+                        className="size-20 rounded-2xl object-cover border-4 border-white dark:border-[#1a1a1a] shadow-lg"
                       />
-                      <div>
-                        <h3 className="text-xl font-bold text-slate-900 dark:text-white">{selectedDossier.fullName}</h3>
-                        <p className="text-slate-500 dark:text-zinc-400 text-sm">{selectedDossier.email}</p>
+                      <div className="mt-3">
+                        <h3 className="font-bold text-slate-900 dark:text-white text-lg">{creator.fullName}</h3>
+                        <p className="text-sm text-slate-500 dark:text-zinc-400">{creator.handle || `@${creator.email?.split('@')[0]}`}</p>
+                      </div>
+                      <div className="flex flex-wrap gap-2 mt-3">
+                        <span className="bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-zinc-400 text-xs px-2.5 py-1 rounded-full flex items-center gap-1">
+                          <span className="material-symbols-outlined text-xs">location_on</span>
+                          {creator.location || 'N/A'}
+                        </span>
+                        <span className="bg-primary/10 text-primary text-xs px-2.5 py-1 rounded-full">
+                          {creator.specialization || 'Creator'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 dark:border-white/5">
+                        <div className="text-center">
+                          <p className="text-lg font-bold text-slate-900 dark:text-white">{totalFollowers > 0 ? (totalFollowers >= 1000 ? `${(totalFollowers / 1000).toFixed(1)}K` : totalFollowers) : '-'}</p>
+                          <p className="text-[10px] text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Followers</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-lg font-bold text-slate-900 dark:text-white">{extData.engagementRate || '-'}%</p>
+                          <p className="text-[10px] text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Engagement</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-lg font-bold text-slate-900 dark:text-white">{extData.completedCampaigns || 0}</p>
+                          <p className="text-[10px] text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Campaigns</p>
+                        </div>
                       </div>
                     </div>
-                    <button onClick={() => { setSelectedDossier(null); setEditingDossier(null); }} className="text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
-                      <span className="material-symbols-outlined">close</span>
-                    </button>
                   </div>
-                  <div className="p-6 space-y-6">
-                    {editingDossier ? (
-                      <div className="space-y-4">
-                        <FormInput label="Bio" value={editingDossier.bio || ''} onChange={(v) => setEditingDossier({...editingDossier, bio: v})} textarea />
-                        <div className="grid grid-cols-2 gap-4">
-                          <FormInput label="Location" value={editingDossier.location || ''} onChange={(v) => setEditingDossier({...editingDossier, location: v})} />
-                          <FormInput label="Specialization" value={editingDossier.specialization || ''} onChange={(v) => setEditingDossier({...editingDossier, specialization: v})} />
+                );
+              })}
+            </div>
+
+            {selectedDossier?.type === 'creator' && (
+              <CreatorDossierModal 
+                creator={selectedDossier}
+                campaigns={allCampaigns.filter(c => c.creatorId === selectedDossier.id)}
+                transactions={transactions.filter(t => t.toProfileId === selectedDossier.id)}
+                onClose={() => { setSelectedDossier(null); setEditingDossier(null); }}
+                onEdit={() => setEditingDossier({...selectedDossier})}
+                editingDossier={editingDossier}
+                setEditingDossier={setEditingDossier}
+                onSave={handleSaveDossier}
+                saving={dossierSaving}
+              />
+            )}
+          </div>
+        );
+
+      case 'brand-dossiers':
+        return (
+          <div className="space-y-6 animate-fade-in">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Brand Dossiers</h2>
+                <p className="text-slate-500 dark:text-zinc-400 text-sm mt-1">Comprehensive profiles for all registered brands</p>
+              </div>
+              <div className="flex gap-3">
+                <StatCard label="Total Brands" value={brandUsers.length} icon="storefront" color="blue" mini />
+                <StatCard label="Verified" value={brandUsers.filter(b => b.isVerified).length} icon="verified" color="emerald" mini />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {brandUsers.map((brand) => {
+                const extData = brand.extendedData || {};
+                const brandCampaigns = allCampaigns.filter(c => c.brandId === brand.id);
+                const totalSpend = transactions.filter(t => t.fromProfileId === brand.id).reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+                return (
+                  <div 
+                    key={brand.id} 
+                    onClick={() => setSelectedDossier({ ...brand, type: 'brand' })}
+                    className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/5 overflow-hidden cursor-pointer hover:border-blue-500/30 hover:shadow-lg transition-all group"
+                  >
+                    <div className="h-20 bg-gradient-to-r from-blue-500/20 to-blue-500/5 relative">
+                      {brand.isVerified && (
+                        <span className="absolute top-3 right-3 bg-emerald-500 text-white text-[10px] font-bold px-2 py-1 rounded-full flex items-center gap-1">
+                          <span className="material-symbols-outlined text-xs">verified</span> Verified
+                        </span>
+                      )}
+                    </div>
+                    <div className="px-5 pb-5 -mt-10">
+                      <ImageWithFallback 
+                        src={brand.avatarUrl} 
+                        alt={brand.fullName}
+                        className="size-20 rounded-2xl object-cover border-4 border-white dark:border-[#1a1a1a] shadow-lg"
+                      />
+                      <div className="mt-3">
+                        <h3 className="font-bold text-slate-900 dark:text-white text-lg">{brand.fullName}</h3>
+                        <p className="text-sm text-slate-500 dark:text-zinc-400">{brand.email}</p>
+                      </div>
+                      <div className="flex flex-wrap gap-2 mt-3">
+                        <span className="bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-zinc-400 text-xs px-2.5 py-1 rounded-full flex items-center gap-1">
+                          <span className="material-symbols-outlined text-xs">location_on</span>
+                          {brand.location || 'N/A'}
+                        </span>
+                        <span className="bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs px-2.5 py-1 rounded-full">
+                          {extData.industry || 'Brand'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 dark:border-white/5">
+                        <div className="text-center">
+                          <p className="text-lg font-bold text-slate-900 dark:text-white">{brandCampaigns.length}</p>
+                          <p className="text-[10px] text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Campaigns</p>
                         </div>
-                        <div className="flex gap-3 pt-4">
-                          <button onClick={() => setEditingDossier(null)} className="flex-1 py-3 border border-slate-200 dark:border-white/10 rounded-xl font-bold text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">Cancel</button>
-                          <button onClick={handleSaveDossier} disabled={dossierSaving} className="flex-1 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors disabled:opacity-50">
-                            {dossierSaving ? 'Saving...' : 'Save Changes'}
-                          </button>
+                        <div className="text-center">
+                          <p className="text-lg font-bold text-slate-900 dark:text-white">${totalSpend >= 1000 ? `${(totalSpend / 1000).toFixed(1)}K` : totalSpend.toFixed(0)}</p>
+                          <p className="text-[10px] text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Spent</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-lg font-bold text-slate-900 dark:text-white">{extData.creatorPartnerships || 0}</p>
+                          <p className="text-[10px] text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Partners</p>
                         </div>
                       </div>
-                    ) : (
-                      <>
-                        <div className="grid grid-cols-2 gap-4">
-                          <InfoBlock label="Location" value={selectedDossier.location || 'Not specified'} />
-                          <InfoBlock label="Specialization" value={selectedDossier.specialization || 'Not specified'} />
-                          <InfoBlock label="Languages" value={selectedDossier.languages || 'Not specified'} />
-                          <InfoBlock label="Verified" value={selectedDossier.isVerified ? 'Yes' : 'No'} />
-                        </div>
-                        {selectedDossier.bio && (
-                          <div>
-                            <p className="text-xs font-bold uppercase text-slate-500 dark:text-zinc-400 mb-2">Bio</p>
-                            <p className="text-slate-700 dark:text-zinc-300 text-sm leading-relaxed">{selectedDossier.bio}</p>
-                          </div>
-                        )}
-                        <button 
-                          onClick={() => setEditingDossier({...selectedDossier})}
-                          className="w-full py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
-                        >
-                          <span className="material-symbols-outlined text-lg">edit</span>
-                          Edit Dossier
-                        </button>
-                      </>
-                    )}
+                    </div>
                   </div>
-                </div>
-              </div>
+                );
+              })}
+            </div>
+
+            {selectedDossier?.type === 'brand' && (
+              <BrandDossierModal 
+                brand={selectedDossier}
+                campaigns={allCampaigns.filter(c => c.brandId === selectedDossier.id)}
+                transactions={transactions.filter(t => t.fromProfileId === selectedDossier.id)}
+                onClose={() => { setSelectedDossier(null); setEditingDossier(null); }}
+                onEdit={() => setEditingDossier({...selectedDossier})}
+                editingDossier={editingDossier}
+                setEditingDossier={setEditingDossier}
+                onSave={handleSaveDossier}
+                saving={dossierSaving}
+              />
             )}
           </div>
         );
@@ -933,10 +1018,10 @@ export const AdminDashboard: React.FC = () => {
                     <p className="text-sm text-slate-500 dark:text-zinc-400">Toggle dark/light theme</p>
                   </div>
                   <button 
-                    onClick={toggleDarkMode}
-                    className={`relative w-14 h-7 rounded-full transition-colors ${isDarkMode ? 'bg-primary' : 'bg-slate-200'}`}
+                    onClick={toggleTheme}
+                    className={`relative w-14 h-7 rounded-full transition-colors ${isDark ? 'bg-primary' : 'bg-slate-200'}`}
                   >
-                    <span className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow transition-transform ${isDarkMode ? 'left-8' : 'left-1'}`}></span>
+                    <span className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow transition-transform ${isDark ? 'left-8' : 'left-1'}`}></span>
                   </button>
                 </div>
                 <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-white/5 rounded-xl">
@@ -1071,10 +1156,10 @@ export const AdminDashboard: React.FC = () => {
               <span className="material-symbols-outlined text-[22px]">refresh</span>
             </button>
             <button 
-              onClick={toggleDarkMode}
+              onClick={toggleTheme}
               className="p-3 rounded-full text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition hover:bg-slate-100 dark:hover:bg-white/5 border border-slate-200 dark:border-transparent"
             >
-              <span className="material-symbols-outlined text-[22px]">{isDarkMode ? 'light_mode' : 'dark_mode'}</span>
+              <span className="material-symbols-outlined text-[22px]">{isDark ? 'light_mode' : 'dark_mode'}</span>
             </button>
             <button className="relative p-3 rounded-full text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition hover:bg-slate-100 dark:hover:bg-white/5 border border-slate-200 dark:border-transparent">
               <span className="material-symbols-outlined text-[22px]">notifications</span>
@@ -1264,6 +1349,428 @@ const CourseModal: React.FC<{ course: Course; onSave: (course: Course) => void; 
           >
             {course.id?.startsWith('new-') ? 'Create Course' : 'Save Changes'}
           </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const CreatorDossierModal: React.FC<{
+  creator: any;
+  campaigns: any[];
+  transactions: any[];
+  onClose: () => void;
+  onEdit: () => void;
+  editingDossier: any;
+  setEditingDossier: (d: any) => void;
+  onSave: () => void;
+  saving: boolean;
+}> = ({ creator, campaigns, transactions, onClose, onEdit, editingDossier, setEditingDossier, onSave, saving }) => {
+  const [dossierTab, setDossierTab] = useState<'overview' | 'social' | 'campaigns' | 'payments'>('overview');
+  const extData = creator.extendedData || {};
+  const socialStats = extData.socialStats || {};
+  const totalFollowers = (socialStats.instagram || 0) + (socialStats.tiktok || 0) + (socialStats.youtube || 0) + (socialStats.twitter || 0);
+  const totalEarnings = transactions.reduce((sum: number, t: any) => sum + parseFloat(t.amount || 0), 0);
+
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div className="bg-white dark:bg-[#141414] rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border border-slate-200 dark:border-white/10 shadow-2xl flex flex-col">
+        <div className="p-6 border-b border-slate-200 dark:border-white/10 flex items-center justify-between bg-gradient-to-r from-primary/10 to-transparent">
+          <div className="flex items-center gap-4">
+            <ImageWithFallback 
+              src={creator.avatarUrl} 
+              alt={creator.fullName}
+              className="size-16 rounded-2xl object-cover border-2 border-white dark:border-white/20 shadow-lg"
+            />
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">{creator.fullName}</h3>
+                {creator.isVerified && <span className="material-symbols-outlined text-emerald-500">verified</span>}
+              </div>
+              <p className="text-slate-500 dark:text-zinc-400 text-sm">{creator.email}</p>
+              <div className="flex gap-2 mt-2">
+                <span className="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full">{creator.specialization || 'Creator'}</span>
+                <span className="bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-zinc-400 text-xs px-2 py-0.5 rounded-full">{creator.location || 'N/A'}</span>
+              </div>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl transition-colors">
+            <span className="material-symbols-outlined">close</span>
+          </button>
+        </div>
+
+        <div className="flex border-b border-slate-200 dark:border-white/10 px-6 bg-slate-50 dark:bg-white/[0.02]">
+          {['overview', 'social', 'campaigns', 'payments'].map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setDossierTab(tab as any)}
+              className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+                dossierTab === tab 
+                  ? 'border-primary text-primary' 
+                  : 'border-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              {tab.charAt(0).toUpperCase() + tab.slice(1)}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-6">
+          {editingDossier ? (
+            <div className="space-y-4">
+              <FormInput label="Bio" value={editingDossier.bio || ''} onChange={(v) => setEditingDossier({...editingDossier, bio: v})} textarea />
+              <div className="grid grid-cols-2 gap-4">
+                <FormInput label="Location" value={editingDossier.location || ''} onChange={(v) => setEditingDossier({...editingDossier, location: v})} />
+                <FormInput label="Specialization" value={editingDossier.specialization || ''} onChange={(v) => setEditingDossier({...editingDossier, specialization: v})} />
+              </div>
+              <FormInput label="Languages" value={editingDossier.languages || ''} onChange={(v) => setEditingDossier({...editingDossier, languages: v})} />
+              <div className="flex gap-3 pt-4">
+                <button onClick={() => setEditingDossier(null)} className="flex-1 py-3 border border-slate-200 dark:border-white/10 rounded-xl font-bold text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">Cancel</button>
+                <button onClick={onSave} disabled={saving} className="flex-1 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors disabled:opacity-50">
+                  {saving ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {dossierTab === 'overview' && (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="bg-slate-50 dark:bg-white/5 rounded-xl p-4 text-center">
+                      <p className="text-2xl font-bold text-slate-900 dark:text-white">{totalFollowers >= 1000 ? `${(totalFollowers/1000).toFixed(1)}K` : totalFollowers}</p>
+                      <p className="text-xs text-slate-500 dark:text-zinc-500 mt-1">Total Followers</p>
+                    </div>
+                    <div className="bg-slate-50 dark:bg-white/5 rounded-xl p-4 text-center">
+                      <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{extData.engagementRate || 0}%</p>
+                      <p className="text-xs text-slate-500 dark:text-zinc-500 mt-1">Engagement Rate</p>
+                    </div>
+                    <div className="bg-slate-50 dark:bg-white/5 rounded-xl p-4 text-center">
+                      <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{campaigns.length}</p>
+                      <p className="text-xs text-slate-500 dark:text-zinc-500 mt-1">Campaigns</p>
+                    </div>
+                    <div className="bg-slate-50 dark:bg-white/5 rounded-xl p-4 text-center">
+                      <p className="text-2xl font-bold text-primary">${totalEarnings.toFixed(0)}</p>
+                      <p className="text-xs text-slate-500 dark:text-zinc-500 mt-1">Total Earnings</p>
+                    </div>
+                  </div>
+
+                  {creator.bio && (
+                    <div className="bg-slate-50 dark:bg-white/5 rounded-xl p-4">
+                      <p className="text-xs font-bold uppercase text-slate-500 dark:text-zinc-500 mb-2">Bio</p>
+                      <p className="text-slate-700 dark:text-zinc-300 text-sm leading-relaxed">{creator.bio}</p>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <InfoBlock label="Member Since" value={new Date(creator.createdAt || creator.created_at).toLocaleDateString()} />
+                    <InfoBlock label="Languages" value={creator.languages || 'Not specified'} />
+                    <InfoBlock label="Content Categories" value={(extData.categories || []).join(', ') || 'Not specified'} />
+                    <InfoBlock label="Account Status" value={creator.isVerified ? 'Verified' : 'Unverified'} />
+                  </div>
+
+                  <button 
+                    onClick={onEdit}
+                    className="w-full py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
+                  >
+                    <span className="material-symbols-outlined text-lg">edit</span>
+                    Edit Dossier
+                  </button>
+                </div>
+              )}
+
+              {dossierTab === 'social' && (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-4">
+                    {['instagram', 'tiktok', 'youtube', 'twitter'].map((platform) => (
+                      <div key={platform} className="bg-slate-50 dark:bg-white/5 rounded-xl p-4 flex items-center gap-4">
+                        <div className={`size-12 rounded-xl flex items-center justify-center ${
+                          platform === 'instagram' ? 'bg-gradient-to-br from-purple-500 to-pink-500' :
+                          platform === 'tiktok' ? 'bg-black dark:bg-white/20' :
+                          platform === 'youtube' ? 'bg-red-600' :
+                          'bg-sky-500'
+                        }`}>
+                          <span className="text-white text-lg font-bold">{platform.charAt(0).toUpperCase()}</span>
+                        </div>
+                        <div>
+                          <p className="text-lg font-bold text-slate-900 dark:text-white">
+                            {socialStats[platform] ? (socialStats[platform] >= 1000 ? `${(socialStats[platform]/1000).toFixed(1)}K` : socialStats[platform]) : '-'}
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-zinc-500 capitalize">{platform} Followers</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {extData.portfolioLinks && extData.portfolioLinks.length > 0 && (
+                    <div>
+                      <p className="text-xs font-bold uppercase text-slate-500 dark:text-zinc-500 mb-3">Portfolio Links</p>
+                      <div className="space-y-2">
+                        {extData.portfolioLinks.map((link: string, i: number) => (
+                          <a key={i} href={link} target="_blank" rel="noopener noreferrer" className="block bg-slate-50 dark:bg-white/5 rounded-xl p-3 text-blue-600 dark:text-blue-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors text-sm truncate">
+                            {link}
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {dossierTab === 'campaigns' && (
+                <div className="space-y-4">
+                  {campaigns.length === 0 ? (
+                    <div className="text-center py-12">
+                      <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-700 mb-3 block">campaign</span>
+                      <p className="text-slate-500 dark:text-zinc-400">No campaign history</p>
+                    </div>
+                  ) : (
+                    campaigns.map((campaign: any) => (
+                      <div key={campaign.id} className="bg-slate-50 dark:bg-white/5 rounded-xl p-4 flex items-center justify-between">
+                        <div>
+                          <p className="font-medium text-slate-900 dark:text-white">{campaign.title}</p>
+                          <p className="text-sm text-slate-500 dark:text-zinc-400">{campaign.brandName || 'Brand'}</p>
+                        </div>
+                        <div className="text-right">
+                          <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                            campaign.status === 'completed' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' :
+                            campaign.status === 'active' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' :
+                            'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-zinc-400'
+                          }`}>
+                            {campaign.status}
+                          </span>
+                          <p className="text-xs text-slate-400 mt-1">${parseFloat(campaign.budget || 0).toLocaleString()}</p>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {dossierTab === 'payments' && (
+                <div className="space-y-4">
+                  <div className="bg-emerald-50 dark:bg-emerald-900/20 rounded-xl p-4 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Total Earnings</p>
+                      <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">${totalEarnings.toLocaleString()}</p>
+                    </div>
+                    <span className="material-symbols-outlined text-3xl text-emerald-500">payments</span>
+                  </div>
+
+                  {transactions.length === 0 ? (
+                    <div className="text-center py-12">
+                      <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-700 mb-3 block">receipt_long</span>
+                      <p className="text-slate-500 dark:text-zinc-400">No payment history</p>
+                    </div>
+                  ) : (
+                    transactions.slice(0, 10).map((tx: any) => (
+                      <div key={tx.id} className="bg-slate-50 dark:bg-white/5 rounded-xl p-4 flex items-center justify-between">
+                        <div>
+                          <p className="font-medium text-slate-900 dark:text-white">{tx.description || 'Payment'}</p>
+                          <p className="text-xs text-slate-500 dark:text-zinc-400">{new Date(tx.createdAt || tx.created_at).toLocaleDateString()}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-emerald-600 dark:text-emerald-400">+${parseFloat(tx.amount || 0).toLocaleString()}</p>
+                          <span className={`text-xs ${tx.status === 'completed' ? 'text-emerald-500' : 'text-amber-500'}`}>{tx.status}</span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const BrandDossierModal: React.FC<{
+  brand: any;
+  campaigns: any[];
+  transactions: any[];
+  onClose: () => void;
+  onEdit: () => void;
+  editingDossier: any;
+  setEditingDossier: (d: any) => void;
+  onSave: () => void;
+  saving: boolean;
+}> = ({ brand, campaigns, transactions, onClose, onEdit, editingDossier, setEditingDossier, onSave, saving }) => {
+  const [dossierTab, setDossierTab] = useState<'overview' | 'campaigns' | 'payments'>('overview');
+  const extData = brand.extendedData || {};
+  const totalSpend = transactions.reduce((sum: number, t: any) => sum + parseFloat(t.amount || 0), 0);
+  const activeCampaigns = campaigns.filter(c => c.status === 'active').length;
+  const completedCampaigns = campaigns.filter(c => c.status === 'completed').length;
+
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div className="bg-white dark:bg-[#141414] rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden border border-slate-200 dark:border-white/10 shadow-2xl flex flex-col">
+        <div className="p-6 border-b border-slate-200 dark:border-white/10 flex items-center justify-between bg-gradient-to-r from-blue-500/10 to-transparent">
+          <div className="flex items-center gap-4">
+            <ImageWithFallback 
+              src={brand.avatarUrl} 
+              alt={brand.fullName}
+              className="size-16 rounded-2xl object-cover border-2 border-white dark:border-white/20 shadow-lg"
+            />
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">{brand.fullName}</h3>
+                {brand.isVerified && <span className="material-symbols-outlined text-emerald-500">verified</span>}
+              </div>
+              <p className="text-slate-500 dark:text-zinc-400 text-sm">{brand.email}</p>
+              <div className="flex gap-2 mt-2">
+                <span className="bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs px-2 py-0.5 rounded-full">{extData.industry || 'Brand'}</span>
+                <span className="bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-zinc-400 text-xs px-2 py-0.5 rounded-full">{brand.location || 'N/A'}</span>
+              </div>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl transition-colors">
+            <span className="material-symbols-outlined">close</span>
+          </button>
+        </div>
+
+        <div className="flex border-b border-slate-200 dark:border-white/10 px-6 bg-slate-50 dark:bg-white/[0.02]">
+          {['overview', 'campaigns', 'payments'].map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setDossierTab(tab as any)}
+              className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+                dossierTab === tab 
+                  ? 'border-blue-500 text-blue-600 dark:text-blue-400' 
+                  : 'border-transparent text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              {tab.charAt(0).toUpperCase() + tab.slice(1)}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-6">
+          {editingDossier ? (
+            <div className="space-y-4">
+              <FormInput label="Company Bio" value={editingDossier.bio || ''} onChange={(v) => setEditingDossier({...editingDossier, bio: v})} textarea />
+              <div className="grid grid-cols-2 gap-4">
+                <FormInput label="Location" value={editingDossier.location || ''} onChange={(v) => setEditingDossier({...editingDossier, location: v})} />
+                <FormInput label="Website" value={editingDossier.website || ''} onChange={(v) => setEditingDossier({...editingDossier, website: v})} />
+              </div>
+              <div className="flex gap-3 pt-4">
+                <button onClick={() => setEditingDossier(null)} className="flex-1 py-3 border border-slate-200 dark:border-white/10 rounded-xl font-bold text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">Cancel</button>
+                <button onClick={onSave} disabled={saving} className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors disabled:opacity-50">
+                  {saving ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {dossierTab === 'overview' && (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="bg-slate-50 dark:bg-white/5 rounded-xl p-4 text-center">
+                      <p className="text-2xl font-bold text-slate-900 dark:text-white">{campaigns.length}</p>
+                      <p className="text-xs text-slate-500 dark:text-zinc-500 mt-1">Total Campaigns</p>
+                    </div>
+                    <div className="bg-slate-50 dark:bg-white/5 rounded-xl p-4 text-center">
+                      <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{activeCampaigns}</p>
+                      <p className="text-xs text-slate-500 dark:text-zinc-500 mt-1">Active</p>
+                    </div>
+                    <div className="bg-slate-50 dark:bg-white/5 rounded-xl p-4 text-center">
+                      <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{completedCampaigns}</p>
+                      <p className="text-xs text-slate-500 dark:text-zinc-500 mt-1">Completed</p>
+                    </div>
+                    <div className="bg-slate-50 dark:bg-white/5 rounded-xl p-4 text-center">
+                      <p className="text-2xl font-bold text-primary">${totalSpend >= 1000 ? `${(totalSpend/1000).toFixed(1)}K` : totalSpend.toFixed(0)}</p>
+                      <p className="text-xs text-slate-500 dark:text-zinc-500 mt-1">Total Spent</p>
+                    </div>
+                  </div>
+
+                  {brand.bio && (
+                    <div className="bg-slate-50 dark:bg-white/5 rounded-xl p-4">
+                      <p className="text-xs font-bold uppercase text-slate-500 dark:text-zinc-500 mb-2">Company Bio</p>
+                      <p className="text-slate-700 dark:text-zinc-300 text-sm leading-relaxed">{brand.bio}</p>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <InfoBlock label="Member Since" value={new Date(brand.createdAt || brand.created_at).toLocaleDateString()} />
+                    <InfoBlock label="Industry" value={extData.industry || 'Not specified'} />
+                    <InfoBlock label="Company Size" value={extData.companySize || 'Not specified'} />
+                    <InfoBlock label="Account Status" value={brand.isVerified ? 'Verified' : 'Unverified'} />
+                  </div>
+
+                  <button 
+                    onClick={onEdit}
+                    className="w-full py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+                  >
+                    <span className="material-symbols-outlined text-lg">edit</span>
+                    Edit Dossier
+                  </button>
+                </div>
+              )}
+
+              {dossierTab === 'campaigns' && (
+                <div className="space-y-4">
+                  {campaigns.length === 0 ? (
+                    <div className="text-center py-12">
+                      <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-700 mb-3 block">campaign</span>
+                      <p className="text-slate-500 dark:text-zinc-400">No campaigns created</p>
+                    </div>
+                  ) : (
+                    campaigns.map((campaign: any) => (
+                      <div key={campaign.id} className="bg-slate-50 dark:bg-white/5 rounded-xl p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <p className="font-medium text-slate-900 dark:text-white">{campaign.title}</p>
+                          <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                            campaign.status === 'completed' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' :
+                            campaign.status === 'active' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' :
+                            'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-zinc-400'
+                          }`}>
+                            {campaign.status}
+                          </span>
+                        </div>
+                        <p className="text-sm text-slate-500 dark:text-zinc-400 line-clamp-2">{campaign.description}</p>
+                        <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-200 dark:border-white/5 text-xs text-slate-400">
+                          <span>Budget: ${parseFloat(campaign.budget || 0).toLocaleString()}</span>
+                          <span>{new Date(campaign.createdAt || campaign.created_at).toLocaleDateString()}</span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {dossierTab === 'payments' && (
+                <div className="space-y-4">
+                  <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-4 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">Total Spent</p>
+                      <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">${totalSpend.toLocaleString()}</p>
+                    </div>
+                    <span className="material-symbols-outlined text-3xl text-blue-500">payments</span>
+                  </div>
+
+                  {transactions.length === 0 ? (
+                    <div className="text-center py-12">
+                      <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-700 mb-3 block">receipt_long</span>
+                      <p className="text-slate-500 dark:text-zinc-400">No payment history</p>
+                    </div>
+                  ) : (
+                    transactions.slice(0, 10).map((tx: any) => (
+                      <div key={tx.id} className="bg-slate-50 dark:bg-white/5 rounded-xl p-4 flex items-center justify-between">
+                        <div>
+                          <p className="font-medium text-slate-900 dark:text-white">{tx.description || 'Payment'}</p>
+                          <p className="text-xs text-slate-500 dark:text-zinc-400">{new Date(tx.createdAt || tx.created_at).toLocaleDateString()}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-slate-900 dark:text-white">-${parseFloat(tx.amount || 0).toLocaleString()}</p>
+                          <span className={`text-xs ${tx.status === 'completed' ? 'text-emerald-500' : 'text-amber-500'}`}>{tx.status}</span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -45,3 +45,18 @@ Paystack is integrated for processing African payments (NGN, GHS, ZAR, USD), han
 - `@supabase/supabase-js`: Supabase client.
 - `openid-client`, `passport`, `express-session`: For authentication and session management.
 - `gsap`: For advanced UI animations.
+
+## Recent Changes
+
+### January 2026 - Admin Dashboard Enhancements
+- **Design Overhaul**: Admin dashboard now uses clean, modern design with slate/zinc color palette, moving away from glass-morphism to match creator/brand dashboards
+- **Light/Dark Mode**: Fixed theme toggle functionality using `isDark` and `toggleTheme` from ThemeContext
+- **Creator Dossiers**: Comprehensive creator profile view with:
+  - Profile cards showing total followers (aggregated from social platforms), engagement rate, completed campaigns
+  - Full modal with tabs: Overview, Social Stats (Instagram, TikTok, YouTube, Twitter), Campaigns, Payments
+  - Edit functionality for bio, location, specialization, languages
+- **Brand Dossiers**: Comprehensive brand profile view with:
+  - Profile cards showing total campaigns, total spending, creator partnerships
+  - Full modal with tabs: Overview, Campaigns, Payments
+  - Edit functionality for bio, location, website
+- **Database-backed Courses**: Full CRUD operations with audit logging for creator education courses
