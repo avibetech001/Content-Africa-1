@@ -13,6 +13,16 @@ Key features include:
 
 ## Recent Changes
 
+**January 16, 2026 - GSAP Animation System**
+- Added comprehensive GSAP animation system across the entire website
+- Page transitions: All pages now smoothly slide in when navigating (PageTransition component)
+- Hero section: Sequential entrance animation for badge, title, subtitle, buttons, preview, and trust section
+- Features section: Scroll-triggered header reveal and staggered card animations with hover effects
+- Stats section: Scroll-triggered container and stat item animations
+- Creators Grid: Scroll-triggered header and button animations
+- Final CTA: Scroll-triggered entrance animation
+- Created reusable animation utilities (useGSAP.ts, PageTransition.tsx) for future components
+
 **January 16, 2026 - Logo Branding Update**
 - Updated entire website to use new Content Africa logo (play button with Africa continent map cutout)
 - Logo now appears consistently in: Navbar, Footer, Dashboard sidebar, Admin Dashboard sidebar
