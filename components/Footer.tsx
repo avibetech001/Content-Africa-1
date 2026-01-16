@@ -14,7 +14,7 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-20">
           <div className="md:col-span-1">
             <div className="flex items-center gap-2 mb-8 cursor-pointer" onClick={() => setView('landing')}>
-              <Logo className="w-11 h-11" />
+              <Logo className="w-8 h-8" />
             </div>
             <p className="text-slate-500 dark:text-zinc-500 text-base leading-relaxed mb-10 text-left">
               Empowering the next generation of African digital influence. Built for creators, by creators.

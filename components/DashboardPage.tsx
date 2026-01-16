@@ -2567,7 +2567,7 @@ export const DashboardPage: React.FC = () => {
       `}>
         <div className="h-24 px-8 flex items-center justify-between border-b border-slate-100 dark:border-border-subtle/50 shrink-0">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => setView('landing')}>
-            <div className="relative flex items-center justify-center size-10 rounded-xl overflow-hidden">
+            <div className="relative flex items-center justify-center size-8 rounded-lg overflow-hidden">
               <img src="/logo.png" alt="Content Africa" className="w-full h-full object-contain" />
             </div>
             <div className="flex flex-col text-left">

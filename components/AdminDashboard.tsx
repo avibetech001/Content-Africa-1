@@ -1050,7 +1050,7 @@ export const AdminDashboard: React.FC = () => {
     <div className="flex h-screen w-full overflow-hidden bg-[#121212] font-display text-white">
       <aside className="hidden md:flex flex-col w-64 bg-[#1A1A1A] border-r border-[#333] flex-shrink-0">
         <div className="p-6 flex items-center gap-3">
-          <div className="aspect-square rounded-lg size-10 flex items-center justify-center overflow-hidden">
+          <div className="aspect-square rounded-lg size-8 flex items-center justify-center overflow-hidden">
             <img src="/logo.png" alt="Content Africa" className="w-full h-full object-contain" />
           </div>
           <div className="flex flex-col text-left">
