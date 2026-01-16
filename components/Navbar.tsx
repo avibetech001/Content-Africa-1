@@ -17,19 +17,19 @@ export const Navbar: React.FC = () => {
         
         <div className="z-10 cursor-pointer flex items-center gap-2.5" onClick={() => setView('landing')}>
           <Logo iconOnly className="w-[50px] h-[50px]" />
-          <span className="text-slate-900 dark:text-champagne font-bold text-base tracking-tight">Content Africa</span>
+          <span className="text-burgundy dark:text-champagne font-bold text-base tracking-tight">Content Africa</span>
         </div>
 
         {/* Desktop Links */}
-        <div className="hidden md:flex items-center gap-8 text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-champagne/80 z-10">
-          <a href="#" className="hover:text-burgundy dark:hover:text-sand-gold transition-all">For Brands</a>
+        <div className="hidden md:flex items-center gap-8 text-sm font-bold uppercase tracking-wider text-dark-maroon dark:text-champagne/80 z-10">
+          <a href="#" className="hover:text-sand-gold dark:hover:text-sand-gold transition-all">For Brands</a>
           <button 
             onClick={() => setView('creators')} 
-            className="hover:text-burgundy dark:hover:text-sand-gold transition-all text-sm font-bold uppercase tracking-wider"
+            className="hover:text-sand-gold dark:hover:text-sand-gold transition-all text-sm font-bold uppercase tracking-wider"
           >
             For Creators
           </button>
-          <a href="#" className="hover:text-burgundy dark:hover:text-sand-gold transition-all">Pricing</a>
+          <a href="#" className="hover:text-sand-gold dark:hover:text-sand-gold transition-all">Pricing</a>
         </div>
 
         <div className="flex items-center gap-3 md:gap-5 z-10">
@@ -62,7 +62,7 @@ export const Navbar: React.FC = () => {
               <>
                 <button 
                   onClick={() => setView('auth')}
-                  className="text-xs font-bold uppercase tracking-widest text-slate-600 dark:text-champagne/70 hover:text-burgundy dark:hover:text-sand-gold transition-colors"
+                  className="text-xs font-bold uppercase tracking-widest text-dark-maroon dark:text-champagne/70 hover:text-sand-gold dark:hover:text-sand-gold transition-colors"
                 >
                   Login
                 </button>

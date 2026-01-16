@@ -21,7 +21,7 @@ export const Hero: React.FC = () => {
         {hero.badge}
       </div>
       
-      <h1 className="text-4xl md:text-7xl font-black leading-[1.05] mb-4 md:mb-6 max-w-5xl tracking-tight text-slate-900 dark:text-champagne z-20">
+      <h1 className="text-4xl md:text-7xl font-black leading-[1.05] mb-4 md:mb-6 max-w-5xl tracking-tight text-deep-wine dark:text-champagne z-20">
         {hero.title} <br />
         <span className="text-transparent bg-clip-text bg-gradient-to-r from-burgundy via-sand-gold to-dark-maroon relative">
           {hero.titleGradient}
@@ -31,7 +31,7 @@ export const Hero: React.FC = () => {
         </span>
       </h1>
 
-      <p className="text-slate-600 dark:text-champagne/70 text-base md:text-lg max-w-2xl mb-8 md:mb-10 leading-relaxed px-4 z-20">
+      <p className="text-dark-maroon/80 dark:text-champagne/70 text-base md:text-lg max-w-2xl mb-8 md:mb-10 leading-relaxed px-4 z-20">
         {hero.subtitle}
       </p>
 
@@ -44,7 +44,7 @@ export const Hero: React.FC = () => {
         </button>
         <button 
           onClick={() => setView(isLoggedIn ? 'dashboard' : 'auth')}
-          className="glass bg-white/5 hover:bg-champagne/10 border border-champagne/20 dark:border-champagne/15 text-slate-900 dark:text-champagne px-3 py-2 md:px-6 md:py-3 rounded-full font-bold text-[9px] md:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-1 md:gap-2 hover:scale-105 active:scale-95 whitespace-nowrap"
+          className="glass hover:bg-champagne/30 border border-burgundy/20 dark:border-champagne/15 text-burgundy dark:text-champagne px-3 py-2 md:px-6 md:py-3 rounded-full font-bold text-[9px] md:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-1 md:gap-2 hover:scale-105 active:scale-95 whitespace-nowrap"
         >
           {isLoggedIn ? 'Go to Dashboard' : hero.secondaryCTA}
         </button>
@@ -59,13 +59,13 @@ export const Hero: React.FC = () => {
           {[1,2,3,4].map(i => (
             <img key={i} src={`https://picsum.photos/seed/${i+40}/100`} className="w-8 h-8 md:w-12 md:h-12 rounded-full border-2 border-slate-50 dark:border-black shadow-sm object-cover" alt="User" />
           ))}
-          <div className="w-8 h-8 md:w-12 md:h-12 rounded-full border-2 border-slate-50 dark:border-deep-wine bg-gradient-to-br from-burgundy to-dark-maroon flex items-center justify-center text-[10px] md:text-xs font-bold text-champagne shadow-sm">+2k</div>
+          <div className="w-8 h-8 md:w-12 md:h-12 rounded-full border-2 border-champagne dark:border-deep-wine bg-gradient-to-br from-burgundy to-dark-maroon flex items-center justify-center text-[10px] md:text-xs font-bold text-champagne shadow-sm">+2k</div>
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
           <div className="flex text-sand-gold">
             {[1,2,3,4,5].map(i => <svg key={i} className="w-4 h-4 md:w-5 md:h-5 fill-current" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>)}
           </div>
-          <span className="text-[9px] md:text-[10px] font-black text-slate-500 dark:text-champagne/50 uppercase tracking-[0.25em] text-center">Trusted by 2,000+ top creators</span>
+          <span className="text-[9px] md:text-[10px] font-black text-dark-maroon/60 dark:text-champagne/50 uppercase tracking-[0.25em] text-center">Trusted by 2,000+ top creators</span>
         </div>
       </div>
     </section>

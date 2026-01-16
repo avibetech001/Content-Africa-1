@@ -60,16 +60,17 @@
   }
 }
 
-/* Base styles */
+/* Base styles - Light mode with warm premium tones */
 html {
   font-family: var(--font-sans);
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: #FDF9F3;
+  color: #3B010B;
   overflow-x: hidden;
   transition: background-color 0.5s, color 0.5s;
   background-image: 
-    radial-gradient(at 0% 0%, rgba(158, 28, 49, 0.04) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(30, 41, 59, 0.1) 0px, transparent 50%);
+    radial-gradient(at 0% 0%, rgba(117, 22, 45, 0.06) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(242, 217, 0, 0.08) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(86, 11, 24, 0.04) 0px, transparent 50%);
 }
 
 html.dark {
@@ -90,9 +91,10 @@ body {
 
 /* Component classes */
 .menu-header-blur {
-  background-color: rgba(255, 255, 255, 0.9);
+  background-color: rgba(253, 249, 243, 0.95);
   backdrop-filter: blur(24px);
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgba(117, 22, 45, 0.1);
+  box-shadow: 0 4px 20px rgba(117, 22, 45, 0.08);
 }
 
 html.dark .menu-header-blur {
@@ -103,10 +105,10 @@ html.dark .menu-header-blur {
 
 .glass-panel {
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(117, 22, 45, 0.08);
   transition: all 0.3s;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 10px 25px -5px rgba(117, 22, 45, 0.1);
+  background: linear-gradient(135deg, rgba(253, 249, 243, 0.95) 0%, rgba(242, 229, 198, 0.4) 100%);
 }
 
 html.dark .glass-panel {
@@ -118,9 +120,10 @@ html.dark .glass-panel {
 /* Glass utility class used in multiple components */
 .glass {
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(117, 22, 45, 0.1);
+  background: linear-gradient(135deg, rgba(253, 249, 243, 0.9) 0%, rgba(242, 229, 198, 0.5) 100%);
   transition: all 0.3s;
+  box-shadow: 0 8px 32px -8px rgba(117, 22, 45, 0.1);
 }
 
 html.dark .glass {
@@ -131,9 +134,10 @@ html.dark .glass {
 
 .glass-card {
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(117, 22, 45, 0.08);
   transition: all 0.3s;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.02) 0%, rgba(0, 0, 0, 0.01) 100%);
+  background: linear-gradient(180deg, rgba(253, 249, 243, 0.9) 0%, rgba(242, 229, 198, 0.3) 100%);
+  box-shadow: 0 8px 24px -6px rgba(117, 22, 45, 0.08);
 }
 
 html.dark .glass-card {
@@ -144,12 +148,12 @@ html.dark .glass-card {
 
 .glass-search-input {
   backdrop-filter: blur(16px) saturate(180%);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(117, 22, 45, 0.1);
   transition: all 0.4s;
-  background: rgba(0, 0, 0, 0.02);
+  background: rgba(253, 249, 243, 0.8);
   box-shadow: 
-    0 4px 20px -1px rgba(0, 0, 0, 0.05), 
-    inset 0 1px 1px rgba(255, 255, 255, 0.8);
+    0 4px 20px -1px rgba(117, 22, 45, 0.08), 
+    inset 0 1px 1px rgba(242, 229, 198, 0.5);
 }
 
 html.dark .glass-search-input {
@@ -169,7 +173,7 @@ html.dark .glass-search-input {
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
-  background-image: linear-gradient(to right, #0f172a, #c22b46, #7e1122);
+  background-image: linear-gradient(135deg, #75162D 0%, #F2D900 50%, #560B18 100%);
 }
 
 html.dark .text-gradient {
@@ -187,7 +191,7 @@ html.dark .text-gradient {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(117, 22, 45, 0.2);
   border-radius: 10px;
 }
 
