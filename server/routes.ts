@@ -655,7 +655,7 @@ export function registerRoutes(app: Express): void {
         return res.status(503).json({ message: "Paystack is not configured" });
       }
 
-      const { reference } = req.params;
+      const reference = req.params.reference as string;
       const result = await paystackService.verifyTransaction(reference);
 
       res.json(result);
