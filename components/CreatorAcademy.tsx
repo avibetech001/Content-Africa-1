@@ -1,6 +1,7 @@
 import React, { useContext } from 'react';
 import { ThemeContext } from '../App';
 import { Navbar } from './Navbar';
+import { ImageWithFallback } from './ImageWithFallback';
 
 const courses = [
   {
@@ -135,9 +136,10 @@ export const CreatorAcademy: React.FC = () => {
                 className="group bg-white dark:bg-surface-card/50 rounded-2xl overflow-hidden border border-slate-200 dark:border-white/5 hover:border-primary/30 dark:hover:border-primary/30 transition-all hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1"
               >
                 <div className="aspect-[4/3] relative overflow-hidden">
-                  <img 
+                  <ImageWithFallback 
                     src={course.image} 
                     alt={course.title}
+                    fallbackText={course.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute top-3 left-3">
