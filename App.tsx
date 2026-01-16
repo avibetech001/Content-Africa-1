@@ -34,7 +34,7 @@ interface AuthUser {
 }
 
 export type ViewType = 'landing' | 'auth' | 'discovery' | 'dashboard' | 'profile' | 'onboarding' | 'admin' | 'creators' | 'adminLogin' | 'academy' | 'course-detail' | 'lesson';
-export type DashboardTab = 'dashboard' | 'campaigns' | 'analytics' | 'messages' | 'payments' | 'settings' | 'proposals' | 'portfolio' | 'marketplace' | 'learning' | 'influencer_search' | 'budget' | 'invoices' | 'my_courses';
+export type DashboardTab = 'dashboard' | 'campaigns' | 'analytics' | 'messages' | 'payments' | 'settings' | 'proposals' | 'portfolio' | 'marketplace' | 'learning' | 'influencer_search' | 'budget' | 'invoices' | 'my_courses' | 'services' | 'orders' | 'withdraw' | 'transactions' | 'support';
 
 interface BrandingConfig {
   primaryColor: string;

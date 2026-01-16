@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { db } from "./db";
-import { profiles, campaigns, campaignApplications, messages, payments, analytics, proposals, courses, courseLessons, courseProgress, lessonProgress } from "../shared/schema";
+import { profiles, campaigns, campaignApplications, messages, payments, analytics, proposals, courses, courseLessons, courseProgress, lessonProgress, creatorServices, serviceOrders, withdrawals, supportTickets, ticketReplies } from "../shared/schema";
 import { eq, desc, and, or, asc } from "drizzle-orm";
 import { isAuthenticated } from "./replit_integrations/auth";
 import { paystackService } from "./paystackService";
@@ -1045,6 +1045,564 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error("Error fetching enrolled courses:", error);
       res.status(500).json({ message: "Failed to fetch enrolled courses" });
+    }
+  });
+
+  // ===== CREATOR SERVICES API =====
+  
+  // Get all services for current creator
+  app.get("/api/my/services", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const services = await db.select().from(creatorServices)
+        .where(eq(creatorServices.creatorId, userId))
+        .orderBy(desc(creatorServices.createdAt));
+      res.json(services);
+    } catch (error) {
+      console.error("Error fetching services:", error);
+      res.status(500).json({ message: "Failed to fetch services" });
+    }
+  });
+
+  // Create a new service
+  app.post("/api/my/services", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { title, description, category, price, currency, deliveryTime, revisions, features, requirements, images, status } = req.body;
+      
+      if (!title || !price) {
+        return res.status(400).json({ message: "Title and price are required" });
+      }
+      
+      const [service] = await db.insert(creatorServices).values({
+        creatorId: userId,
+        title,
+        description,
+        category: category || 'content_creation',
+        price: String(price),
+        currency: currency || 'USD',
+        deliveryTime,
+        revisions: revisions ? String(revisions) : '1',
+        features: features || [],
+        requirements,
+        images: images || [],
+        status: status || 'draft'
+      }).returning();
+      
+      res.json(service);
+    } catch (error) {
+      console.error("Error creating service:", error);
+      res.status(500).json({ message: "Failed to create service" });
+    }
+  });
+
+  // Update a service
+  app.put("/api/my/services/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const serviceId = req.params.id;
+      
+      const [existingService] = await db.select().from(creatorServices)
+        .where(and(eq(creatorServices.id, serviceId), eq(creatorServices.creatorId, userId)));
+      
+      if (!existingService) {
+        return res.status(404).json({ message: "Service not found" });
+      }
+      
+      const { title, description, category, price, currency, deliveryTime, revisions, features, requirements, images, status } = req.body;
+      
+      const [service] = await db.update(creatorServices)
+        .set({
+          title,
+          description,
+          category,
+          price: price ? String(price) : existingService.price,
+          currency,
+          deliveryTime,
+          revisions: revisions ? String(revisions) : existingService.revisions,
+          features,
+          requirements,
+          images,
+          status,
+          updatedAt: new Date()
+        })
+        .where(eq(creatorServices.id, serviceId))
+        .returning();
+      
+      res.json(service);
+    } catch (error) {
+      console.error("Error updating service:", error);
+      res.status(500).json({ message: "Failed to update service" });
+    }
+  });
+
+  // Delete a service
+  app.delete("/api/my/services/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const serviceId = req.params.id;
+      
+      const [existingService] = await db.select().from(creatorServices)
+        .where(and(eq(creatorServices.id, serviceId), eq(creatorServices.creatorId, userId)));
+      
+      if (!existingService) {
+        return res.status(404).json({ message: "Service not found" });
+      }
+      
+      await db.delete(creatorServices).where(eq(creatorServices.id, serviceId));
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting service:", error);
+      res.status(500).json({ message: "Failed to delete service" });
+    }
+  });
+
+  // Get service orders for creator
+  app.get("/api/my/orders", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const [userProfile] = await db.select().from(profiles).where(eq(profiles.id, userId));
+      
+      let orders;
+      if (userProfile?.role === 'brand') {
+        orders = await db.select().from(serviceOrders)
+          .where(eq(serviceOrders.brandId, userId))
+          .orderBy(desc(serviceOrders.createdAt));
+      } else {
+        orders = await db.select().from(serviceOrders)
+          .where(eq(serviceOrders.creatorId, userId))
+          .orderBy(desc(serviceOrders.createdAt));
+      }
+      
+      const ordersWithDetails = await Promise.all(
+        orders.map(async (order) => {
+          const [service] = await db.select().from(creatorServices).where(eq(creatorServices.id, order.serviceId));
+          const [brand] = await db.select().from(profiles).where(eq(profiles.id, order.brandId));
+          const [creator] = await db.select().from(profiles).where(eq(profiles.id, order.creatorId));
+          return { ...order, service, brand, creator };
+        })
+      );
+      
+      res.json(ordersWithDetails);
+    } catch (error) {
+      console.error("Error fetching orders:", error);
+      res.status(500).json({ message: "Failed to fetch orders" });
+    }
+  });
+
+  // Update order status
+  app.put("/api/my/orders/:id/status", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const orderId = req.params.id;
+      const { status } = req.body;
+      
+      const [order] = await db.select().from(serviceOrders).where(eq(serviceOrders.id, orderId));
+      if (!order) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      
+      if (order.creatorId !== userId && order.brandId !== userId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+      
+      const updates: any = { status, updatedAt: new Date() };
+      if (status === 'completed') updates.completedAt = new Date();
+      if (status === 'delivered') updates.deliveredAt = new Date();
+      if (status === 'cancelled') updates.cancelledAt = new Date();
+      
+      const [updated] = await db.update(serviceOrders)
+        .set(updates)
+        .where(eq(serviceOrders.id, orderId))
+        .returning();
+      
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating order:", error);
+      res.status(500).json({ message: "Failed to update order" });
+    }
+  });
+
+  // ===== WITHDRAWALS API =====
+  
+  // Get user's withdrawals
+  app.get("/api/my/withdrawals", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const userWithdrawals = await db.select().from(withdrawals)
+        .where(eq(withdrawals.userId, userId))
+        .orderBy(desc(withdrawals.createdAt));
+      res.json(userWithdrawals);
+    } catch (error) {
+      console.error("Error fetching withdrawals:", error);
+      res.status(500).json({ message: "Failed to fetch withdrawals" });
+    }
+  });
+
+  // Get user's available balance
+  app.get("/api/my/balance", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Get total earnings (released payments to this user)
+      const earnedPayments = await db.select().from(payments)
+        .where(and(eq(payments.toProfileId, userId), eq(payments.status, 'released')));
+      const totalEarned = earnedPayments.reduce((sum, p) => sum + parseFloat(p.amount || '0'), 0);
+      
+      // Get total withdrawn (completed withdrawals)
+      const completedWithdrawals = await db.select().from(withdrawals)
+        .where(and(eq(withdrawals.userId, userId), eq(withdrawals.status, 'completed')));
+      const totalWithdrawn = completedWithdrawals.reduce((sum, w) => sum + parseFloat(w.amount || '0'), 0);
+      
+      // Get pending withdrawals
+      const pendingWithdrawals = await db.select().from(withdrawals)
+        .where(and(eq(withdrawals.userId, userId), or(eq(withdrawals.status, 'pending'), eq(withdrawals.status, 'processing'))));
+      const pendingAmount = pendingWithdrawals.reduce((sum, w) => sum + parseFloat(w.amount || '0'), 0);
+      
+      // Get earnings from services
+      const serviceEarnings = await db.select().from(serviceOrders)
+        .where(and(eq(serviceOrders.creatorId, userId), eq(serviceOrders.status, 'completed')));
+      const serviceTotal = serviceEarnings.reduce((sum, o) => sum + parseFloat(o.amount || '0'), 0);
+      
+      const availableBalance = totalEarned + serviceTotal - totalWithdrawn - pendingAmount;
+      
+      res.json({
+        availableBalance: Math.max(0, availableBalance),
+        totalEarned: totalEarned + serviceTotal,
+        totalWithdrawn,
+        pendingWithdrawals: pendingAmount
+      });
+    } catch (error) {
+      console.error("Error fetching balance:", error);
+      res.status(500).json({ message: "Failed to fetch balance" });
+    }
+  });
+
+  // Request a withdrawal
+  app.post("/api/my/withdrawals", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { amount, currency, paymentMethod, bankDetails } = req.body;
+      
+      if (!amount || parseFloat(amount) <= 0) {
+        return res.status(400).json({ message: "Invalid withdrawal amount" });
+      }
+      
+      // Check available balance
+      const earnedPayments = await db.select().from(payments)
+        .where(and(eq(payments.toProfileId, userId), eq(payments.status, 'released')));
+      const totalEarned = earnedPayments.reduce((sum, p) => sum + parseFloat(p.amount || '0'), 0);
+      
+      const completedWithdrawals = await db.select().from(withdrawals)
+        .where(and(eq(withdrawals.userId, userId), eq(withdrawals.status, 'completed')));
+      const totalWithdrawn = completedWithdrawals.reduce((sum, w) => sum + parseFloat(w.amount || '0'), 0);
+      
+      const pendingWithdrawals = await db.select().from(withdrawals)
+        .where(and(eq(withdrawals.userId, userId), or(eq(withdrawals.status, 'pending'), eq(withdrawals.status, 'processing'))));
+      const pendingAmount = pendingWithdrawals.reduce((sum, w) => sum + parseFloat(w.amount || '0'), 0);
+      
+      const serviceEarnings = await db.select().from(serviceOrders)
+        .where(and(eq(serviceOrders.creatorId, userId), eq(serviceOrders.status, 'completed')));
+      const serviceTotal = serviceEarnings.reduce((sum, o) => sum + parseFloat(o.amount || '0'), 0);
+      
+      const availableBalance = totalEarned + serviceTotal - totalWithdrawn - pendingAmount;
+      
+      if (parseFloat(amount) > availableBalance) {
+        return res.status(400).json({ message: "Insufficient balance" });
+      }
+      
+      const [withdrawal] = await db.insert(withdrawals).values({
+        userId,
+        amount: String(amount),
+        currency: currency || 'USD',
+        paymentMethod: paymentMethod || 'bank_transfer',
+        bankDetails: bankDetails || {},
+        status: 'pending'
+      }).returning();
+      
+      res.json(withdrawal);
+    } catch (error) {
+      console.error("Error creating withdrawal:", error);
+      res.status(500).json({ message: "Failed to create withdrawal" });
+    }
+  });
+
+  // ===== SUPPORT TICKETS API (for users) =====
+  
+  // Get user's support tickets
+  app.get("/api/my/tickets", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const tickets = await db.select().from(supportTickets)
+        .where(eq(supportTickets.userId, userId))
+        .orderBy(desc(supportTickets.createdAt));
+      res.json(tickets);
+    } catch (error) {
+      console.error("Error fetching tickets:", error);
+      res.status(500).json({ message: "Failed to fetch tickets" });
+    }
+  });
+
+  // Get single ticket with replies
+  app.get("/api/my/tickets/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const ticketId = req.params.id;
+      
+      const [ticket] = await db.select().from(supportTickets)
+        .where(and(eq(supportTickets.id, ticketId), eq(supportTickets.userId, userId)));
+      
+      if (!ticket) {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+      
+      const replies = await db.select().from(ticketReplies)
+        .where(eq(ticketReplies.ticketId, ticketId))
+        .orderBy(asc(ticketReplies.createdAt));
+      
+      const repliesWithUsers = await Promise.all(
+        replies.map(async (reply) => {
+          const [user] = await db.select().from(profiles).where(eq(profiles.id, reply.userId));
+          return { ...reply, user };
+        })
+      );
+      
+      res.json({ ...ticket, replies: repliesWithUsers });
+    } catch (error) {
+      console.error("Error fetching ticket:", error);
+      res.status(500).json({ message: "Failed to fetch ticket" });
+    }
+  });
+
+  // Create a support ticket
+  app.post("/api/my/tickets", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { subject, description, category, priority } = req.body;
+      
+      if (!subject || !description) {
+        return res.status(400).json({ message: "Subject and description are required" });
+      }
+      
+      const [ticket] = await db.insert(supportTickets).values({
+        userId,
+        subject,
+        description,
+        category: category || 'general',
+        priority: priority || 'medium',
+        status: 'open'
+      }).returning();
+      
+      res.json(ticket);
+    } catch (error) {
+      console.error("Error creating ticket:", error);
+      res.status(500).json({ message: "Failed to create ticket" });
+    }
+  });
+
+  // Reply to a ticket
+  app.post("/api/my/tickets/:id/reply", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const ticketId = req.params.id;
+      const { message } = req.body;
+      
+      const [ticket] = await db.select().from(supportTickets)
+        .where(and(eq(supportTickets.id, ticketId), eq(supportTickets.userId, userId)));
+      
+      if (!ticket) {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+      
+      if (ticket.status === 'closed') {
+        return res.status(400).json({ message: "Cannot reply to closed ticket" });
+      }
+      
+      const [reply] = await db.insert(ticketReplies).values({
+        ticketId,
+        userId,
+        message,
+        isAdminReply: false
+      }).returning();
+      
+      await db.update(supportTickets)
+        .set({ status: 'pending', updatedAt: new Date() })
+        .where(eq(supportTickets.id, ticketId));
+      
+      res.json(reply);
+    } catch (error) {
+      console.error("Error replying to ticket:", error);
+      res.status(500).json({ message: "Failed to reply to ticket" });
+    }
+  });
+
+  // ===== TRANSACTIONS API =====
+  
+  // Get user's transactions (all payments and withdrawals)
+  app.get("/api/my/transactions", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Get payments
+      const incomingPayments = await db.select().from(payments)
+        .where(eq(payments.toProfileId, userId));
+      const outgoingPayments = await db.select().from(payments)
+        .where(eq(payments.fromProfileId, userId));
+      
+      // Get withdrawals
+      const userWithdrawals = await db.select().from(withdrawals)
+        .where(eq(withdrawals.userId, userId));
+      
+      // Get service orders
+      const creatorOrders = await db.select().from(serviceOrders)
+        .where(eq(serviceOrders.creatorId, userId));
+      const brandOrders = await db.select().from(serviceOrders)
+        .where(eq(serviceOrders.brandId, userId));
+      
+      // Combine and format transactions
+      const transactions: any[] = [];
+      
+      incomingPayments.forEach(p => {
+        transactions.push({
+          id: p.id,
+          type: 'payment_received',
+          amount: parseFloat(p.amount || '0'),
+          currency: p.currency,
+          status: p.status,
+          description: 'Campaign payment received',
+          date: p.createdAt
+        });
+      });
+      
+      outgoingPayments.forEach(p => {
+        transactions.push({
+          id: p.id,
+          type: 'payment_sent',
+          amount: -parseFloat(p.amount || '0'),
+          currency: p.currency,
+          status: p.status,
+          description: 'Campaign payment sent',
+          date: p.createdAt
+        });
+      });
+      
+      userWithdrawals.forEach(w => {
+        transactions.push({
+          id: w.id,
+          type: 'withdrawal',
+          amount: -parseFloat(w.amount || '0'),
+          currency: w.currency,
+          status: w.status,
+          description: 'Withdrawal to ' + (w.paymentMethod || 'bank'),
+          date: w.createdAt
+        });
+      });
+      
+      creatorOrders.filter(o => o.status === 'completed').forEach(o => {
+        transactions.push({
+          id: o.id,
+          type: 'service_earning',
+          amount: parseFloat(o.amount || '0'),
+          currency: o.currency,
+          status: 'completed',
+          description: 'Service order completed',
+          date: o.completedAt || o.createdAt
+        });
+      });
+      
+      brandOrders.forEach(o => {
+        transactions.push({
+          id: o.id,
+          type: 'service_purchase',
+          amount: -parseFloat(o.amount || '0'),
+          currency: o.currency,
+          status: o.status,
+          description: 'Service purchase',
+          date: o.createdAt
+        });
+      });
+      
+      // Sort by date descending
+      transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      
+      res.json(transactions);
+    } catch (error) {
+      console.error("Error fetching transactions:", error);
+      res.status(500).json({ message: "Failed to fetch transactions" });
+    }
+  });
+
+  // Get enhanced dashboard stats
+  app.get("/api/my/enhanced-stats", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const [userProfile] = await db.select().from(profiles).where(eq(profiles.id, userId));
+      
+      // Get balance info
+      const earnedPayments = await db.select().from(payments)
+        .where(and(eq(payments.toProfileId, userId), eq(payments.status, 'released')));
+      const totalEarned = earnedPayments.reduce((sum, p) => sum + parseFloat(p.amount || '0'), 0);
+      
+      const completedWithdrawals = await db.select().from(withdrawals)
+        .where(and(eq(withdrawals.userId, userId), eq(withdrawals.status, 'completed')));
+      const totalWithdrawn = completedWithdrawals.reduce((sum, w) => sum + parseFloat(w.amount || '0'), 0);
+      
+      const serviceEarnings = await db.select().from(serviceOrders)
+        .where(and(eq(serviceOrders.creatorId, userId), eq(serviceOrders.status, 'completed')));
+      const serviceTotal = serviceEarnings.reduce((sum, o) => sum + parseFloat(o.amount || '0'), 0);
+      
+      // Get services count
+      const userServices = await db.select().from(creatorServices)
+        .where(eq(creatorServices.creatorId, userId));
+      
+      // Get orders
+      const creatorOrdersList = await db.select().from(serviceOrders)
+        .where(eq(serviceOrders.creatorId, userId));
+      const brandOrdersList = await db.select().from(serviceOrders)
+        .where(eq(serviceOrders.brandId, userId));
+      
+      // Get hirings (proposals/applications)
+      const creatorApplications = await db.select().from(campaignApplications)
+        .where(eq(campaignApplications.creatorId, userId));
+      const brandProposals = await db.select().from(proposals)
+        .where(eq(proposals.brandId, userId));
+      
+      // Get all transactions for count
+      const allPayments = await db.select().from(payments)
+        .where(or(eq(payments.toProfileId, userId), eq(payments.fromProfileId, userId)));
+      const allWithdrawals = await db.select().from(withdrawals)
+        .where(eq(withdrawals.userId, userId));
+      
+      const totalTransactions = allPayments.length + allWithdrawals.length + creatorOrdersList.length + brandOrdersList.length;
+      
+      // Order status breakdown
+      const orders = userProfile?.role === 'brand' ? brandOrdersList : creatorOrdersList;
+      const ordersByStatus: Record<string, number> = {};
+      orders.forEach(o => {
+        ordersByStatus[o.status || 'pending'] = (ordersByStatus[o.status || 'pending'] || 0) + 1;
+      });
+      
+      // Hiring status breakdown
+      const hirings = userProfile?.role === 'brand' ? brandProposals : creatorApplications;
+      const hiringsByStatus: Record<string, number> = {};
+      hirings.forEach((h: any) => {
+        hiringsByStatus[h.status || 'pending'] = (hiringsByStatus[h.status || 'pending'] || 0) + 1;
+      });
+      
+      res.json({
+        currentBalance: Math.max(0, totalEarned + serviceTotal - totalWithdrawn),
+        totalWithdrawn,
+        totalTransactions,
+        totalHirings: hirings.length,
+        totalOrders: orders.length,
+        totalServices: userServices.length,
+        ordersByStatus,
+        hiringsByStatus,
+        currency: 'USD'
+      });
+    } catch (error) {
+      console.error("Error fetching enhanced stats:", error);
+      res.status(500).json({ message: "Failed to fetch stats" });
     }
   });
 }

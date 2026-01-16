@@ -77,3 +77,13 @@ Paystack is integrated for processing African payments (NGN, GHS, ZAR, USD), han
 - **System Settings**: Configurable toggles for maintenance mode, new user registration, email verification requirements, and KYC requirements for payouts
 - **Database Schema**: Extended profiles table with accountStatus, emailVerified, mobileVerified, kycStatus fields; added support_tickets, ticket_replies, notifications, notification_templates, and system_settings tables
 - **API Routes**: Complete backend at `/api/admin/*` for user actions (suspend/ban/activate), KYC management, ticket handling, bulk notifications, system settings CRUD, and comprehensive platform reports
+
+### January 2026 - Creator Dashboard Monetization Features
+- **Services Marketplace**: Full CRUD for creator services with status management (draft/active/paused/archived), pricing, delivery time, and category options
+- **Orders Tracking**: Table view of service orders from brands with status badges (pending/accepted/in_progress/delivered/completed)
+- **Withdrawal System**: Balance dashboard showing available balance, total earned, total withdrawn, and pending withdrawals; withdrawal request modal with payment method selection (bank_transfer/paystack/mobile_money)
+- **Transactions History**: Unified transaction view with earnings, withdrawals, and payments with positive/negative amount indicators
+- **Support Tickets**: Two-panel ticket system with ticket list and detail view, create ticket modal, reply functionality for ongoing tickets
+- **DashboardTab Extension**: Added 'services' | 'orders' | 'withdraw' | 'transactions' | 'support' tab types
+- **State Management**: Separate state for each feature section with proper useEffect triggers when tabs are selected
+- **Role Guards**: Creator-only tabs are properly guarded with `!isBrand` checks for services, orders, withdraw tabs

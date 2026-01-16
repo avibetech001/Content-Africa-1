@@ -109,6 +109,46 @@ export const DashboardPage: React.FC = () => {
     lessons: '1'
   });
 
+  // Services state
+  const [myServices, setMyServices] = useState<any[]>([]);
+  const [loadingServices, setLoadingServices] = useState(false);
+  const [showCreateService, setShowCreateService] = useState(false);
+  const [creatingService, setCreatingService] = useState(false);
+  const [editingService, setEditingService] = useState<any>(null);
+  const [newService, setNewService] = useState({
+    title: '', description: '', category: 'content_creation', price: '',
+    currency: 'USD', deliveryTime: '', revisions: '1', requirements: '', status: 'draft'
+  });
+
+  // Orders state
+  const [myOrders, setMyOrders] = useState<any[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+
+  // Withdraw state
+  const [myWithdrawals, setMyWithdrawals] = useState<any[]>([]);
+  const [loadingWithdrawals, setLoadingWithdrawals] = useState(false);
+  const [balanceData, setBalanceData] = useState<any>({ availableBalance: 0, totalEarned: 0, totalWithdrawn: 0, pendingWithdrawals: 0 });
+  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+  const [withdrawAmount, setWithdrawAmount] = useState('');
+  const [withdrawMethod, setWithdrawMethod] = useState('bank_transfer');
+  const [processingWithdraw, setProcessingWithdraw] = useState(false);
+
+  // Transactions state
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [loadingTransactions, setLoadingTransactions] = useState(false);
+
+  // Support tickets state
+  const [myTickets, setMyTickets] = useState<any[]>([]);
+  const [loadingTickets, setLoadingTickets] = useState(false);
+  const [selectedTicket, setSelectedTicket] = useState<any>(null);
+  const [showNewTicket, setShowNewTicket] = useState(false);
+  const [newTicket, setNewTicket] = useState({ subject: '', description: '', category: 'general', priority: 'medium' });
+  const [ticketReply, setTicketReply] = useState('');
+  const [creatingTicket, setCreatingTicket] = useState(false);
+
+  // Enhanced stats
+  const [enhancedStats, setEnhancedStats] = useState<any>(null);
+
   const isBrand = userRole === 'brand';
 
   useEffect(() => {
@@ -258,6 +298,210 @@ export const DashboardPage: React.FC = () => {
       loadMyCourses();
     }
   }, [dashboardTab]);
+
+  // Load services
+  useEffect(() => {
+    const loadServices = async () => {
+      setLoadingServices(true);
+      try {
+        const response = await fetch('/api/my/services', { credentials: 'include' });
+        if (response.ok) setMyServices(await response.json());
+      } catch (err) { console.error('Failed to load services:', err); }
+      finally { setLoadingServices(false); }
+    };
+    if (dashboardTab === 'services') loadServices();
+  }, [dashboardTab]);
+
+  // Load orders
+  useEffect(() => {
+    const loadOrders = async () => {
+      setLoadingOrders(true);
+      try {
+        const response = await fetch('/api/my/orders', { credentials: 'include' });
+        if (response.ok) setMyOrders(await response.json());
+      } catch (err) { console.error('Failed to load orders:', err); }
+      finally { setLoadingOrders(false); }
+    };
+    if (dashboardTab === 'orders') loadOrders();
+  }, [dashboardTab]);
+
+  // Load withdrawals and balance
+  useEffect(() => {
+    const loadWithdrawData = async () => {
+      setLoadingWithdrawals(true);
+      try {
+        const [wRes, bRes] = await Promise.all([
+          fetch('/api/my/withdrawals', { credentials: 'include' }),
+          fetch('/api/my/balance', { credentials: 'include' })
+        ]);
+        if (wRes.ok) setMyWithdrawals(await wRes.json());
+        if (bRes.ok) setBalanceData(await bRes.json());
+      } catch (err) { console.error('Failed to load withdrawal data:', err); }
+      finally { setLoadingWithdrawals(false); }
+    };
+    if (dashboardTab === 'withdraw') loadWithdrawData();
+  }, [dashboardTab]);
+
+  // Load transactions
+  useEffect(() => {
+    const loadTransactions = async () => {
+      setLoadingTransactions(true);
+      try {
+        const response = await fetch('/api/my/transactions', { credentials: 'include' });
+        if (response.ok) setTransactions(await response.json());
+      } catch (err) { console.error('Failed to load transactions:', err); }
+      finally { setLoadingTransactions(false); }
+    };
+    if (dashboardTab === 'transactions') loadTransactions();
+  }, [dashboardTab]);
+
+  // Load support tickets
+  useEffect(() => {
+    const loadTickets = async () => {
+      setLoadingTickets(true);
+      try {
+        const response = await fetch('/api/my/tickets', { credentials: 'include' });
+        if (response.ok) setMyTickets(await response.json());
+      } catch (err) { console.error('Failed to load tickets:', err); }
+      finally { setLoadingTickets(false); }
+    };
+    if (dashboardTab === 'support') loadTickets();
+  }, [dashboardTab]);
+
+  // Load enhanced stats on dashboard
+  useEffect(() => {
+    const loadEnhancedStats = async () => {
+      try {
+        const response = await fetch('/api/my/enhanced-stats', { credentials: 'include' });
+        if (response.ok) setEnhancedStats(await response.json());
+      } catch (err) { console.error('Failed to load enhanced stats:', err); }
+    };
+    if (dashboardTab === 'dashboard') loadEnhancedStats();
+  }, [dashboardTab]);
+
+  // Service handlers
+  const handleCreateService = async () => {
+    if (!newService.title || !newService.price) {
+      alert('Please provide a title and price'); return;
+    }
+    setCreatingService(true);
+    try {
+      const response = await fetch('/api/my/services', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newService)
+      });
+      if (response.ok) {
+        const service = await response.json();
+        setMyServices(prev => [service, ...prev]);
+        setShowCreateService(false);
+        setNewService({ title: '', description: '', category: 'content_creation', price: '', currency: 'USD', deliveryTime: '', revisions: '1', requirements: '', status: 'draft' });
+      }
+    } catch (err) { console.error('Failed to create service:', err); }
+    finally { setCreatingService(false); }
+  };
+
+  const handleUpdateService = async () => {
+    if (!editingService) return;
+    try {
+      const response = await fetch(`/api/my/services/${editingService.id}`, {
+        method: 'PUT', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editingService)
+      });
+      if (response.ok) {
+        const updated = await response.json();
+        setMyServices(prev => prev.map(s => s.id === updated.id ? updated : s));
+        setEditingService(null);
+        // Refetch to ensure data consistency
+        const refreshRes = await fetch('/api/my/services', { credentials: 'include' });
+        if (refreshRes.ok) setMyServices(await refreshRes.json());
+      }
+    } catch (err) { console.error('Failed to update service:', err); }
+  };
+
+  const handleDeleteService = async (serviceId: string) => {
+    if (!confirm('Delete this service?')) return;
+    try {
+      const response = await fetch(`/api/my/services/${serviceId}`, { method: 'DELETE', credentials: 'include' });
+      if (response.ok) setMyServices(prev => prev.filter(s => s.id !== serviceId));
+    } catch (err) { console.error('Failed to delete service:', err); }
+  };
+
+  // Withdrawal handler
+  const handleWithdraw = async () => {
+    if (!withdrawAmount || parseFloat(withdrawAmount) <= 0) {
+      alert('Please enter a valid amount'); return;
+    }
+    if (parseFloat(withdrawAmount) > balanceData.availableBalance) {
+      alert('Insufficient balance'); return;
+    }
+    setProcessingWithdraw(true);
+    try {
+      const response = await fetch('/api/my/withdrawals', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: withdrawAmount, paymentMethod: withdrawMethod })
+      });
+      if (response.ok) {
+        const withdrawal = await response.json();
+        setMyWithdrawals(prev => [withdrawal, ...prev]);
+        setBalanceData((prev: any) => ({
+          ...prev,
+          availableBalance: prev.availableBalance - parseFloat(withdrawAmount),
+          pendingWithdrawals: prev.pendingWithdrawals + parseFloat(withdrawAmount)
+        }));
+        setShowWithdrawModal(false);
+        setWithdrawAmount('');
+        alert('Withdrawal request submitted successfully!');
+      }
+    } catch (err) { console.error('Failed to submit withdrawal:', err); alert('Failed to submit withdrawal'); }
+    finally { setProcessingWithdraw(false); }
+  };
+
+  // Ticket handlers
+  const handleCreateTicket = async () => {
+    if (!newTicket.subject || !newTicket.description) {
+      alert('Please provide subject and description'); return;
+    }
+    setCreatingTicket(true);
+    try {
+      const response = await fetch('/api/my/tickets', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newTicket)
+      });
+      if (response.ok) {
+        const ticket = await response.json();
+        setMyTickets(prev => [ticket, ...prev]);
+        setShowNewTicket(false);
+        setNewTicket({ subject: '', description: '', category: 'general', priority: 'medium' });
+      }
+    } catch (err) { console.error('Failed to create ticket:', err); }
+    finally { setCreatingTicket(false); }
+  };
+
+  const loadTicketDetails = async (ticketId: string) => {
+    try {
+      const response = await fetch(`/api/my/tickets/${ticketId}`, { credentials: 'include' });
+      if (response.ok) setSelectedTicket(await response.json());
+    } catch (err) { console.error('Failed to load ticket:', err); }
+  };
+
+  const handleTicketReply = async () => {
+    if (!selectedTicket || !ticketReply.trim()) return;
+    try {
+      const response = await fetch(`/api/my/tickets/${selectedTicket.id}/reply`, {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: ticketReply })
+      });
+      if (response.ok) {
+        await loadTicketDetails(selectedTicket.id);
+        setTicketReply('');
+      }
+    } catch (err) { console.error('Failed to reply to ticket:', err); }
+  };
 
   const handleCreateCourse = async () => {
     if (!newCourse.title || !newCourse.description) {
@@ -2167,6 +2411,341 @@ export const DashboardPage: React.FC = () => {
       );
     }
 
+    // Services tab for creators
+    if (!isBrand && dashboardTab === 'services') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">My <span className="text-primary">Services</span></h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Manage the services you offer to brands</p>
+            </div>
+            <button onClick={() => setShowCreateService(true)} className="flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-white font-bold text-sm hover:bg-primary/90 transition-all">
+              <span className="material-symbols-outlined text-lg">add</span>Create Service
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white dark:bg-surface-card rounded-xl p-4 border border-slate-200 dark:border-white/10">
+              <p className="text-2xl font-bold text-slate-900 dark:text-white">{myServices.length}</p>
+              <p className="text-sm text-slate-500 dark:text-zinc-400">Total Services</p>
+            </div>
+            <div className="bg-white dark:bg-surface-card rounded-xl p-4 border border-slate-200 dark:border-white/10">
+              <p className="text-2xl font-bold text-emerald-600">{myServices.filter(s => s.status === 'active').length}</p>
+              <p className="text-sm text-slate-500 dark:text-zinc-400">Active</p>
+            </div>
+            <div className="bg-white dark:bg-surface-card rounded-xl p-4 border border-slate-200 dark:border-white/10">
+              <p className="text-2xl font-bold text-slate-900 dark:text-white">{myServices.reduce((sum, s) => sum + parseInt(s.totalOrders || '0'), 0)}</p>
+              <p className="text-sm text-slate-500 dark:text-zinc-400">Total Orders</p>
+            </div>
+            <div className="bg-white dark:bg-surface-card rounded-xl p-4 border border-slate-200 dark:border-white/10">
+              <p className="text-2xl font-bold text-primary">${myServices.reduce((sum, s) => sum + parseFloat(s.totalEarnings || '0'), 0).toLocaleString()}</p>
+              <p className="text-sm text-slate-500 dark:text-zinc-400">Total Earnings</p>
+            </div>
+          </div>
+
+          {loadingServices ? (
+            <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div></div>
+          ) : myServices.length === 0 ? (
+            <div className="bg-white dark:bg-surface-card rounded-2xl p-12 text-center border border-slate-200 dark:border-white/10">
+              <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-600 mb-4 block">storefront</span>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">No services yet</h3>
+              <p className="text-slate-500 dark:text-zinc-400 mb-4">Create your first service to start receiving orders from brands</p>
+              <button onClick={() => setShowCreateService(true)} className="px-6 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-all">Create Your First Service</button>
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {myServices.map((service) => (
+                <div key={service.id} className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/10 overflow-hidden">
+                  <div className="p-5">
+                    <div className="flex justify-between items-start mb-3">
+                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${service.status === 'active' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' : service.status === 'paused' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-zinc-400'}`}>{service.status}</span>
+                      <div className="flex gap-1">
+                        <button onClick={() => setEditingService(service)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 text-slate-500 dark:text-zinc-400"><span className="material-symbols-outlined text-sm">edit</span></button>
+                        <button onClick={() => handleDeleteService(service.id)} className="p-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/20 text-red-500"><span className="material-symbols-outlined text-sm">delete</span></button>
+                      </div>
+                    </div>
+                    <h3 className="font-bold text-slate-900 dark:text-white mb-2 line-clamp-1">{service.title}</h3>
+                    <p className="text-sm text-slate-500 dark:text-zinc-400 mb-3 line-clamp-2">{service.description}</p>
+                    <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-white/10">
+                      <p className="text-lg font-bold text-primary">${parseFloat(service.price || '0').toLocaleString()}</p>
+                      <p className="text-xs text-slate-400 dark:text-zinc-500">{service.deliveryTime || 'No deadline'}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {(showCreateService || editingService) && (
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-white dark:bg-surface-card rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto border border-slate-200 dark:border-white/10">
+                <div className="p-6 border-b border-slate-100 dark:border-white/10">
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">{editingService ? 'Edit Service' : 'Create New Service'}</h3>
+                </div>
+                <div className="p-6 space-y-4">
+                  <div><label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Title</label><input type="text" value={editingService?.title || newService.title} onChange={(e) => editingService ? setEditingService({...editingService, title: e.target.value}) : setNewService({...newService, title: e.target.value})} className="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white" placeholder="e.g., Instagram Reel Creation" /></div>
+                  <div><label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Description</label><textarea value={editingService?.description || newService.description} onChange={(e) => editingService ? setEditingService({...editingService, description: e.target.value}) : setNewService({...newService, description: e.target.value})} className="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white h-24 resize-none" placeholder="Describe your service..." /></div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div><label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Price ($)</label><input type="number" value={editingService?.price || newService.price} onChange={(e) => editingService ? setEditingService({...editingService, price: e.target.value}) : setNewService({...newService, price: e.target.value})} className="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white" /></div>
+                    <div><label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Delivery Time</label><input type="text" value={editingService?.deliveryTime || newService.deliveryTime} onChange={(e) => editingService ? setEditingService({...editingService, deliveryTime: e.target.value}) : setNewService({...newService, deliveryTime: e.target.value})} className="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white" placeholder="e.g., 3 days" /></div>
+                  </div>
+                  <div><label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Category</label><select value={editingService?.category || newService.category} onChange={(e) => editingService ? setEditingService({...editingService, category: e.target.value}) : setNewService({...newService, category: e.target.value})} className="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"><option value="content_creation">Content Creation</option><option value="social_media">Social Media</option><option value="photography">Photography</option><option value="video">Video Production</option><option value="writing">Writing</option><option value="consulting">Consulting</option><option value="other">Other</option></select></div>
+                  <div><label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Status</label><select value={editingService?.status || newService.status} onChange={(e) => editingService ? setEditingService({...editingService, status: e.target.value}) : setNewService({...newService, status: e.target.value})} className="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"><option value="draft">Draft</option><option value="active">Active</option><option value="paused">Paused</option></select></div>
+                </div>
+                <div className="p-6 border-t border-slate-100 dark:border-white/10 flex gap-3">
+                  <button onClick={() => { setShowCreateService(false); setEditingService(null); setNewService({ title: '', description: '', category: 'content_creation', price: '', currency: 'USD', deliveryTime: '', revisions: '1', requirements: '', status: 'draft' }); }} className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400 font-bold">Cancel</button>
+                  <button onClick={editingService ? handleUpdateService : handleCreateService} disabled={creatingService} className="flex-1 py-3 rounded-xl bg-primary text-white font-bold disabled:opacity-50">{creatingService ? 'Saving...' : editingService ? 'Update' : 'Create'}</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // Orders tab for creators
+    if (!isBrand && dashboardTab === 'orders') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div>
+            <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">My <span className="text-primary">Orders</span></h2>
+            <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Track orders from brands who hired your services</p>
+          </div>
+
+          {loadingOrders ? (
+            <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div></div>
+          ) : myOrders.length === 0 ? (
+            <div className="bg-white dark:bg-surface-card rounded-2xl p-12 text-center border border-slate-200 dark:border-white/10">
+              <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-600 mb-4 block">shopping_bag</span>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">No orders yet</h3>
+              <p className="text-slate-500 dark:text-zinc-400">When brands order your services, they'll appear here</p>
+            </div>
+          ) : (
+            <div className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/10 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead><tr className="border-b border-slate-100 dark:border-white/10"><th className="text-left p-4 text-sm font-semibold text-slate-500 dark:text-zinc-400">Order</th><th className="text-left p-4 text-sm font-semibold text-slate-500 dark:text-zinc-400">Brand</th><th className="text-left p-4 text-sm font-semibold text-slate-500 dark:text-zinc-400">Amount</th><th className="text-left p-4 text-sm font-semibold text-slate-500 dark:text-zinc-400">Status</th><th className="text-left p-4 text-sm font-semibold text-slate-500 dark:text-zinc-400">Date</th></tr></thead>
+                  <tbody>
+                    {myOrders.map((order) => (
+                      <tr key={order.id} className="border-b border-slate-50 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5">
+                        <td className="p-4"><p className="font-medium text-slate-900 dark:text-white">{order.service?.title || 'Service'}</p><p className="text-xs text-slate-400 dark:text-zinc-500">#{order.id.slice(0, 8)}</p></td>
+                        <td className="p-4 text-sm text-slate-600 dark:text-zinc-400">{order.brand?.fullName || order.brand?.full_name || 'Brand'}</td>
+                        <td className="p-4 font-bold text-slate-900 dark:text-white">${parseFloat(order.amount || '0').toLocaleString()}</td>
+                        <td className="p-4"><span className={`text-xs px-2 py-1 rounded-full font-medium ${order.status === 'completed' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' : order.status === 'in_progress' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' : order.status === 'cancelled' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' : 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'}`}>{order.status}</span></td>
+                        <td className="p-4 text-sm text-slate-500 dark:text-zinc-400">{new Date(order.createdAt).toLocaleDateString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // Withdraw tab for creators
+    if (!isBrand && dashboardTab === 'withdraw') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Withdraw <span className="text-primary">Money</span></h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Request withdrawal of your earnings</p>
+            </div>
+            <button onClick={() => setShowWithdrawModal(true)} disabled={balanceData.availableBalance <= 0} className="flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-white font-bold text-sm hover:bg-primary/90 transition-all disabled:opacity-50">
+              <span className="material-symbols-outlined text-lg">account_balance_wallet</span>Withdraw Funds
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-gradient-to-br from-primary to-primary/80 rounded-xl p-5 text-white">
+              <p className="text-white/80 text-sm mb-1">Available Balance</p>
+              <p className="text-3xl font-bold">${balanceData.availableBalance?.toLocaleString() || '0.00'}</p>
+            </div>
+            <div className="bg-white dark:bg-surface-card rounded-xl p-5 border border-slate-200 dark:border-white/10">
+              <p className="text-slate-500 dark:text-zinc-400 text-sm mb-1">Total Earned</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white">${balanceData.totalEarned?.toLocaleString() || '0.00'}</p>
+            </div>
+            <div className="bg-white dark:bg-surface-card rounded-xl p-5 border border-slate-200 dark:border-white/10">
+              <p className="text-slate-500 dark:text-zinc-400 text-sm mb-1">Total Withdrawn</p>
+              <p className="text-2xl font-bold text-emerald-600">${balanceData.totalWithdrawn?.toLocaleString() || '0.00'}</p>
+            </div>
+            <div className="bg-white dark:bg-surface-card rounded-xl p-5 border border-slate-200 dark:border-white/10">
+              <p className="text-slate-500 dark:text-zinc-400 text-sm mb-1">Pending</p>
+              <p className="text-2xl font-bold text-amber-600">${balanceData.pendingWithdrawals?.toLocaleString() || '0.00'}</p>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/10">
+            <div className="p-5 border-b border-slate-100 dark:border-white/10"><h3 className="font-bold text-slate-900 dark:text-white">Withdrawal History</h3></div>
+            {loadingWithdrawals ? (
+              <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div></div>
+            ) : myWithdrawals.length === 0 ? (
+              <div className="p-8 text-center"><span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-600 mb-2 block">receipt_long</span><p className="text-slate-500 dark:text-zinc-400">No withdrawals yet</p></div>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-white/10">
+                {myWithdrawals.map((w) => (
+                  <div key={w.id} className="p-4 flex items-center justify-between">
+                    <div>
+                      <p className="font-medium text-slate-900 dark:text-white">${parseFloat(w.amount).toLocaleString()}</p>
+                      <p className="text-xs text-slate-400 dark:text-zinc-500">{new Date(w.createdAt).toLocaleDateString()} • {w.paymentMethod}</p>
+                    </div>
+                    <span className={`text-xs px-2 py-1 rounded-full font-medium ${w.status === 'completed' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' : w.status === 'failed' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' : 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'}`}>{w.status}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {showWithdrawModal && (
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-white dark:bg-surface-card rounded-2xl w-full max-w-md border border-slate-200 dark:border-white/10">
+                <div className="p-6 border-b border-slate-100 dark:border-white/10"><h3 className="text-xl font-bold text-slate-900 dark:text-white">Withdraw Funds</h3></div>
+                <div className="p-6 space-y-4">
+                  <div className="p-4 bg-slate-50 dark:bg-zinc-900 rounded-xl"><p className="text-sm text-slate-500 dark:text-zinc-400">Available Balance</p><p className="text-2xl font-bold text-slate-900 dark:text-white">${balanceData.availableBalance?.toLocaleString()}</p></div>
+                  <div><label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Amount ($)</label><input type="number" value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} max={balanceData.availableBalance} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-lg" placeholder="0.00" /></div>
+                  <div><label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Payment Method</label><select value={withdrawMethod} onChange={(e) => setWithdrawMethod(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"><option value="bank_transfer">Bank Transfer</option><option value="paystack">Paystack</option><option value="mobile_money">Mobile Money</option></select></div>
+                </div>
+                <div className="p-6 border-t border-slate-100 dark:border-white/10 flex gap-3">
+                  <button onClick={() => { setShowWithdrawModal(false); setWithdrawAmount(''); }} className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400 font-bold">Cancel</button>
+                  <button onClick={handleWithdraw} disabled={processingWithdraw || !withdrawAmount} className="flex-1 py-3 rounded-xl bg-primary text-white font-bold disabled:opacity-50">{processingWithdraw ? 'Processing...' : 'Withdraw'}</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // Transactions tab (available for both creators and brands)
+    if (dashboardTab === 'transactions') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div>
+            <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Transaction <span className="text-primary">History</span></h2>
+            <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">All your payments, earnings, and withdrawals</p>
+          </div>
+
+          {loadingTransactions ? (
+            <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div></div>
+          ) : transactions.length === 0 ? (
+            <div className="bg-white dark:bg-surface-card rounded-2xl p-12 text-center border border-slate-200 dark:border-white/10">
+              <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-600 mb-4 block">receipt_long</span>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">No transactions yet</h3>
+              <p className="text-slate-500 dark:text-zinc-400">Your transaction history will appear here</p>
+            </div>
+          ) : (
+            <div className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/10 divide-y divide-slate-100 dark:divide-white/10">
+              {transactions.map((tx) => (
+                <div key={tx.id} className="p-4 flex items-center gap-4">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${tx.amount >= 0 ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400' : 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400'}`}>
+                    <span className="material-symbols-outlined">{tx.amount >= 0 ? 'arrow_downward' : 'arrow_upward'}</span>
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-medium text-slate-900 dark:text-white">{tx.description}</p>
+                    <p className="text-xs text-slate-400 dark:text-zinc-500">{new Date(tx.date).toLocaleDateString()}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className={`font-bold ${tx.amount >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{tx.amount >= 0 ? '+' : ''}${Math.abs(tx.amount).toLocaleString()}</p>
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${tx.status === 'completed' || tx.status === 'released' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' : 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'}`}>{tx.status}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // Support tickets tab
+    if (dashboardTab === 'support') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Support <span className="text-primary">Tickets</span></h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Get help from our support team</p>
+            </div>
+            <button onClick={() => setShowNewTicket(true)} className="flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-white font-bold text-sm hover:bg-primary/90 transition-all">
+              <span className="material-symbols-outlined text-lg">add</span>New Ticket
+            </button>
+          </div>
+
+          <div className="grid lg:grid-cols-2 gap-6">
+            <div className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/10">
+              <div className="p-5 border-b border-slate-100 dark:border-white/10"><h3 className="font-bold text-slate-900 dark:text-white">My Tickets</h3></div>
+              {loadingTickets ? (
+                <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div></div>
+              ) : myTickets.length === 0 ? (
+                <div className="p-8 text-center"><span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-600 mb-2 block">confirmation_number</span><p className="text-slate-500 dark:text-zinc-400">No tickets yet</p></div>
+              ) : (
+                <div className="divide-y divide-slate-100 dark:divide-white/10 max-h-[400px] overflow-y-auto">
+                  {myTickets.map((ticket) => (
+                    <button key={ticket.id} onClick={() => loadTicketDetails(ticket.id)} className={`w-full p-4 text-left hover:bg-slate-50 dark:hover:bg-white/5 transition-colors ${selectedTicket?.id === ticket.id ? 'bg-primary/5' : ''}`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-medium text-slate-900 dark:text-white line-clamp-1">{ticket.subject}</p>
+                        <span className={`shrink-0 text-xs px-2 py-0.5 rounded-full ${ticket.status === 'open' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' : ticket.status === 'answered' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' : ticket.status === 'closed' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' : 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'}`}>{ticket.status}</span>
+                      </div>
+                      <p className="text-xs text-slate-400 dark:text-zinc-500 mt-1">{new Date(ticket.createdAt).toLocaleDateString()}</p>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/10">
+              <div className="p-5 border-b border-slate-100 dark:border-white/10"><h3 className="font-bold text-slate-900 dark:text-white">Ticket Details</h3></div>
+              {selectedTicket ? (
+                <div className="p-5 space-y-4">
+                  <div className="p-4 bg-slate-50 dark:bg-zinc-900 rounded-xl">
+                    <h4 className="font-bold text-slate-900 dark:text-white">{selectedTicket.subject}</h4>
+                    <p className="text-sm text-slate-600 dark:text-zinc-400 mt-2">{selectedTicket.description}</p>
+                    <div className="flex gap-2 mt-3"><span className="text-xs px-2 py-0.5 rounded bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-zinc-400">{selectedTicket.category}</span><span className="text-xs px-2 py-0.5 rounded bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-zinc-400">{selectedTicket.priority}</span></div>
+                  </div>
+                  <div className="space-y-3 max-h-40 overflow-y-auto">
+                    {selectedTicket.replies?.map((reply: any) => (
+                      <div key={reply.id} className={`p-3 rounded-lg ${reply.isAdminReply || reply.is_admin_reply ? 'bg-primary/10 ml-4' : 'bg-slate-50 dark:bg-zinc-900 mr-4'}`}>
+                        <p className="text-sm text-slate-700 dark:text-zinc-300">{reply.message}</p>
+                        <p className="text-xs text-slate-400 dark:text-zinc-500 mt-1">{reply.user?.fullName || reply.user?.full_name || 'Support'} • {new Date(reply.createdAt).toLocaleString()}</p>
+                      </div>
+                    ))}
+                  </div>
+                  {selectedTicket.status !== 'closed' && (
+                    <div className="flex gap-2">
+                      <input type="text" value={ticketReply} onChange={(e) => setTicketReply(e.target.value)} className="flex-1 px-4 py-2 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-sm" placeholder="Type your reply..." />
+                      <button onClick={handleTicketReply} disabled={!ticketReply.trim()} className="px-4 py-2 bg-primary text-white rounded-lg font-medium disabled:opacity-50">Send</button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="p-8 text-center"><span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-600 mb-2 block">mail</span><p className="text-slate-500 dark:text-zinc-400">Select a ticket to view details</p></div>
+              )}
+            </div>
+          </div>
+
+          {showNewTicket && (
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-white dark:bg-surface-card rounded-2xl w-full max-w-md border border-slate-200 dark:border-white/10">
+                <div className="p-6 border-b border-slate-100 dark:border-white/10"><h3 className="text-xl font-bold text-slate-900 dark:text-white">Open New Ticket</h3></div>
+                <div className="p-6 space-y-4">
+                  <div><label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Subject</label><input type="text" value={newTicket.subject} onChange={(e) => setNewTicket({...newTicket, subject: e.target.value})} className="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white" placeholder="Brief summary of your issue" /></div>
+                  <div><label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Category</label><select value={newTicket.category} onChange={(e) => setNewTicket({...newTicket, category: e.target.value})} className="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"><option value="general">General</option><option value="payment">Payment</option><option value="campaign">Campaign</option><option value="technical">Technical</option><option value="account">Account</option><option value="other">Other</option></select></div>
+                  <div><label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Priority</label><select value={newTicket.priority} onChange={(e) => setNewTicket({...newTicket, priority: e.target.value})} className="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+                  <div><label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Description</label><textarea value={newTicket.description} onChange={(e) => setNewTicket({...newTicket, description: e.target.value})} className="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white h-32 resize-none" placeholder="Describe your issue in detail..." /></div>
+                </div>
+                <div className="p-6 border-t border-slate-100 dark:border-white/10 flex gap-3">
+                  <button onClick={() => { setShowNewTicket(false); setNewTicket({ subject: '', description: '', category: 'general', priority: 'medium' }); }} className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400 font-bold">Cancel</button>
+                  <button onClick={handleCreateTicket} disabled={creatingTicket} className="flex-1 py-3 rounded-xl bg-primary text-white font-bold disabled:opacity-50">{creatingTicket ? 'Creating...' : 'Submit Ticket'}</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
     // Brand-specific tabs
     if (isBrand && dashboardTab === 'influencer_search') {
       return (
@@ -2910,9 +3489,10 @@ export const DashboardPage: React.FC = () => {
             </>
           ) : (
             <>
-              <NavItem icon="monitoring" label="Analytics" active={dashboardTab === 'analytics'} onClick={() => { setDashboardTab('analytics'); setIsSidebarOpen(false); }} />
+              <NavItem icon="storefront" label="My Services" active={dashboardTab === 'services'} onClick={() => { setDashboardTab('services'); setIsSidebarOpen(false); }} badge="New" />
+              <NavItem icon="shopping_bag" label="Orders" active={dashboardTab === 'orders'} onClick={() => { setDashboardTab('orders'); setIsSidebarOpen(false); }} />
               <NavItem icon="rocket_launch" label="Campaigns" active={dashboardTab === 'campaigns'} onClick={() => { setDashboardTab('campaigns'); setIsSidebarOpen(false); }} />
-              <NavItem icon="storefront" label="Marketplace" active={dashboardTab === 'marketplace'} onClick={() => { setDashboardTab('marketplace'); setIsSidebarOpen(false); }} badge="New" />
+              <NavItem icon="monitoring" label="Analytics" active={dashboardTab === 'analytics'} onClick={() => { setDashboardTab('analytics'); setIsSidebarOpen(false); }} />
             </>
           )}
           <NavItem icon="forum" label="Messages" active={dashboardTab === 'messages'} onClick={() => { setDashboardTab('messages'); setIsSidebarOpen(false); }} badge={isBrand ? "8" : "3"} />
@@ -2930,11 +3510,22 @@ export const DashboardPage: React.FC = () => {
             </>
           ) : (
             <>
+              <NavItem icon="account_balance_wallet" label="Withdraw" active={dashboardTab === 'withdraw'} onClick={() => { setDashboardTab('withdraw'); setIsSidebarOpen(false); }} />
+              <NavItem icon="receipt_long" label="Transactions" active={dashboardTab === 'transactions'} onClick={() => { setDashboardTab('transactions'); setIsSidebarOpen(false); }} />
               <NavItem icon="diversity_3" label="Payments & Billing" active={dashboardTab === 'payments'} onClick={() => { setDashboardTab('payments'); setIsSidebarOpen(false); }} />
-              <NavItem icon="school" label="Creator Academy" active={dashboardTab === 'learning'} onClick={() => { setDashboardTab('learning'); setIsSidebarOpen(false); }} />
-              <NavItem icon="auto_stories" label="My Courses" active={dashboardTab === 'my_courses'} onClick={() => { setDashboardTab('my_courses'); setIsSidebarOpen(false); }} badge="New" />
             </>
           )}
+          
+          {!isBrand && (
+            <>
+              <p className="px-4 text-[10px] font-semibold text-slate-400 dark:text-gray-500 uppercase tracking-wider mb-2 mt-6">Learning</p>
+              <NavItem icon="school" label="Creator Academy" active={dashboardTab === 'learning'} onClick={() => { setDashboardTab('learning'); setIsSidebarOpen(false); }} />
+              <NavItem icon="auto_stories" label="My Courses" active={dashboardTab === 'my_courses'} onClick={() => { setDashboardTab('my_courses'); setIsSidebarOpen(false); }} />
+            </>
+          )}
+          
+          <p className="px-4 text-[10px] font-semibold text-slate-400 dark:text-gray-500 uppercase tracking-wider mb-2 mt-6">Support</p>
+          <NavItem icon="support_agent" label="Support Tickets" active={dashboardTab === 'support'} onClick={() => { setDashboardTab('support'); setIsSidebarOpen(false); }} />
 
           <p className="px-4 text-[10px] font-semibold text-slate-400 dark:text-gray-500 uppercase tracking-wider mb-2 mt-6">Account</p>
           <NavItem icon="tune" label="Settings" active={dashboardTab === 'settings'} onClick={() => { setDashboardTab('settings'); setIsSidebarOpen(false); }} />

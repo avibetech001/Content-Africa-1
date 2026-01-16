@@ -296,6 +296,74 @@ export const systemSettings = pgTable("system_settings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const creatorServices = pgTable("creator_services", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  creatorId: varchar("creator_id").references(() => profiles.id).notNull(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  category: varchar("category", { enum: ["content_creation", "social_media", "photography", "video", "writing", "consulting", "other"] }).default("content_creation"),
+  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  currency: varchar("currency").default("USD"),
+  deliveryTime: varchar("delivery_time"),
+  revisions: decimal("revisions", { precision: 3, scale: 0 }).default("1"),
+  features: jsonb("features").default([]),
+  requirements: text("requirements"),
+  images: jsonb("images").default([]),
+  status: varchar("status", { enum: ["draft", "active", "paused", "archived"] }).default("draft"),
+  totalOrders: decimal("total_orders", { precision: 10, scale: 0 }).default("0"),
+  totalEarnings: decimal("total_earnings", { precision: 12, scale: 2 }).default("0"),
+  rating: decimal("rating", { precision: 3, scale: 2 }).default("0"),
+  reviewCount: decimal("review_count", { precision: 10, scale: 0 }).default("0"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_services_creator").on(table.creatorId),
+  index("idx_services_status").on(table.status),
+  index("idx_services_category").on(table.category),
+]);
+
+export const serviceOrders = pgTable("service_orders", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  serviceId: varchar("service_id").references(() => creatorServices.id).notNull(),
+  creatorId: varchar("creator_id").references(() => profiles.id).notNull(),
+  brandId: varchar("brand_id").references(() => profiles.id).notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  currency: varchar("currency").default("USD"),
+  status: varchar("status", { enum: ["pending", "accepted", "in_progress", "delivered", "revision", "completed", "cancelled", "refunded"] }).default("pending"),
+  requirements: text("requirements"),
+  deliveryDate: timestamp("delivery_date"),
+  deliveredAt: timestamp("delivered_at"),
+  completedAt: timestamp("completed_at"),
+  cancelledAt: timestamp("cancelled_at"),
+  cancellationReason: text("cancellation_reason"),
+  paymentId: varchar("payment_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_orders_creator").on(table.creatorId),
+  index("idx_orders_brand").on(table.brandId),
+  index("idx_orders_status").on(table.status),
+]);
+
+export const withdrawals = pgTable("withdrawals", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => profiles.id).notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  currency: varchar("currency").default("USD"),
+  status: varchar("status", { enum: ["pending", "processing", "completed", "failed", "cancelled"] }).default("pending"),
+  paymentMethod: varchar("payment_method", { enum: ["bank_transfer", "paystack", "mobile_money"] }).default("bank_transfer"),
+  bankDetails: jsonb("bank_details").default({}),
+  transactionReference: varchar("transaction_reference"),
+  processedAt: timestamp("processed_at"),
+  failureReason: text("failure_reason"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_withdrawals_user").on(table.userId),
+  index("idx_withdrawals_status").on(table.status),
+]);
+
 import { users } from "./models/auth";
 
 export type Profile = typeof profiles.$inferSelect;
@@ -324,3 +392,9 @@ export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = typeof notifications.$inferInsert;
 export type NotificationTemplate = typeof notificationTemplates.$inferSelect;
 export type SystemSetting = typeof systemSettings.$inferSelect;
+export type CreatorService = typeof creatorServices.$inferSelect;
+export type InsertCreatorService = typeof creatorServices.$inferInsert;
+export type ServiceOrder = typeof serviceOrders.$inferSelect;
+export type InsertServiceOrder = typeof serviceOrders.$inferInsert;
+export type Withdrawal = typeof withdrawals.$inferSelect;
+export type InsertWithdrawal = typeof withdrawals.$inferInsert;
