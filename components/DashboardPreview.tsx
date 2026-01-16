@@ -50,7 +50,7 @@ export const DashboardPreview: React.FC = () => {
       </div>
 
       {/* Desktop View - Full Dashboard */}
-      <div className="hidden md:flex w-full rounded-[3rem] overflow-hidden bg-white dark:bg-[#0A0B0D]/80 border border-slate-200 dark:border-white/5 relative shadow-soft-elevation dark:shadow-[0_32px_64px_-16px_rgba(0,0,0,0.8)] flex-row h-[720px] transition-all duration-500 text-left font-sans backdrop-blur-[120px]">
+      <div className="hidden md:flex w-full max-w-5xl mx-auto rounded-[2.5rem] overflow-hidden bg-white dark:bg-[#0A0B0D]/80 border border-slate-200 dark:border-white/5 relative shadow-soft-elevation dark:shadow-[0_32px_64px_-16px_rgba(0,0,0,0.8)] flex-row h-[480px] lg:h-[560px] transition-all duration-500 text-left font-sans backdrop-blur-[120px]">
         
         {/* Sidebar */}
         <aside className="w-64 flex flex-col bg-slate-50 dark:bg-[#060709]/60 backdrop-blur-[140px] border-r border-slate-200 dark:border-white/5 h-full shrink-0 z-20 overflow-hidden transition-colors">

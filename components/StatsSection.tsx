@@ -8,10 +8,12 @@ export const StatsSection: React.FC = () => {
 
   return (
     <section className="container mx-auto px-6 py-8 flex justify-center">
-      <div className="glass rounded-[2.5rem] p-8 md:p-12 flex flex-wrap items-center justify-center gap-10 md:gap-16 text-center shadow-soft-elevation dark:shadow-2xl border border-slate-200 dark:border-white/5 max-w-4xl w-full">
-        {stats.map((s, i) => (
-          <StatItem key={i} value={s.value} label={s.label} />
-        ))}
+      <div className="glass rounded-[2.5rem] p-6 md:p-10 shadow-soft-elevation dark:shadow-2xl border border-slate-200 dark:border-white/5 max-w-4xl w-full">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
+          {stats.map((s, i) => (
+            <StatItem key={i} value={s.value} label={s.label} />
+          ))}
+        </div>
       </div>
     </section>
   );
