@@ -95,6 +95,20 @@ export const AdminDashboard: React.FC = () => {
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [showCourseModal, setShowCourseModal] = useState(false);
 
+  const [userStatusFilter, setUserStatusFilter] = useState('all');
+  const [usersByStatus, setUsersByStatus] = useState<any[]>([]);
+  const [kycUsers, setKycUsers] = useState<any[]>([]);
+  const [kycFilter, setKycFilter] = useState('pending');
+  const [tickets, setTickets] = useState<any[]>([]);
+  const [ticketFilter, setTicketFilter] = useState('all');
+  const [selectedTicket, setSelectedTicket] = useState<any>(null);
+  const [ticketReplyText, setTicketReplyText] = useState('');
+  const [systemSettingsData, setSystemSettingsData] = useState<any[]>([]);
+  const [notificationForm, setNotificationForm] = useState({ title: '', message: '', recipientFilter: 'all', recipientRole: '' });
+  const [reports, setReports] = useState<any>(null);
+  const [actionReason, setActionReason] = useState('');
+  const [actionModal, setActionModal] = useState<{ type: string; userId: string; userName: string } | null>(null);
+
   const mainRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -192,6 +206,152 @@ export const AdminDashboard: React.FC = () => {
       setCourses(mappedCourses);
     } catch (err: any) {
       console.error('Failed to fetch courses:', err);
+    }
+  };
+
+  const fetchUsersByStatus = async (status: string) => {
+    try {
+      const data = await adminFetch(`/users/by-status/${status}`);
+      setUsersByStatus(data);
+    } catch (err: any) {
+      console.error('Failed to fetch users by status:', err);
+    }
+  };
+
+  const fetchKycUsers = async (status: string) => {
+    try {
+      const data = await adminFetch(`/kyc/by-status/${status}`);
+      setKycUsers(data);
+    } catch (err: any) {
+      console.error('Failed to fetch KYC users:', err);
+    }
+  };
+
+  const fetchTickets = async (status?: string) => {
+    try {
+      const endpoint = status && status !== 'all' ? `/tickets?status=${status}` : '/tickets';
+      const data = await adminFetch(endpoint);
+      setTickets(data);
+    } catch (err: any) {
+      console.error('Failed to fetch tickets:', err);
+    }
+  };
+
+  const fetchTicketDetails = async (ticketId: string) => {
+    try {
+      const data = await adminFetch(`/tickets/${ticketId}`);
+      setSelectedTicket(data);
+    } catch (err: any) {
+      console.error('Failed to fetch ticket details:', err);
+    }
+  };
+
+  const fetchSystemSettings = async () => {
+    try {
+      const data = await adminFetch('/system-settings');
+      setSystemSettingsData(data);
+    } catch (err: any) {
+      console.error('Failed to fetch system settings:', err);
+    }
+  };
+
+  const fetchReports = async () => {
+    try {
+      const [platform, creators, brands, revenue] = await Promise.all([
+        adminFetch('/reports/platform'),
+        adminFetch('/reports/creators'),
+        adminFetch('/reports/brands'),
+        adminFetch('/reports/revenue')
+      ]);
+      setReports({ platform, creators, brands, revenue });
+    } catch (err: any) {
+      console.error('Failed to fetch reports:', err);
+    }
+  };
+
+  const handleUserStatusAction = async (userId: string, action: 'suspend' | 'ban' | 'activate') => {
+    try {
+      await adminFetch(`/users/${userId}/${action}`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: actionReason }),
+      });
+      await fetchUsersByStatus(userStatusFilter);
+      await fetchStats();
+      setActionModal(null);
+      setActionReason('');
+    } catch (err) {
+      console.error(`Failed to ${action} user:`, err);
+    }
+  };
+
+  const handleKycAction = async (userId: string, action: 'approve' | 'reject') => {
+    try {
+      await adminFetch(`/kyc/${userId}/${action}`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: actionReason }),
+      });
+      await fetchKycUsers(kycFilter);
+      await fetchStats();
+      setActionModal(null);
+      setActionReason('');
+    } catch (err) {
+      console.error(`Failed to ${action} KYC:`, err);
+    }
+  };
+
+  const handleTicketReply = async () => {
+    if (!selectedTicket || !ticketReplyText.trim()) return;
+    try {
+      await adminFetch(`/tickets/${selectedTicket.id}/reply`, {
+        method: 'POST',
+        body: JSON.stringify({ message: ticketReplyText }),
+      });
+      await fetchTicketDetails(selectedTicket.id);
+      setTicketReplyText('');
+    } catch (err) {
+      console.error('Failed to reply to ticket:', err);
+    }
+  };
+
+  const handleTicketStatusChange = async (ticketId: string, status: string) => {
+    try {
+      await adminFetch(`/tickets/${ticketId}/status`, {
+        method: 'POST',
+        body: JSON.stringify({ status }),
+      });
+      await fetchTickets(ticketFilter);
+      if (selectedTicket?.id === ticketId) {
+        await fetchTicketDetails(ticketId);
+      }
+    } catch (err) {
+      console.error('Failed to update ticket status:', err);
+    }
+  };
+
+  const handleSendBulkNotification = async () => {
+    if (!notificationForm.title || !notificationForm.message) return;
+    try {
+      await adminFetch('/notifications/send-bulk', {
+        method: 'POST',
+        body: JSON.stringify(notificationForm),
+      });
+      alert('Notifications sent successfully!');
+      setNotificationForm({ title: '', message: '', recipientFilter: 'all', recipientRole: '' });
+    } catch (err) {
+      console.error('Failed to send notifications:', err);
+      alert('Failed to send notifications');
+    }
+  };
+
+  const handleSaveSystemSetting = async (key: string, value: any, category: string) => {
+    try {
+      await adminFetch(`/system-settings/${key}`, {
+        method: 'PUT',
+        body: JSON.stringify({ value, category }),
+      });
+      await fetchSystemSettings();
+    } catch (err) {
+      console.error('Failed to save system setting:', err);
     }
   };
 
@@ -374,16 +534,22 @@ export const AdminDashboard: React.FC = () => {
   const menuItems = [
     { icon: 'dashboard', label: 'Dashboard', id: 'dashboard' },
     { icon: 'group', label: 'Users', id: 'users', badge: String(stats?.users?.total || 0) },
+    { icon: 'manage_accounts', label: 'User Status', id: 'user-status', badge: stats?.users?.suspended > 0 || stats?.users?.banned > 0 ? String((stats?.users?.suspended || 0) + (stats?.users?.banned || 0)) : undefined },
+    { icon: 'verified_user', label: 'KYC Verification', id: 'kyc', badge: stats?.users?.kycPending > 0 ? String(stats.users.kycPending) : undefined },
     { icon: 'person', label: 'Creator Dossiers', id: 'creator-dossiers', badge: String(creatorUsers.length) },
     { icon: 'storefront', label: 'Brand Dossiers', id: 'brand-dossiers', badge: String(brandUsers.length) },
     { icon: 'campaign', label: 'Campaigns', id: 'campaigns' },
-    { icon: 'verified_user', label: 'Moderation', id: 'moderation', badge: stats?.moderation?.pending > 0 ? String(stats.moderation.pending) : undefined },
+    { icon: 'support_agent', label: 'Support Tickets', id: 'tickets', badge: stats?.tickets?.open > 0 ? String(stats.tickets.open) : undefined },
+    { icon: 'notifications', label: 'Notifications', id: 'notifications' },
+    { icon: 'shield', label: 'Moderation', id: 'moderation', badge: stats?.moderation?.pending > 0 ? String(stats.moderation.pending) : undefined },
     { icon: 'school', label: 'Courses', id: 'courses', badge: String(courses.length) },
     { icon: 'payments', label: 'Payments', id: 'payments' },
+    { icon: 'bar_chart', label: 'Reports', id: 'reports' },
     { icon: 'analytics', label: 'Analytics', id: 'analytics' },
     { divider: true },
     { icon: 'edit_note', label: 'Site Content', id: 'content' },
     { icon: 'palette', label: 'Branding', id: 'branding' },
+    { icon: 'tune', label: 'System Settings', id: 'system-settings' },
     { icon: 'settings', label: 'Settings', id: 'settings' },
     { icon: 'history', label: 'Audit Logs', id: 'audit' },
   ];
@@ -1184,6 +1350,539 @@ export const AdminDashboard: React.FC = () => {
           </div>
         );
 
+      case 'user-status':
+        return (
+          <div className="space-y-6 animate-fade-in">
+            <div className="flex flex-wrap gap-2 mb-4">
+              {['all', 'active', 'suspended', 'banned', 'email-unverified', 'mobile-unverified'].map(status => (
+                <button
+                  key={status}
+                  onClick={() => { setUserStatusFilter(status); fetchUsersByStatus(status); }}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    userStatusFilter === status
+                      ? 'bg-primary text-white'
+                      : 'bg-white dark:bg-surface-card text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5'
+                  }`}
+                >
+                  {status.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                  {status === 'suspended' && stats?.users?.suspended > 0 && (
+                    <span className="ml-2 px-1.5 py-0.5 bg-amber-500 text-white text-xs rounded">{stats.users.suspended}</span>
+                  )}
+                  {status === 'banned' && stats?.users?.banned > 0 && (
+                    <span className="ml-2 px-1.5 py-0.5 bg-red-500 text-white text-xs rounded">{stats.users.banned}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              <StatCard label="Active Users" value={stats?.users?.active || 0} icon="check_circle" color="emerald" mini />
+              <StatCard label="Suspended" value={stats?.users?.suspended || 0} icon="pause_circle" color="amber" mini />
+              <StatCard label="Banned" value={stats?.users?.banned || 0} icon="block" color="rose" mini />
+              <StatCard label="Email Unverified" value={stats?.users?.emailUnverified || 0} icon="mail" color="blue" mini />
+            </div>
+
+            <Card title="Users" subtitle={`Filtered by: ${userStatusFilter}`}>
+              <div className="space-y-3 mt-4">
+                {usersByStatus.length === 0 ? (
+                  <p className="text-slate-500 dark:text-zinc-400 text-center py-8">No users found with this status</p>
+                ) : (
+                  usersByStatus.map((user) => (
+                    <div key={user.id} className="p-4 bg-slate-50 dark:bg-white/5 rounded-xl flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-white font-bold text-lg">
+                        {user.fullName?.charAt(0)?.toUpperCase() || user.full_name?.charAt(0)?.toUpperCase() || '?'}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-slate-900 dark:text-white truncate">{user.fullName || user.full_name}</p>
+                        <p className="text-sm text-slate-500 dark:text-zinc-400">{user.email}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                            user.accountStatus === 'banned' || user.account_status === 'banned' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' :
+                            user.accountStatus === 'suspended' || user.account_status === 'suspended' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' :
+                            'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400'
+                          }`}>
+                            {(user.accountStatus || user.account_status || 'active').toUpperCase()}
+                          </span>
+                          <span className="text-xs text-slate-400 dark:text-zinc-500">{user.role}</span>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        {(user.accountStatus === 'active' || user.account_status === 'active' || !user.accountStatus) && (
+                          <>
+                            <button
+                              onClick={() => setActionModal({ type: 'suspend', userId: user.id, userName: user.fullName || user.full_name })}
+                              className="p-2 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 hover:bg-amber-200 dark:hover:bg-amber-900/50 transition-colors"
+                              title="Suspend User"
+                            >
+                              <span className="material-symbols-outlined text-lg">pause_circle</span>
+                            </button>
+                            <button
+                              onClick={() => setActionModal({ type: 'ban', userId: user.id, userName: user.fullName || user.full_name })}
+                              className="p-2 rounded-lg bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/50 transition-colors"
+                              title="Ban User"
+                            >
+                              <span className="material-symbols-outlined text-lg">block</span>
+                            </button>
+                          </>
+                        )}
+                        {(user.accountStatus === 'suspended' || user.account_status === 'suspended' || user.accountStatus === 'banned' || user.account_status === 'banned') && (
+                          <button
+                            onClick={() => handleUserStatusAction(user.id, 'activate')}
+                            className="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-200 dark:hover:bg-emerald-900/50 transition-colors"
+                            title="Activate User"
+                          >
+                            <span className="material-symbols-outlined text-lg">check_circle</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </Card>
+          </div>
+        );
+
+      case 'kyc':
+        return (
+          <div className="space-y-6 animate-fade-in">
+            <div className="flex flex-wrap gap-2 mb-4">
+              {['pending', 'approved', 'rejected', 'not_submitted'].map(status => (
+                <button
+                  key={status}
+                  onClick={() => { setKycFilter(status); fetchKycUsers(status); }}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    kycFilter === status
+                      ? 'bg-primary text-white'
+                      : 'bg-white dark:bg-surface-card text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5'
+                  }`}
+                >
+                  {status.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                  {status === 'pending' && stats?.users?.kycPending > 0 && (
+                    <span className="ml-2 px-1.5 py-0.5 bg-amber-500 text-white text-xs rounded">{stats.users.kycPending}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              <StatCard label="Pending KYC" value={stats?.users?.kycPending || 0} icon="pending" color="amber" mini />
+              <StatCard label="Approved" value={stats?.users?.kycApproved || 0} icon="verified" color="emerald" mini />
+              <StatCard label="Rejected" value={stats?.users?.kycRejected || 0} icon="cancel" color="rose" mini />
+            </div>
+
+            <Card title="KYC Verification Queue" subtitle={`Showing ${kycFilter} requests`}>
+              <div className="space-y-3 mt-4">
+                {kycUsers.length === 0 ? (
+                  <p className="text-slate-500 dark:text-zinc-400 text-center py-8">No KYC requests found</p>
+                ) : (
+                  kycUsers.map((user) => (
+                    <div key={user.id} className="p-4 bg-slate-50 dark:bg-white/5 rounded-xl">
+                      <div className="flex items-center gap-4 mb-3">
+                        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-white font-bold">
+                          {user.fullName?.charAt(0)?.toUpperCase() || '?'}
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-medium text-slate-900 dark:text-white">{user.fullName || user.full_name}</p>
+                          <p className="text-sm text-slate-500 dark:text-zinc-400">{user.email}</p>
+                        </div>
+                        <span className={`text-xs px-3 py-1 rounded-full font-medium ${
+                          (user.kycStatus || user.kyc_status) === 'pending' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' :
+                          (user.kycStatus || user.kyc_status) === 'approved' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' :
+                          (user.kycStatus || user.kyc_status) === 'rejected' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' :
+                          'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-zinc-400'
+                        }`}>
+                          {(user.kycStatus || user.kyc_status || 'not submitted').toUpperCase()}
+                        </span>
+                      </div>
+                      {(user.kycStatus === 'pending' || user.kyc_status === 'pending') && (
+                        <div className="flex gap-2 mt-3 pt-3 border-t border-slate-200 dark:border-white/10">
+                          <button
+                            onClick={() => handleKycAction(user.id, 'approve')}
+                            className="flex-1 py-2 bg-emerald-500 text-white rounded-lg font-medium hover:bg-emerald-600 transition-colors"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            onClick={() => setActionModal({ type: 'reject-kyc', userId: user.id, userName: user.fullName || user.full_name })}
+                            className="flex-1 py-2 bg-red-500 text-white rounded-lg font-medium hover:bg-red-600 transition-colors"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </Card>
+          </div>
+        );
+
+      case 'tickets':
+        return (
+          <div className="space-y-6 animate-fade-in">
+            <div className="flex flex-wrap gap-2 mb-4">
+              {['all', 'open', 'pending', 'answered', 'closed'].map(status => (
+                <button
+                  key={status}
+                  onClick={() => { setTicketFilter(status); fetchTickets(status); }}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    ticketFilter === status
+                      ? 'bg-primary text-white'
+                      : 'bg-white dark:bg-surface-card text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5'
+                  }`}
+                >
+                  {status.charAt(0).toUpperCase() + status.slice(1)}
+                  {status === 'open' && stats?.tickets?.open > 0 && (
+                    <span className="ml-2 px-1.5 py-0.5 bg-red-500 text-white text-xs rounded">{stats.tickets.open}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              <StatCard label="Open Tickets" value={stats?.tickets?.open || 0} icon="inbox" color="rose" mini />
+              <StatCard label="Pending" value={stats?.tickets?.pending || 0} icon="pending" color="amber" mini />
+              <StatCard label="Answered" value={stats?.tickets?.answered || 0} icon="check" color="blue" mini />
+              <StatCard label="Closed" value={stats?.tickets?.closed || 0} icon="archive" color="emerald" mini />
+            </div>
+
+            <div className="grid lg:grid-cols-2 gap-6">
+              <Card title="Tickets" subtitle="Support requests">
+                <div className="space-y-3 mt-4 max-h-[600px] overflow-y-auto">
+                  {tickets.length === 0 ? (
+                    <p className="text-slate-500 dark:text-zinc-400 text-center py-8">No tickets found</p>
+                  ) : (
+                    tickets.map((ticket) => (
+                      <button
+                        key={ticket.id}
+                        onClick={() => fetchTicketDetails(ticket.id)}
+                        className={`w-full p-4 rounded-xl text-left transition-colors ${
+                          selectedTicket?.id === ticket.id
+                            ? 'bg-primary/10 border-2 border-primary'
+                            : 'bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-medium text-slate-900 dark:text-white line-clamp-1">{ticket.subject}</p>
+                          <span className={`text-xs px-2 py-0.5 rounded-full shrink-0 font-medium ${
+                            ticket.status === 'open' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400' :
+                            ticket.status === 'pending' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' :
+                            ticket.status === 'answered' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' :
+                            'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400'
+                          }`}>
+                            {ticket.status}
+                          </span>
+                        </div>
+                        <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1 line-clamp-2">{ticket.description}</p>
+                        <div className="flex items-center gap-2 mt-2">
+                          <span className="text-xs text-slate-400 dark:text-zinc-500">{ticket.user?.fullName || ticket.user?.full_name}</span>
+                          <span className="text-xs text-slate-400 dark:text-zinc-500">•</span>
+                          <span className="text-xs text-slate-400 dark:text-zinc-500">{new Date(ticket.createdAt || ticket.created_at).toLocaleDateString()}</span>
+                          <span className={`text-xs px-1.5 py-0.5 rounded ml-auto ${
+                            ticket.priority === 'urgent' ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400' :
+                            ticket.priority === 'high' ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400' :
+                            'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-zinc-400'
+                          }`}>
+                            {ticket.priority}
+                          </span>
+                        </div>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </Card>
+
+              <Card title="Ticket Details" subtitle={selectedTicket ? `#${selectedTicket.id.slice(0, 8)}` : 'Select a ticket'}>
+                {selectedTicket ? (
+                  <div className="mt-4 space-y-4">
+                    <div className="p-4 bg-slate-50 dark:bg-white/5 rounded-xl">
+                      <h4 className="font-bold text-slate-900 dark:text-white">{selectedTicket.subject}</h4>
+                      <p className="text-slate-600 dark:text-zinc-400 mt-2">{selectedTicket.description}</p>
+                      <div className="flex items-center gap-3 mt-3 pt-3 border-t border-slate-200 dark:border-white/10">
+                        <span className="text-sm text-slate-500 dark:text-zinc-400">From: {selectedTicket.user?.fullName || selectedTicket.user?.full_name}</span>
+                        <span className="text-sm text-slate-500 dark:text-zinc-400">•</span>
+                        <span className="text-sm text-slate-500 dark:text-zinc-400">{selectedTicket.category}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      {['pending', 'answered', 'closed'].map(status => (
+                        <button
+                          key={status}
+                          onClick={() => handleTicketStatusChange(selectedTicket.id, status)}
+                          className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
+                            selectedTicket.status === status
+                              ? 'bg-primary text-white'
+                              : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-white/20'
+                          }`}
+                        >
+                          {status.charAt(0).toUpperCase() + status.slice(1)}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="space-y-3 max-h-60 overflow-y-auto">
+                      {selectedTicket.replies?.map((reply: any) => (
+                        <div key={reply.id} className={`p-3 rounded-lg ${
+                          reply.isAdminReply || reply.is_admin_reply
+                            ? 'bg-primary/10 ml-4'
+                            : 'bg-slate-50 dark:bg-white/5 mr-4'
+                        }`}>
+                          <p className="text-sm text-slate-700 dark:text-zinc-300">{reply.message}</p>
+                          <p className="text-xs text-slate-400 dark:text-zinc-500 mt-1">
+                            {reply.user?.fullName || reply.user?.full_name} • {new Date(reply.createdAt || reply.created_at).toLocaleString()}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={ticketReplyText}
+                        onChange={(e) => setTicketReplyText(e.target.value)}
+                        placeholder="Type your reply..."
+                        className="flex-1 px-4 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-card text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                      />
+                      <button
+                        onClick={handleTicketReply}
+                        disabled={!ticketReplyText.trim()}
+                        className="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                      >
+                        Send
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-slate-500 dark:text-zinc-400 text-center py-12">Select a ticket to view details</p>
+                )}
+              </Card>
+            </div>
+          </div>
+        );
+
+      case 'notifications':
+        return (
+          <div className="space-y-6 animate-fade-in">
+            <Card title="Send Bulk Notification" subtitle="Notify creators and brands">
+              <div className="space-y-4 mt-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Recipients</label>
+                  <div className="flex gap-2 flex-wrap">
+                    {['all', 'creators', 'brands'].map(filter => (
+                      <button
+                        key={filter}
+                        onClick={() => setNotificationForm({ ...notificationForm, recipientFilter: filter, recipientRole: filter === 'creators' ? 'creator' : filter === 'brands' ? 'brand' : '' })}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                          notificationForm.recipientFilter === filter
+                            ? 'bg-primary text-white'
+                            : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-white/20'
+                        }`}
+                      >
+                        {filter.charAt(0).toUpperCase() + filter.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Title</label>
+                  <input
+                    type="text"
+                    value={notificationForm.title}
+                    onChange={(e) => setNotificationForm({ ...notificationForm, title: e.target.value })}
+                    className="w-full px-4 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-card text-slate-900 dark:text-white"
+                    placeholder="Notification title..."
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Message</label>
+                  <textarea
+                    value={notificationForm.message}
+                    onChange={(e) => setNotificationForm({ ...notificationForm, message: e.target.value })}
+                    className="w-full px-4 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-card text-slate-900 dark:text-white h-32 resize-none"
+                    placeholder="Notification message..."
+                  />
+                </div>
+                <button
+                  onClick={handleSendBulkNotification}
+                  disabled={!notificationForm.title || !notificationForm.message}
+                  className="w-full py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                >
+                  <span className="material-symbols-outlined">send</span>
+                  Send Notification
+                </button>
+              </div>
+            </Card>
+          </div>
+        );
+
+      case 'reports':
+        return (
+          <div className="space-y-6 animate-fade-in">
+            {!reports ? (
+              <div className="text-center py-12">
+                <button
+                  onClick={fetchReports}
+                  className="px-6 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors"
+                >
+                  Load Reports
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <StatCard label="Total Users" value={reports.platform?.users?.totalUsers || 0} icon="group" color="primary" />
+                  <StatCard label="Active Users" value={reports.platform?.users?.activeUsers || 0} icon="check_circle" color="emerald" />
+                  <StatCard label="Total Campaigns" value={reports.platform?.campaigns?.totalCampaigns || 0} icon="campaign" color="orange" />
+                  <StatCard label="Total Volume" value={`$${parseFloat(reports.platform?.payments?.totalVolume || 0).toLocaleString()}`} icon="payments" color="purple" />
+                </div>
+
+                <div className="grid lg:grid-cols-2 gap-6">
+                  <Card title="Top Creators" subtitle="By earnings">
+                    <div className="space-y-3 mt-4">
+                      {reports.creators?.slice(0, 5).map((creator: any, i: number) => (
+                        <div key={creator.id} className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-white/5 rounded-xl">
+                          <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-sm">{i + 1}</div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-slate-900 dark:text-white truncate">{creator.fullName || creator.full_name}</p>
+                            <p className="text-xs text-slate-500 dark:text-zinc-400">{creator.completedCampaigns} campaigns</p>
+                          </div>
+                          <p className="font-bold text-emerald-600 dark:text-emerald-400">${creator.totalEarnings?.toLocaleString() || 0}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+
+                  <Card title="Top Brands" subtitle="By spending">
+                    <div className="space-y-3 mt-4">
+                      {reports.brands?.slice(0, 5).map((brand: any, i: number) => (
+                        <div key={brand.id} className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-white/5 rounded-xl">
+                          <div className="w-8 h-8 rounded-full bg-orange-500/20 flex items-center justify-center text-orange-500 font-bold text-sm">{i + 1}</div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-slate-900 dark:text-white truncate">{brand.fullName || brand.full_name}</p>
+                            <p className="text-xs text-slate-500 dark:text-zinc-400">{brand.totalCampaigns} campaigns</p>
+                          </div>
+                          <p className="font-bold text-orange-600 dark:text-orange-400">${brand.totalSpent?.toLocaleString() || 0}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                </div>
+
+                <Card title="Monthly Revenue" subtitle="Last 12 months">
+                  <div className="mt-4">
+                    <div className="flex items-end gap-2 h-48">
+                      {reports.revenue?.monthlyRevenue?.map((item: any, i: number) => (
+                        <div key={i} className="flex-1 flex flex-col items-center">
+                          <div
+                            className="w-full bg-gradient-to-t from-primary to-primary/60 rounded-t-lg transition-all hover:from-primary/90"
+                            style={{ height: `${Math.max(10, (item.amount / Math.max(...reports.revenue.monthlyRevenue.map((r: any) => r.amount || 1))) * 160)}px` }}
+                          ></div>
+                          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-2 rotate-45 origin-left">{item.month.slice(5)}</p>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-center mt-8 text-2xl font-bold text-slate-900 dark:text-white">
+                      Total: ${reports.revenue?.totalRevenue?.toLocaleString() || 0}
+                    </p>
+                  </div>
+                </Card>
+              </>
+            )}
+          </div>
+        );
+
+      case 'system-settings':
+        return (
+          <div className="space-y-6 animate-fade-in">
+            <Card title="System Settings" subtitle="Platform configuration">
+              <div className="space-y-4 mt-4">
+                <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-white/5 rounded-xl">
+                  <div>
+                    <p className="font-medium text-slate-900 dark:text-white">Maintenance Mode</p>
+                    <p className="text-sm text-slate-500 dark:text-zinc-400">Temporarily disable public access</p>
+                  </div>
+                  <button
+                    onClick={() => handleSaveSystemSetting('maintenance_mode', { enabled: !(systemSettingsData.find(s => s.key === 'maintenance_mode')?.value?.enabled) }, 'maintenance')}
+                    className={`relative w-14 h-7 rounded-full transition-colors ${
+                      systemSettingsData.find(s => s.key === 'maintenance_mode')?.value?.enabled ? 'bg-primary' : 'bg-slate-200 dark:bg-white/10'
+                    }`}
+                  >
+                    <span className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                      systemSettingsData.find(s => s.key === 'maintenance_mode')?.value?.enabled ? 'left-8' : 'left-1'
+                    }`}></span>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-white/5 rounded-xl">
+                  <div>
+                    <p className="font-medium text-slate-900 dark:text-white">New User Registration</p>
+                    <p className="text-sm text-slate-500 dark:text-zinc-400">Allow new users to sign up</p>
+                  </div>
+                  <button
+                    onClick={() => handleSaveSystemSetting('registration_enabled', { enabled: !(systemSettingsData.find(s => s.key === 'registration_enabled')?.value?.enabled ?? true) }, 'general')}
+                    className={`relative w-14 h-7 rounded-full transition-colors ${
+                      (systemSettingsData.find(s => s.key === 'registration_enabled')?.value?.enabled ?? true) ? 'bg-primary' : 'bg-slate-200 dark:bg-white/10'
+                    }`}
+                  >
+                    <span className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                      (systemSettingsData.find(s => s.key === 'registration_enabled')?.value?.enabled ?? true) ? 'left-8' : 'left-1'
+                    }`}></span>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-white/5 rounded-xl">
+                  <div>
+                    <p className="font-medium text-slate-900 dark:text-white">Email Verification Required</p>
+                    <p className="text-sm text-slate-500 dark:text-zinc-400">Require email verification for new accounts</p>
+                  </div>
+                  <button
+                    onClick={() => handleSaveSystemSetting('email_verification_required', { enabled: !(systemSettingsData.find(s => s.key === 'email_verification_required')?.value?.enabled) }, 'security')}
+                    className={`relative w-14 h-7 rounded-full transition-colors ${
+                      systemSettingsData.find(s => s.key === 'email_verification_required')?.value?.enabled ? 'bg-primary' : 'bg-slate-200 dark:bg-white/10'
+                    }`}
+                  >
+                    <span className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                      systemSettingsData.find(s => s.key === 'email_verification_required')?.value?.enabled ? 'left-8' : 'left-1'
+                    }`}></span>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-white/5 rounded-xl">
+                  <div>
+                    <p className="font-medium text-slate-900 dark:text-white">KYC Required for Payouts</p>
+                    <p className="text-sm text-slate-500 dark:text-zinc-400">Require KYC verification before creators can receive payouts</p>
+                  </div>
+                  <button
+                    onClick={() => handleSaveSystemSetting('kyc_required_for_payouts', { enabled: !(systemSettingsData.find(s => s.key === 'kyc_required_for_payouts')?.value?.enabled ?? true) }, 'payment')}
+                    className={`relative w-14 h-7 rounded-full transition-colors ${
+                      (systemSettingsData.find(s => s.key === 'kyc_required_for_payouts')?.value?.enabled ?? true) ? 'bg-primary' : 'bg-slate-200 dark:bg-white/10'
+                    }`}
+                  >
+                    <span className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                      (systemSettingsData.find(s => s.key === 'kyc_required_for_payouts')?.value?.enabled ?? true) ? 'left-8' : 'left-1'
+                    }`}></span>
+                  </button>
+                </div>
+              </div>
+            </Card>
+
+            <Card title="Payment Settings" subtitle="Paystack configuration">
+              <div className="space-y-4 mt-4">
+                <div className="p-4 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl border border-emerald-200 dark:border-emerald-800">
+                  <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-emerald-600 dark:text-emerald-400">check_circle</span>
+                    <p className="font-medium text-emerald-700 dark:text-emerald-400">Paystack Connected</p>
+                  </div>
+                  <p className="text-sm text-emerald-600 dark:text-emerald-500 mt-1">Payment gateway is configured and active</p>
+                </div>
+              </div>
+            </Card>
+          </div>
+        );
+
       default:
         return null;
     }
@@ -1231,7 +1930,17 @@ export const AdminDashboard: React.FC = () => {
                 icon={item.icon!} 
                 label={item.label!} 
                 active={activeTab === item.id} 
-                onClick={() => { setTab(item.id!); setMobileMenuOpen(false); if (item.id === 'analytics') fetchAnalytics(); if (item.id === 'audit') fetchAuditLogs(); }} 
+                onClick={() => { 
+                  setTab(item.id!); 
+                  setMobileMenuOpen(false); 
+                  if (item.id === 'analytics') fetchAnalytics(); 
+                  if (item.id === 'audit') fetchAuditLogs();
+                  if (item.id === 'user-status') fetchUsersByStatus(userStatusFilter);
+                  if (item.id === 'kyc') fetchKycUsers(kycFilter);
+                  if (item.id === 'tickets') fetchTickets(ticketFilter);
+                  if (item.id === 'system-settings') fetchSystemSettings();
+                  if (item.id === 'reports') fetchReports();
+                }} 
                 badge={item.badge}
               />
             )
@@ -1311,6 +2020,57 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </div>
       </main>
+
+      {actionModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/10 p-6 w-full max-w-md shadow-2xl">
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
+              {actionModal.type === 'suspend' ? 'Suspend User' : 
+               actionModal.type === 'ban' ? 'Ban User' : 
+               actionModal.type === 'reject-kyc' ? 'Reject KYC' : 'Confirm Action'}
+            </h3>
+            <p className="text-slate-600 dark:text-zinc-400 mb-4">
+              {actionModal.type === 'suspend' ? `Are you sure you want to suspend ${actionModal.userName}?` :
+               actionModal.type === 'ban' ? `Are you sure you want to ban ${actionModal.userName}? This will prevent them from accessing the platform.` :
+               actionModal.type === 'reject-kyc' ? `Reject KYC verification for ${actionModal.userName}?` :
+               `Confirm action for ${actionModal.userName}`}
+            </p>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-slate-700 dark:text-zinc-300 mb-1">Reason (optional)</label>
+              <textarea
+                value={actionReason}
+                onChange={(e) => setActionReason(e.target.value)}
+                placeholder="Enter a reason for this action..."
+                className="w-full px-4 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-dark text-slate-900 dark:text-white resize-none h-24"
+              />
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => { setActionModal(null); setActionReason(''); }}
+                className="flex-1 py-2.5 rounded-xl font-medium border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  if (actionModal.type === 'suspend') handleUserStatusAction(actionModal.userId, 'suspend');
+                  else if (actionModal.type === 'ban') handleUserStatusAction(actionModal.userId, 'ban');
+                  else if (actionModal.type === 'reject-kyc') handleKycAction(actionModal.userId, 'reject');
+                }}
+                className={`flex-1 py-2.5 rounded-xl font-bold text-white transition-colors ${
+                  actionModal.type === 'ban' || actionModal.type === 'reject-kyc' 
+                    ? 'bg-red-500 hover:bg-red-600' 
+                    : 'bg-amber-500 hover:bg-amber-600'
+                }`}
+              >
+                {actionModal.type === 'suspend' ? 'Suspend' : 
+                 actionModal.type === 'ban' ? 'Ban User' : 
+                 actionModal.type === 'reject-kyc' ? 'Reject' : 'Confirm'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

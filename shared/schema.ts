@@ -18,6 +18,19 @@ export const profiles = pgTable("profiles", {
   isVerified: boolean("is_verified").default(false),
   avatarUrl: varchar("avatar_url"),
   extendedData: jsonb("extended_data").default({}),
+  accountStatus: varchar("account_status", { enum: ["active", "suspended", "banned"] }).default("active"),
+  emailVerified: boolean("email_verified").default(false),
+  mobileVerified: boolean("mobile_verified").default(false),
+  mobileNumber: varchar("mobile_number"),
+  kycStatus: varchar("kyc_status", { enum: ["not_submitted", "pending", "approved", "rejected"] }).default("not_submitted"),
+  kycDocuments: jsonb("kyc_documents").default({}),
+  kycSubmittedAt: timestamp("kyc_submitted_at"),
+  kycReviewedAt: timestamp("kyc_reviewed_at"),
+  kycReviewedBy: varchar("kyc_reviewed_by"),
+  kycRejectionReason: text("kyc_rejection_reason"),
+  suspensionReason: text("suspension_reason"),
+  bannedReason: text("banned_reason"),
+  lastActiveAt: timestamp("last_active_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -213,6 +226,76 @@ export const lessonProgress = pgTable("lesson_progress", {
   index("idx_lesson_progress_lesson").on(table.lessonId),
 ]);
 
+export const supportTickets = pgTable("support_tickets", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => profiles.id).notNull(),
+  subject: varchar("subject").notNull(),
+  description: text("description").notNull(),
+  category: varchar("category", { enum: ["general", "payment", "campaign", "technical", "account", "other"] }).default("general"),
+  priority: varchar("priority", { enum: ["low", "medium", "high", "urgent"] }).default("medium"),
+  status: varchar("status", { enum: ["open", "pending", "answered", "closed"] }).default("open"),
+  assignedTo: varchar("assigned_to").references(() => profiles.id),
+  attachments: jsonb("attachments").default([]),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  closedAt: timestamp("closed_at"),
+}, (table) => [
+  index("idx_tickets_user").on(table.userId),
+  index("idx_tickets_status").on(table.status),
+]);
+
+export const ticketReplies = pgTable("ticket_replies", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  ticketId: varchar("ticket_id").references(() => supportTickets.id).notNull(),
+  userId: varchar("user_id").references(() => profiles.id).notNull(),
+  message: text("message").notNull(),
+  isAdminReply: boolean("is_admin_reply").default(false),
+  attachments: jsonb("attachments").default([]),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_replies_ticket").on(table.ticketId),
+]);
+
+export const notifications = pgTable("notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => profiles.id),
+  type: varchar("type", { enum: ["system", "campaign", "payment", "message", "announcement"] }).default("system"),
+  title: varchar("title").notNull(),
+  message: text("message").notNull(),
+  data: jsonb("data").default({}),
+  read: boolean("read").default(false),
+  readAt: timestamp("read_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_notifications_user").on(table.userId),
+  index("idx_notifications_read").on(table.read),
+]);
+
+export const notificationTemplates = pgTable("notification_templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull().unique(),
+  subject: varchar("subject").notNull(),
+  body: text("body").notNull(),
+  type: varchar("type", { enum: ["email", "in_app", "both"] }).default("both"),
+  variables: jsonb("variables").default([]),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const systemSettings = pgTable("system_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  category: varchar("category", { enum: ["general", "payment", "notifications", "security", "maintenance"] }).notNull(),
+  key: varchar("key").notNull().unique(),
+  value: jsonb("value").notNull().default({}),
+  label: varchar("label"),
+  description: text("description"),
+  isPublic: boolean("is_public").default(false),
+  updatedBy: varchar("updated_by").references(() => profiles.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 import { users } from "./models/auth";
 
 export type Profile = typeof profiles.$inferSelect;
@@ -233,3 +316,11 @@ export type CourseLesson = typeof courseLessons.$inferSelect;
 export type InsertCourseLesson = typeof courseLessons.$inferInsert;
 export type CourseProgress = typeof courseProgress.$inferSelect;
 export type LessonProgress = typeof lessonProgress.$inferSelect;
+export type SupportTicket = typeof supportTickets.$inferSelect;
+export type InsertSupportTicket = typeof supportTickets.$inferInsert;
+export type TicketReply = typeof ticketReplies.$inferSelect;
+export type InsertTicketReply = typeof ticketReplies.$inferInsert;
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = typeof notifications.$inferInsert;
+export type NotificationTemplate = typeof notificationTemplates.$inferSelect;
+export type SystemSetting = typeof systemSettings.$inferSelect;

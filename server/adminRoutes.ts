@@ -2,9 +2,10 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { db } from "./db";
 import { 
   profiles, campaigns, campaignApplications, messages, payments, analytics,
-  siteContent, platformSettings, moderationQueue, auditLogs, courses 
+  siteContent, platformSettings, moderationQueue, auditLogs, courses,
+  supportTickets, ticketReplies, notifications, notificationTemplates, systemSettings
 } from "../shared/schema";
-import { eq, desc, sql, count, and, or, ilike } from "drizzle-orm";
+import { eq, desc, sql, count, and, or, ilike, asc, isNull, ne } from "drizzle-orm";
 import { isAuthenticated } from "./replit_integrations/auth";
 
 async function isAdmin(req: any, res: Response, next: NextFunction) {
@@ -47,14 +48,24 @@ export function registerAdminRoutes(app: Express): void {
         total: count(),
         creators: sql<number>`count(*) filter (where role = 'creator')`,
         brands: sql<number>`count(*) filter (where role = 'brand')`,
-        admins: sql<number>`count(*) filter (where role = 'admin')`
+        admins: sql<number>`count(*) filter (where role = 'admin')`,
+        active: sql<number>`count(*) filter (where account_status = 'active' or account_status is null)`,
+        suspended: sql<number>`count(*) filter (where account_status = 'suspended')`,
+        banned: sql<number>`count(*) filter (where account_status = 'banned')`,
+        emailUnverified: sql<number>`count(*) filter (where email_verified = false or email_verified is null)`,
+        mobileUnverified: sql<number>`count(*) filter (where mobile_verified = false or mobile_verified is null)`,
+        kycPending: sql<number>`count(*) filter (where kyc_status = 'pending')`,
+        kycApproved: sql<number>`count(*) filter (where kyc_status = 'approved')`,
+        kycRejected: sql<number>`count(*) filter (where kyc_status = 'rejected')`,
       }).from(profiles);
 
       const [campaignStats] = await db.select({
         total: count(),
         active: sql<number>`count(*) filter (where status = 'active')`,
         draft: sql<number>`count(*) filter (where status = 'draft')`,
-        completed: sql<number>`count(*) filter (where status = 'completed')`
+        completed: sql<number>`count(*) filter (where status = 'completed')`,
+        paused: sql<number>`count(*) filter (where status = 'paused')`,
+        cancelled: sql<number>`count(*) filter (where status = 'cancelled')`
       }).from(campaigns);
 
       const [paymentStats] = await db.select({
@@ -68,11 +79,20 @@ export function registerAdminRoutes(app: Express): void {
         total: count()
       }).from(moderationQueue);
 
+      const [ticketStats] = await db.select({
+        total: count(),
+        open: sql<number>`count(*) filter (where status = 'open')`,
+        pending: sql<number>`count(*) filter (where status = 'pending')`,
+        answered: sql<number>`count(*) filter (where status = 'answered')`,
+        closed: sql<number>`count(*) filter (where status = 'closed')`,
+      }).from(supportTickets);
+
       res.json({
         users: userStats,
         campaigns: campaignStats,
         payments: paymentStats,
-        moderation: moderationStats
+        moderation: moderationStats,
+        tickets: ticketStats
       });
     } catch (error) {
       console.error("Error fetching admin stats:", error);
@@ -616,6 +636,654 @@ export function registerAdminRoutes(app: Express): void {
     } catch (error) {
       console.error("Error fetching pending courses:", error);
       res.status(500).json({ message: "Failed to fetch pending courses" });
+    }
+  });
+
+  // ========== USER STATUS MANAGEMENT ==========
+  
+  app.post("/api/admin/users/:id/suspend", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { reason } = req.body;
+      const [user] = await db.update(profiles)
+        .set({ 
+          accountStatus: "suspended", 
+          suspensionReason: reason || "No reason provided",
+          updatedAt: new Date() 
+        })
+        .where(eq(profiles.id, req.params.id))
+        .returning();
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      await logAdminAction(req.adminProfile.id, "SUSPEND_USER", "user", req.params.id, { reason });
+      res.json(user);
+    } catch (error) {
+      console.error("Error suspending user:", error);
+      res.status(500).json({ message: "Failed to suspend user" });
+    }
+  });
+
+  app.post("/api/admin/users/:id/ban", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { reason } = req.body;
+      const [user] = await db.update(profiles)
+        .set({ 
+          accountStatus: "banned", 
+          bannedReason: reason || "No reason provided",
+          updatedAt: new Date() 
+        })
+        .where(eq(profiles.id, req.params.id))
+        .returning();
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      await logAdminAction(req.adminProfile.id, "BAN_USER", "user", req.params.id, { reason });
+      res.json(user);
+    } catch (error) {
+      console.error("Error banning user:", error);
+      res.status(500).json({ message: "Failed to ban user" });
+    }
+  });
+
+  app.post("/api/admin/users/:id/activate", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const [user] = await db.update(profiles)
+        .set({ 
+          accountStatus: "active", 
+          suspensionReason: null,
+          bannedReason: null,
+          updatedAt: new Date() 
+        })
+        .where(eq(profiles.id, req.params.id))
+        .returning();
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      await logAdminAction(req.adminProfile.id, "ACTIVATE_USER", "user", req.params.id);
+      res.json(user);
+    } catch (error) {
+      console.error("Error activating user:", error);
+      res.status(500).json({ message: "Failed to activate user" });
+    }
+  });
+
+  app.get("/api/admin/users/by-status/:status", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const status = req.params.status;
+      let users;
+      
+      if (status === 'all') {
+        users = await db.select().from(profiles).orderBy(desc(profiles.createdAt));
+      } else if (status === 'email-unverified') {
+        users = await db.select().from(profiles)
+          .where(eq(profiles.emailVerified, false))
+          .orderBy(desc(profiles.createdAt));
+      } else if (status === 'mobile-unverified') {
+        users = await db.select().from(profiles)
+          .where(eq(profiles.mobileVerified, false))
+          .orderBy(desc(profiles.createdAt));
+      } else {
+        users = await db.select().from(profiles)
+          .where(eq(profiles.accountStatus, status as any))
+          .orderBy(desc(profiles.createdAt));
+      }
+      
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching users by status:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  // ========== KYC MANAGEMENT ==========
+  
+  app.get("/api/admin/kyc/pending", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const pendingKyc = await db.select().from(profiles)
+        .where(eq(profiles.kycStatus, "pending"))
+        .orderBy(asc(profiles.kycSubmittedAt));
+      res.json(pendingKyc);
+    } catch (error) {
+      console.error("Error fetching pending KYC:", error);
+      res.status(500).json({ message: "Failed to fetch pending KYC" });
+    }
+  });
+
+  app.get("/api/admin/kyc/by-status/:status", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const status = req.params.status;
+      const users = await db.select().from(profiles)
+        .where(eq(profiles.kycStatus, status as any))
+        .orderBy(desc(profiles.createdAt));
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching KYC by status:", error);
+      res.status(500).json({ message: "Failed to fetch KYC requests" });
+    }
+  });
+
+  app.post("/api/admin/kyc/:id/approve", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const [user] = await db.update(profiles)
+        .set({ 
+          kycStatus: "approved",
+          kycReviewedAt: new Date(),
+          kycReviewedBy: req.adminProfile.id,
+          kycRejectionReason: null,
+          isVerified: true,
+          updatedAt: new Date()
+        })
+        .where(eq(profiles.id, req.params.id))
+        .returning();
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      await logAdminAction(req.adminProfile.id, "APPROVE_KYC", "user", req.params.id);
+      res.json(user);
+    } catch (error) {
+      console.error("Error approving KYC:", error);
+      res.status(500).json({ message: "Failed to approve KYC" });
+    }
+  });
+
+  app.post("/api/admin/kyc/:id/reject", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { reason } = req.body;
+      const [user] = await db.update(profiles)
+        .set({ 
+          kycStatus: "rejected",
+          kycReviewedAt: new Date(),
+          kycReviewedBy: req.adminProfile.id,
+          kycRejectionReason: reason || "Documents not acceptable",
+          updatedAt: new Date()
+        })
+        .where(eq(profiles.id, req.params.id))
+        .returning();
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      await logAdminAction(req.adminProfile.id, "REJECT_KYC", "user", req.params.id, { reason });
+      res.json(user);
+    } catch (error) {
+      console.error("Error rejecting KYC:", error);
+      res.status(500).json({ message: "Failed to reject KYC" });
+    }
+  });
+
+  // ========== CAMPAIGN STATUS MANAGEMENT ==========
+  
+  app.get("/api/admin/campaigns/by-status/:status", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const status = req.params.status;
+      let campaignList;
+      
+      if (status === 'all') {
+        campaignList = await db.select().from(campaigns).orderBy(desc(campaigns.createdAt));
+      } else {
+        campaignList = await db.select().from(campaigns)
+          .where(eq(campaigns.status, status as any))
+          .orderBy(desc(campaigns.createdAt));
+      }
+      
+      res.json(campaignList);
+    } catch (error) {
+      console.error("Error fetching campaigns by status:", error);
+      res.status(500).json({ message: "Failed to fetch campaigns" });
+    }
+  });
+
+  app.post("/api/admin/campaigns/:id/status", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { status } = req.body;
+      const [campaign] = await db.update(campaigns)
+        .set({ status, updatedAt: new Date() })
+        .where(eq(campaigns.id, req.params.id))
+        .returning();
+      
+      if (!campaign) {
+        return res.status(404).json({ message: "Campaign not found" });
+      }
+      
+      await logAdminAction(req.adminProfile.id, "UPDATE_CAMPAIGN_STATUS", "campaign", req.params.id, { status });
+      res.json(campaign);
+    } catch (error) {
+      console.error("Error updating campaign status:", error);
+      res.status(500).json({ message: "Failed to update campaign status" });
+    }
+  });
+
+  // ========== SUPPORT TICKETS ==========
+  
+  app.get("/api/admin/tickets", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { status, priority } = req.query;
+      let tickets;
+      
+      if (status && status !== 'all') {
+        tickets = await db.select().from(supportTickets)
+          .where(eq(supportTickets.status, status as any))
+          .orderBy(desc(supportTickets.createdAt));
+      } else {
+        tickets = await db.select().from(supportTickets)
+          .orderBy(desc(supportTickets.createdAt));
+      }
+      
+      const ticketsWithUser = await Promise.all(tickets.map(async (ticket) => {
+        const [user] = await db.select().from(profiles).where(eq(profiles.id, ticket.userId));
+        return { ...ticket, user };
+      }));
+      
+      res.json(ticketsWithUser);
+    } catch (error) {
+      console.error("Error fetching tickets:", error);
+      res.status(500).json({ message: "Failed to fetch tickets" });
+    }
+  });
+
+  app.get("/api/admin/tickets/:id", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const [ticket] = await db.select().from(supportTickets).where(eq(supportTickets.id, req.params.id));
+      if (!ticket) {
+        return res.status(404).json({ message: "Ticket not found" });
+      }
+      
+      const [user] = await db.select().from(profiles).where(eq(profiles.id, ticket.userId));
+      const replies = await db.select().from(ticketReplies)
+        .where(eq(ticketReplies.ticketId, req.params.id))
+        .orderBy(asc(ticketReplies.createdAt));
+      
+      const repliesWithUser = await Promise.all(replies.map(async (reply) => {
+        const [replyUser] = await db.select().from(profiles).where(eq(profiles.id, reply.userId));
+        return { ...reply, user: replyUser };
+      }));
+      
+      res.json({ ...ticket, user, replies: repliesWithUser });
+    } catch (error) {
+      console.error("Error fetching ticket:", error);
+      res.status(500).json({ message: "Failed to fetch ticket" });
+    }
+  });
+
+  app.post("/api/admin/tickets/:id/reply", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { message } = req.body;
+      
+      const [reply] = await db.insert(ticketReplies).values({
+        ticketId: req.params.id,
+        userId: req.adminProfile.id,
+        message,
+        isAdminReply: true,
+      }).returning();
+      
+      await db.update(supportTickets)
+        .set({ status: "answered", updatedAt: new Date() })
+        .where(eq(supportTickets.id, req.params.id));
+      
+      await logAdminAction(req.adminProfile.id, "REPLY_TICKET", "ticket", req.params.id);
+      res.json(reply);
+    } catch (error) {
+      console.error("Error replying to ticket:", error);
+      res.status(500).json({ message: "Failed to reply to ticket" });
+    }
+  });
+
+  app.post("/api/admin/tickets/:id/status", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { status } = req.body;
+      const updateData: any = { status, updatedAt: new Date() };
+      if (status === 'closed') {
+        updateData.closedAt = new Date();
+      }
+      
+      const [ticket] = await db.update(supportTickets)
+        .set(updateData)
+        .where(eq(supportTickets.id, req.params.id))
+        .returning();
+      
+      await logAdminAction(req.adminProfile.id, "UPDATE_TICKET_STATUS", "ticket", req.params.id, { status });
+      res.json(ticket);
+    } catch (error) {
+      console.error("Error updating ticket status:", error);
+      res.status(500).json({ message: "Failed to update ticket status" });
+    }
+  });
+
+  app.post("/api/admin/tickets/:id/assign", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { assignedTo } = req.body;
+      const [ticket] = await db.update(supportTickets)
+        .set({ assignedTo, updatedAt: new Date() })
+        .where(eq(supportTickets.id, req.params.id))
+        .returning();
+      
+      await logAdminAction(req.adminProfile.id, "ASSIGN_TICKET", "ticket", req.params.id, { assignedTo });
+      res.json(ticket);
+    } catch (error) {
+      console.error("Error assigning ticket:", error);
+      res.status(500).json({ message: "Failed to assign ticket" });
+    }
+  });
+
+  app.get("/api/admin/tickets/stats", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const [stats] = await db.select({
+        total: count(),
+        open: sql<number>`count(*) filter (where status = 'open')`,
+        pending: sql<number>`count(*) filter (where status = 'pending')`,
+        answered: sql<number>`count(*) filter (where status = 'answered')`,
+        closed: sql<number>`count(*) filter (where status = 'closed')`,
+      }).from(supportTickets);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching ticket stats:", error);
+      res.status(500).json({ message: "Failed to fetch ticket stats" });
+    }
+  });
+
+  // ========== NOTIFICATIONS ==========
+  
+  app.get("/api/admin/notifications/templates", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const templates = await db.select().from(notificationTemplates).orderBy(asc(notificationTemplates.name));
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching notification templates:", error);
+      res.status(500).json({ message: "Failed to fetch templates" });
+    }
+  });
+
+  app.post("/api/admin/notifications/templates", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { name, subject, body, type, variables } = req.body;
+      const [template] = await db.insert(notificationTemplates).values({
+        name,
+        subject,
+        body,
+        type: type || "both",
+        variables: variables || [],
+      }).returning();
+      
+      await logAdminAction(req.adminProfile.id, "CREATE_NOTIFICATION_TEMPLATE", "template", template.id);
+      res.json(template);
+    } catch (error) {
+      console.error("Error creating notification template:", error);
+      res.status(500).json({ message: "Failed to create template" });
+    }
+  });
+
+  app.put("/api/admin/notifications/templates/:id", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { name, subject, body, type, variables, isActive } = req.body;
+      const [template] = await db.update(notificationTemplates)
+        .set({ name, subject, body, type, variables, isActive, updatedAt: new Date() })
+        .where(eq(notificationTemplates.id, req.params.id))
+        .returning();
+      
+      await logAdminAction(req.adminProfile.id, "UPDATE_NOTIFICATION_TEMPLATE", "template", req.params.id);
+      res.json(template);
+    } catch (error) {
+      console.error("Error updating notification template:", error);
+      res.status(500).json({ message: "Failed to update template" });
+    }
+  });
+
+  app.post("/api/admin/notifications/send-bulk", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { title, message, type, recipientFilter, recipientRole } = req.body;
+      
+      let recipients;
+      if (recipientFilter === 'all') {
+        recipients = await db.select().from(profiles).where(ne(profiles.role, 'admin'));
+      } else if (recipientRole) {
+        recipients = await db.select().from(profiles).where(eq(profiles.role, recipientRole));
+      } else {
+        recipients = await db.select().from(profiles);
+      }
+      
+      const notificationPromises = recipients.map(async (recipient) => {
+        return db.insert(notifications).values({
+          userId: recipient.id,
+          type: type || "announcement",
+          title,
+          message,
+          data: { sentBy: req.adminProfile.id, bulk: true },
+        });
+      });
+      
+      await Promise.all(notificationPromises);
+      
+      await logAdminAction(req.adminProfile.id, "SEND_BULK_NOTIFICATION", "notification", null, { 
+        recipientCount: recipients.length, title, recipientFilter 
+      });
+      
+      res.json({ success: true, recipientCount: recipients.length });
+    } catch (error) {
+      console.error("Error sending bulk notification:", error);
+      res.status(500).json({ message: "Failed to send notifications" });
+    }
+  });
+
+  app.get("/api/admin/notifications/history", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const history = await db.select().from(notifications)
+        .orderBy(desc(notifications.createdAt))
+        .limit(100);
+      res.json(history);
+    } catch (error) {
+      console.error("Error fetching notification history:", error);
+      res.status(500).json({ message: "Failed to fetch history" });
+    }
+  });
+
+  // ========== SYSTEM SETTINGS ==========
+  
+  app.get("/api/admin/system-settings", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const settings = await db.select().from(systemSettings).orderBy(asc(systemSettings.category));
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching system settings:", error);
+      res.status(500).json({ message: "Failed to fetch settings" });
+    }
+  });
+
+  app.get("/api/admin/system-settings/:key", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const [setting] = await db.select().from(systemSettings).where(eq(systemSettings.key, req.params.key));
+      res.json(setting || null);
+    } catch (error) {
+      console.error("Error fetching system setting:", error);
+      res.status(500).json({ message: "Failed to fetch setting" });
+    }
+  });
+
+  app.put("/api/admin/system-settings/:key", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { value, label, description, category, isPublic } = req.body;
+      
+      const [existing] = await db.select().from(systemSettings).where(eq(systemSettings.key, req.params.key));
+      
+      if (existing) {
+        const [setting] = await db.update(systemSettings)
+          .set({ value, label, description, category, isPublic, updatedBy: req.adminProfile.id, updatedAt: new Date() })
+          .where(eq(systemSettings.key, req.params.key))
+          .returning();
+        await logAdminAction(req.adminProfile.id, "UPDATE_SYSTEM_SETTING", "setting", req.params.key, { value });
+        res.json(setting);
+      } else {
+        const [setting] = await db.insert(systemSettings).values({
+          key: req.params.key,
+          value,
+          label,
+          description,
+          category: category || "general",
+          isPublic: isPublic || false,
+          updatedBy: req.adminProfile.id,
+        }).returning();
+        await logAdminAction(req.adminProfile.id, "CREATE_SYSTEM_SETTING", "setting", req.params.key, { value });
+        res.json(setting);
+      }
+    } catch (error) {
+      console.error("Error updating system setting:", error);
+      res.status(500).json({ message: "Failed to update setting" });
+    }
+  });
+
+  app.delete("/api/admin/system-settings/:key", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      await db.delete(systemSettings).where(eq(systemSettings.key, req.params.key));
+      await logAdminAction(req.adminProfile.id, "DELETE_SYSTEM_SETTING", "setting", req.params.key);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting system setting:", error);
+      res.status(500).json({ message: "Failed to delete setting" });
+    }
+  });
+
+  // ========== REPORTS & ANALYTICS ==========
+  
+  app.get("/api/admin/reports/creators", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const creators = await db.select().from(profiles).where(eq(profiles.role, "creator"));
+      
+      const creatorReports = await Promise.all(creators.map(async (creator) => {
+        const creatorPayments = await db.select().from(payments).where(eq(payments.toProfileId, creator.id));
+        const creatorCampaigns = await db.select().from(campaignApplications).where(eq(campaignApplications.creatorId, creator.id));
+        
+        const totalEarnings = creatorPayments
+          .filter(p => p.status === 'released')
+          .reduce((sum, p) => sum + parseFloat(p.amount || '0'), 0);
+        
+        const completedCampaigns = creatorCampaigns.filter(c => c.status === 'completed').length;
+        
+        return {
+          ...creator,
+          totalEarnings,
+          totalCampaigns: creatorCampaigns.length,
+          completedCampaigns,
+          pendingCampaigns: creatorCampaigns.filter(c => c.status === 'pending').length,
+        };
+      }));
+      
+      res.json(creatorReports);
+    } catch (error) {
+      console.error("Error fetching creator reports:", error);
+      res.status(500).json({ message: "Failed to fetch creator reports" });
+    }
+  });
+
+  app.get("/api/admin/reports/brands", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const brands = await db.select().from(profiles).where(eq(profiles.role, "brand"));
+      
+      const brandReports = await Promise.all(brands.map(async (brand) => {
+        const brandCampaigns = await db.select().from(campaigns).where(eq(campaigns.brandId, brand.id));
+        const brandPayments = await db.select().from(payments).where(eq(payments.fromProfileId, brand.id));
+        
+        const totalSpent = brandPayments
+          .filter(p => p.status === 'released')
+          .reduce((sum, p) => sum + parseFloat(p.amount || '0'), 0);
+        
+        return {
+          ...brand,
+          totalSpent,
+          totalCampaigns: brandCampaigns.length,
+          activeCampaigns: brandCampaigns.filter(c => c.status === 'active').length,
+          completedCampaigns: brandCampaigns.filter(c => c.status === 'completed').length,
+        };
+      }));
+      
+      res.json(brandReports);
+    } catch (error) {
+      console.error("Error fetching brand reports:", error);
+      res.status(500).json({ message: "Failed to fetch brand reports" });
+    }
+  });
+
+  app.get("/api/admin/reports/platform", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const [userStats] = await db.select({
+        totalUsers: count(),
+        creators: sql<number>`count(*) filter (where role = 'creator')`,
+        brands: sql<number>`count(*) filter (where role = 'brand')`,
+        activeUsers: sql<number>`count(*) filter (where account_status = 'active')`,
+        verifiedUsers: sql<number>`count(*) filter (where is_verified = true)`,
+        kycApproved: sql<number>`count(*) filter (where kyc_status = 'approved')`,
+        kycPending: sql<number>`count(*) filter (where kyc_status = 'pending')`,
+      }).from(profiles);
+
+      const [campaignStats] = await db.select({
+        totalCampaigns: count(),
+        activeCampaigns: sql<number>`count(*) filter (where status = 'active')`,
+        completedCampaigns: sql<number>`count(*) filter (where status = 'completed')`,
+        totalBudget: sql<number>`coalesce(sum(budget), 0)`,
+      }).from(campaigns);
+
+      const [paymentStats] = await db.select({
+        totalTransactions: count(),
+        totalVolume: sql<number>`coalesce(sum(amount), 0)`,
+        completedPayments: sql<number>`coalesce(sum(amount) filter (where status = 'released'), 0)`,
+        pendingPayments: sql<number>`coalesce(sum(amount) filter (where status = 'pending'), 0)`,
+      }).from(payments);
+
+      const [ticketStats] = await db.select({
+        totalTickets: count(),
+        openTickets: sql<number>`count(*) filter (where status = 'open')`,
+        resolvedTickets: sql<number>`count(*) filter (where status = 'closed')`,
+      }).from(supportTickets);
+
+      const recentSignups = await db.select().from(profiles)
+        .orderBy(desc(profiles.createdAt))
+        .limit(10);
+
+      res.json({
+        users: userStats,
+        campaigns: campaignStats,
+        payments: paymentStats,
+        tickets: ticketStats,
+        recentSignups,
+      });
+    } catch (error) {
+      console.error("Error fetching platform reports:", error);
+      res.status(500).json({ message: "Failed to fetch platform reports" });
+    }
+  });
+
+  app.get("/api/admin/reports/revenue", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const allPayments = await db.select().from(payments).orderBy(desc(payments.createdAt));
+      
+      const monthlyRevenue: Record<string, number> = {};
+      allPayments.forEach(p => {
+        if (p.status === 'released' && p.completedAt) {
+          const monthKey = new Date(p.completedAt).toISOString().slice(0, 7);
+          monthlyRevenue[monthKey] = (monthlyRevenue[monthKey] || 0) + parseFloat(p.amount || '0');
+        }
+      });
+      
+      const revenueData = Object.entries(monthlyRevenue)
+        .map(([month, amount]) => ({ month, amount }))
+        .sort((a, b) => a.month.localeCompare(b.month))
+        .slice(-12);
+      
+      const totalRevenue = allPayments
+        .filter(p => p.status === 'released')
+        .reduce((sum, p) => sum + parseFloat(p.amount || '0'), 0);
+      
+      res.json({ monthlyRevenue: revenueData, totalRevenue });
+    } catch (error) {
+      console.error("Error fetching revenue report:", error);
+      res.status(500).json({ message: "Failed to fetch revenue report" });
     }
   });
 }
