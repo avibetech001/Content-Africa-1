@@ -28,6 +28,12 @@ export const CreatorProfileView: React.FC = () => {
   const [proposalSubmitting, setProposalSubmitting] = useState(false);
   const [proposalSuccess, setProposalSuccess] = useState(false);
 
+  // Messaging state
+  const [showMessageModal, setShowMessageModal] = useState(false);
+  const [messageForm, setMessageForm] = useState({ subject: '', message: '' });
+  const [messageSending, setMessageSending] = useState(false);
+  const [messageSuccess, setMessageSuccess] = useState(false);
+
   // Permission Logic
   const isAuthenticated = userName && userName !== 'Guest';
   const isBrand = userRole === 'brand';
@@ -104,6 +110,42 @@ export const CreatorProfileView: React.FC = () => {
       console.error('Failed to send proposal:', err);
     } finally {
       setProposalSubmitting(false);
+    }
+  };
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedProfileId || !messageForm.message.trim()) return;
+    
+    setMessageSending(true);
+    try {
+      const response = await fetch('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          receiverId: selectedProfileId,
+          content: messageForm.subject 
+            ? `${messageForm.subject}\n\n${messageForm.message}` 
+            : messageForm.message
+        })
+      });
+      
+      if (response.ok) {
+        setMessageSuccess(true);
+        setTimeout(() => {
+          setShowMessageModal(false);
+          setMessageSuccess(false);
+          setMessageForm({ subject: '', message: '' });
+        }, 2000);
+      } else {
+        alert('Failed to send message. Please try again.');
+      }
+    } catch (err) {
+      console.error('Failed to send message:', err);
+      alert('Failed to send message. Please try again.');
+    } finally {
+      setMessageSending(false);
     }
   };
 
@@ -531,7 +573,15 @@ export const CreatorProfileView: React.FC = () => {
             <div className="flex flex-col sm:flex-row gap-6 md:gap-8 items-center w-full">
               <div className="relative shrink-0 group">
                 <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
-                <div className="relative bg-center bg-no-repeat bg-cover rounded-full size-24 sm:size-32 md:size-36 border-2 border-primary/30 shadow-2xl" style={{ backgroundImage: `url('${user.avatarUrl || `https://picsum.photos/seed/${user.id}/300`}')` }}></div>
+                {user.avatarUrl ? (
+                  <div className="relative bg-center bg-no-repeat bg-cover rounded-full size-24 sm:size-32 md:size-36 border-2 border-primary/30 shadow-2xl" style={{ backgroundImage: `url('${user.avatarUrl}')` }}></div>
+                ) : (
+                  <div className="relative flex items-center justify-center rounded-full size-24 sm:size-32 md:size-36 border-2 border-primary/30 shadow-2xl bg-gradient-to-br from-burgundy to-dark-maroon">
+                    <span className="text-champagne font-bold text-3xl sm:text-4xl md:text-5xl uppercase">
+                      {user.fullName?.charAt(0) || 'C'}
+                    </span>
+                  </div>
+                )}
                 {user.isVerified && (
                   <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full p-1 border-4 border-[#0F0F0F] flex items-center justify-center shadow-lg" title="Verified Creator">
                     <span className="material-symbols-outlined text-[14px] md:text-[16px] font-bold">verified</span>
@@ -564,12 +614,20 @@ export const CreatorProfileView: React.FC = () => {
             </div>
             <div className="w-full lg:w-auto shrink-0 flex flex-col gap-3 sm:flex-row lg:flex-col sm:justify-center">
               {isBrand && isAuthenticated ? (
-                <button 
-                  onClick={() => setShowProposalModal(true)}
-                  className="h-12 md:h-14 px-8 md:px-10 bg-gradient-to-br from-primary to-[#5a0c1a] text-white text-xs md:text-sm font-bold rounded-full shadow-xl shadow-primary/20 transition-all flex items-center justify-center gap-2 whitespace-nowrap active:scale-95 hover:scale-105"
-                >
-                  <span className="material-symbols-outlined text-[18px] md:text-[20px]">send</span> Send Proposal
-                </button>
+                <>
+                  <button 
+                    onClick={() => setShowProposalModal(true)}
+                    className="h-12 md:h-14 px-8 md:px-10 bg-gradient-to-br from-burgundy to-dark-maroon text-champagne text-xs md:text-sm font-bold rounded-full shadow-xl shadow-burgundy/20 transition-all flex items-center justify-center gap-2 whitespace-nowrap active:scale-95 hover:scale-105"
+                  >
+                    <span className="material-symbols-outlined text-[18px] md:text-[20px]">send</span> Send Proposal
+                  </button>
+                  <button 
+                    onClick={() => setShowMessageModal(true)}
+                    className="h-12 md:h-14 px-8 md:px-10 bg-champagne/20 dark:bg-burgundy/30 text-burgundy dark:text-champagne border border-burgundy/30 dark:border-champagne/20 text-xs md:text-sm font-bold rounded-full transition-all flex items-center justify-center gap-2 whitespace-nowrap active:scale-95 hover:scale-105 hover:bg-champagne/30 dark:hover:bg-burgundy/40"
+                  >
+                    <span className="material-symbols-outlined text-[18px] md:text-[20px]">chat</span> Message
+                  </button>
+                </>
               ) : isAuthenticated ? (
                 <button 
                   className="h-12 md:h-14 px-8 md:px-10 bg-slate-200 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 text-xs md:text-sm font-bold rounded-full flex items-center justify-center gap-2 whitespace-nowrap cursor-not-allowed"
@@ -748,6 +806,90 @@ export const CreatorProfileView: React.FC = () => {
                       <>
                         <span className="material-symbols-outlined text-lg">send</span>
                         Send Proposal
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Messaging Modal */}
+      {showMessageModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white dark:bg-deep-wine rounded-2xl md:rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto border border-burgundy/20 dark:border-champagne/10 shadow-2xl">
+            {messageSuccess ? (
+              <div className="p-10 md:p-12 text-center">
+                <div className="size-20 mx-auto mb-6 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-4xl text-emerald-500">check_circle</span>
+                </div>
+                <h3 className="text-2xl font-bold mb-2 text-burgundy dark:text-champagne">Message Sent!</h3>
+                <p className="text-dark-maroon/70 dark:text-champagne/70">Your message has been delivered to {user?.fullName}. They will respond soon.</p>
+              </div>
+            ) : (
+              <form onSubmit={handleSendMessage}>
+                <div className="p-6 border-b border-burgundy/10 dark:border-champagne/10 flex items-center justify-between bg-gradient-to-r from-champagne/20 to-transparent dark:from-burgundy/30">
+                  <div>
+                    <h3 className="text-xl font-bold text-burgundy dark:text-champagne">Message Creator</h3>
+                    <p className="text-dark-maroon/60 dark:text-champagne/60 text-sm mt-1">Send a direct message to {user?.fullName}</p>
+                  </div>
+                  <button 
+                    type="button"
+                    onClick={() => setShowMessageModal(false)}
+                    className="text-burgundy/60 dark:text-champagne/60 hover:text-burgundy dark:hover:text-champagne p-2 rounded-lg hover:bg-burgundy/10 dark:hover:bg-champagne/10 transition-all"
+                  >
+                    <span className="material-symbols-outlined">close</span>
+                  </button>
+                </div>
+
+                <div className="p-6 space-y-5">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-burgundy dark:text-champagne/80 mb-2">Subject (Optional)</label>
+                    <input
+                      type="text"
+                      value={messageForm.subject}
+                      onChange={(e) => setMessageForm(prev => ({ ...prev, subject: e.target.value }))}
+                      placeholder="e.g. Interested in working together"
+                      className="w-full px-4 py-3 rounded-xl bg-champagne/20 dark:bg-dark-maroon/40 border border-burgundy/20 dark:border-champagne/10 text-burgundy dark:text-champagne placeholder-burgundy/40 dark:placeholder-champagne/40 focus:outline-none focus:border-burgundy dark:focus:border-champagne transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-burgundy dark:text-champagne/80 mb-2">Message *</label>
+                    <textarea
+                      value={messageForm.message}
+                      onChange={(e) => setMessageForm(prev => ({ ...prev, message: e.target.value }))}
+                      placeholder="Write your message here..."
+                      rows={5}
+                      required
+                      className="w-full px-4 py-3 rounded-xl bg-champagne/20 dark:bg-dark-maroon/40 border border-burgundy/20 dark:border-champagne/10 text-burgundy dark:text-champagne placeholder-burgundy/40 dark:placeholder-champagne/40 focus:outline-none focus:border-burgundy dark:focus:border-champagne transition-all resize-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="p-6 border-t border-burgundy/10 dark:border-champagne/10 flex justify-end gap-3 bg-gradient-to-r from-transparent to-champagne/10 dark:to-burgundy/20">
+                  <button 
+                    type="button"
+                    onClick={() => setShowMessageModal(false)} 
+                    className="px-6 py-3 rounded-xl border border-burgundy/20 dark:border-champagne/20 text-burgundy dark:text-champagne font-bold text-sm hover:bg-burgundy/10 dark:hover:bg-champagne/10 transition-all"
+                  >
+                    Cancel
+                  </button>
+                  <button 
+                    type="submit"
+                    disabled={messageSending || !messageForm.message.trim()}
+                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-burgundy to-dark-maroon text-champagne font-bold text-sm hover:from-dark-maroon hover:to-deep-wine transition-all shadow-lg shadow-burgundy/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  >
+                    {messageSending ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-champagne/30 border-t-champagne rounded-full animate-spin"></div>
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        <span className="material-symbols-outlined text-lg">send</span>
+                        Send Message
                       </>
                     )}
                   </button>

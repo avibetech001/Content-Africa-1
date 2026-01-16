@@ -56,8 +56,10 @@ export const Hero: React.FC = () => {
 
       <div className="flex flex-col items-center gap-4 mt-12 md:mt-20 relative z-20 w-full px-6">
         <div className="flex -space-x-2 md:-space-x-3">
-          {[1,2,3,4].map(i => (
-            <img key={i} src={`https://picsum.photos/seed/${i+40}/100`} className="w-8 h-8 md:w-12 md:h-12 rounded-full border-2 border-slate-50 dark:border-black shadow-sm object-cover" alt="User" />
+          {['A', 'K', 'Z', 'N'].map((initial, i) => (
+            <div key={i} className="w-8 h-8 md:w-12 md:h-12 rounded-full border-2 border-champagne dark:border-deep-wine bg-gradient-to-br from-burgundy to-dark-maroon flex items-center justify-center text-xs md:text-sm font-bold text-champagne shadow-sm">
+              {initial}
+            </div>
           ))}
           <div className="w-8 h-8 md:w-12 md:h-12 rounded-full border-2 border-champagne dark:border-deep-wine bg-gradient-to-br from-burgundy to-dark-maroon flex items-center justify-center text-[10px] md:text-xs font-bold text-champagne shadow-sm">+2k</div>
         </div>

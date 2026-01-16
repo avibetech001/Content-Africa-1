@@ -83,6 +83,18 @@ export const DashboardPage: React.FC = () => {
     languages: "English",
     specialization: "influencer"
   });
+  const [showCreateCampaign, setShowCreateCampaign] = useState(false);
+  const [creatingCampaign, setCreatingCampaign] = useState(false);
+  const [newCampaign, setNewCampaign] = useState({
+    title: '',
+    description: '',
+    budget: '',
+    requirements: '',
+    niche: 'lifestyle',
+    deadline: '',
+    deliverables: '',
+    targetAudience: ''
+  });
 
   const isBrand = userRole === 'brand';
 
@@ -316,6 +328,53 @@ export const DashboardPage: React.FC = () => {
       loadPortfolio();
     }
   }, [dashboardTab]);
+
+  const handleCreateCampaign = async () => {
+    if (!newCampaign.title || !newCampaign.description) return;
+    setCreatingCampaign(true);
+    try {
+      const response = await fetch('/api/campaigns', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: newCampaign.title,
+          description: newCampaign.description,
+          budget: parseFloat(newCampaign.budget) || 0,
+          requirements: newCampaign.requirements,
+          niche: newCampaign.niche,
+          deadline: newCampaign.deadline || null,
+          deliverables: newCampaign.deliverables,
+          targetAudience: newCampaign.targetAudience,
+          status: 'active'
+        })
+      });
+      
+      if (response.ok) {
+        setNewCampaign({
+          title: '',
+          description: '',
+          budget: '',
+          requirements: '',
+          niche: 'lifestyle',
+          deadline: '',
+          deliverables: '',
+          targetAudience: ''
+        });
+        setShowCreateCampaign(false);
+        setDashboardTab('campaigns');
+        const campaignsRes = await fetch('/api/my/campaigns', { credentials: 'include' });
+        if (campaignsRes.ok) setMyCampaigns(await campaignsRes.json());
+      } else {
+        throw new Error('Failed to create campaign');
+      }
+    } catch (err) {
+      console.error('Failed to create campaign:', err);
+      alert('Failed to create campaign. Please try again.');
+    } finally {
+      setCreatingCampaign(false);
+    }
+  };
 
   const handleAddPortfolioItem = async () => {
     if (!newPortfolioItem.title) return;
@@ -2003,17 +2062,35 @@ export const DashboardPage: React.FC = () => {
           <NavItem icon="tune" label="Settings" active={dashboardTab === 'settings'} onClick={() => { setDashboardTab('settings'); setIsSidebarOpen(false); }} />
           <NavItem icon="cottage" label="Return Home" active={false} onClick={() => setView('landing')} />
         </div>
-        <div className="p-4 border-t border-slate-100 dark:border-border-subtle/50">
-          <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-gradient-to-r dark:from-surface-card dark:to-transparent border border-slate-100 dark:border-white/5 hover:border-slate-300 dark:hover:border-white/10 transition-colors group cursor-pointer">
-            <div className="relative">
-              <img src={userAvatar} className="rounded-full size-10 ring-2 ring-primary/20 object-cover" alt="Profile" />
-              <div className="absolute bottom-0 right-0 size-2.5 bg-green-500 rounded-full border-2 border-white dark:border-[#161B21]"></div>
+        <div className="p-4 border-t border-burgundy/10 dark:border-champagne/10">
+          <div className="flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-r from-champagne/30 to-champagne/10 dark:from-burgundy/20 dark:to-transparent border border-burgundy/10 dark:border-champagne/10 hover:border-burgundy/30 dark:hover:border-champagne/20 transition-all group cursor-pointer shadow-sm">
+            <div className="relative shrink-0">
+              <div className="rounded-full size-10 ring-2 ring-burgundy/30 dark:ring-champagne/30 bg-gradient-to-br from-burgundy to-dark-maroon flex items-center justify-center text-champagne font-bold text-sm overflow-hidden">
+                {userAvatar && userAvatar !== '/default-avatar.png' ? (
+                  <img 
+                    src={userAvatar} 
+                    className="w-full h-full object-cover" 
+                    alt="Profile"
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      target.style.display = 'none';
+                      target.nextElementSibling?.classList.remove('hidden');
+                    }}
+                  />
+                ) : null}
+                <span className={userAvatar && userAvatar !== '/default-avatar.png' ? 'hidden' : ''}>
+                  {userName?.charAt(0)?.toUpperCase() || 'U'}
+                </span>
+              </div>
+              <div className="absolute bottom-0 right-0 size-2.5 bg-emerald-500 rounded-full border-2 border-champagne dark:border-deep-wine shadow-sm"></div>
             </div>
-            <div className="flex flex-col overflow-hidden text-left">
-              <p className="text-slate-900 dark:text-white text-sm font-bold truncate group-hover:text-primary transition-colors">{userName}</p>
-              <p className="text-slate-500 dark:text-text-secondary text-[10px] uppercase font-bold tracking-tight">{isBrand ? 'Brand Manager' : 'Marketing Director'}</p>
+            <div className="flex flex-col overflow-hidden text-left flex-1 min-w-0">
+              <p className="text-burgundy dark:text-champagne text-sm font-bold truncate group-hover:text-dark-maroon dark:group-hover:text-sand-gold transition-colors">{userName || 'User'}</p>
+              <p className="text-dark-maroon/60 dark:text-champagne/60 text-[10px] uppercase font-bold tracking-tight">{isBrand ? 'Brand Manager' : 'Content Creator'}</p>
             </div>
-            <button onClick={logout} className="ml-auto text-slate-400 dark:text-text-secondary hover:text-slate-900 dark:hover:text-white transition-colors"><span className="material-symbols-outlined text-[20px]">logout</span></button>
+            <button onClick={logout} className="shrink-0 p-2 rounded-lg text-burgundy/60 dark:text-champagne/60 hover:text-burgundy dark:hover:text-champagne hover:bg-burgundy/10 dark:hover:bg-champagne/10 transition-all" title="Logout">
+              <span className="material-symbols-outlined text-[20px]">logout</span>
+            </button>
           </div>
         </div>
       </aside>
@@ -2044,9 +2121,12 @@ export const DashboardPage: React.FC = () => {
               <span className="material-symbols-outlined text-[22px]">notifications</span>
               <span className="absolute top-3 right-3 w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_rgba(158,28,49,0.8)]"></span>
             </button>
-            <button onClick={() => setDashboardTab('dashboard')} className="flex items-center gap-2 bg-primary text-white pl-3 sm:pl-4 pr-3 sm:pr-5 py-3 sm:py-2.5 rounded-full text-sm font-semibold hover:bg-primary-hover transition-all shadow-[0_4px_20px_rgba(158,28,49,0.4)] hover:shadow-[0_6px_25px_rgba(158,28,49,0.5)] transform hover:-translate-y-0.5 active:translate-y-0">
+            <button 
+              onClick={() => isBrand ? setShowCreateCampaign(true) : setDashboardTab('marketplace')} 
+              className="flex items-center gap-2 bg-gradient-to-r from-burgundy to-dark-maroon text-champagne pl-3 sm:pl-4 pr-3 sm:pr-5 py-3 sm:py-2.5 rounded-full text-sm font-semibold hover:from-dark-maroon hover:to-deep-wine transition-all shadow-[0_4px_20px_rgba(117,22,45,0.4)] hover:shadow-[0_6px_25px_rgba(117,22,45,0.5)] transform hover:-translate-y-0.5 active:translate-y-0 border border-champagne/10"
+            >
               <span className="material-symbols-outlined text-[22px] sm:text-[20px]">add</span>
-              <span className="hidden sm:inline">{isBrand ? 'Create Campaign' : 'New Campaign'}</span>
+              <span className="hidden sm:inline">{isBrand ? 'Create Campaign' : 'Find Campaigns'}</span>
             </button>
           </div>
         </header>
@@ -2055,6 +2135,140 @@ export const DashboardPage: React.FC = () => {
           <div className="max-w-7xl mx-auto">{renderContent()}</div>
         </div>
       </main>
+
+      {/* Create Campaign Modal */}
+      {showCreateCampaign && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white dark:bg-deep-wine rounded-3xl w-full max-w-2xl border border-burgundy/20 dark:border-champagne/10 shadow-2xl max-h-[90vh] overflow-hidden">
+            <div className="p-6 border-b border-burgundy/10 dark:border-champagne/10 flex items-center justify-between bg-gradient-to-r from-champagne/20 to-transparent dark:from-burgundy/30">
+              <div>
+                <h3 className="text-xl font-bold text-burgundy dark:text-champagne">Create New Campaign</h3>
+                <p className="text-dark-maroon/60 dark:text-champagne/60 text-sm mt-1">Launch a campaign to find the perfect creators</p>
+              </div>
+              <button onClick={() => setShowCreateCampaign(false)} className="text-burgundy/60 dark:text-champagne/60 hover:text-burgundy dark:hover:text-champagne p-2 rounded-lg hover:bg-burgundy/10 dark:hover:bg-champagne/10 transition-all">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <div className="p-6 space-y-5 overflow-y-auto max-h-[60vh]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-burgundy dark:text-champagne/80 mb-2">Campaign Title *</label>
+                  <input
+                    type="text"
+                    value={newCampaign.title}
+                    onChange={(e) => setNewCampaign(prev => ({ ...prev, title: e.target.value }))}
+                    placeholder="e.g. Summer Fashion Launch 2026"
+                    className="w-full px-4 py-3 rounded-xl bg-champagne/20 dark:bg-dark-maroon/40 border border-burgundy/20 dark:border-champagne/10 text-burgundy dark:text-champagne placeholder-burgundy/40 dark:placeholder-champagne/40 focus:outline-none focus:border-burgundy dark:focus:border-champagne transition-all"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-burgundy dark:text-champagne/80 mb-2">Description *</label>
+                  <textarea
+                    value={newCampaign.description}
+                    onChange={(e) => setNewCampaign(prev => ({ ...prev, description: e.target.value }))}
+                    placeholder="Describe your campaign goals, what you're looking for in creators, and key messaging..."
+                    rows={3}
+                    className="w-full px-4 py-3 rounded-xl bg-champagne/20 dark:bg-dark-maroon/40 border border-burgundy/20 dark:border-champagne/10 text-burgundy dark:text-champagne placeholder-burgundy/40 dark:placeholder-champagne/40 focus:outline-none focus:border-burgundy dark:focus:border-champagne transition-all resize-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-burgundy dark:text-champagne/80 mb-2">Budget (USD)</label>
+                  <input
+                    type="number"
+                    value={newCampaign.budget}
+                    onChange={(e) => setNewCampaign(prev => ({ ...prev, budget: e.target.value }))}
+                    placeholder="e.g. 5000"
+                    className="w-full px-4 py-3 rounded-xl bg-champagne/20 dark:bg-dark-maroon/40 border border-burgundy/20 dark:border-champagne/10 text-burgundy dark:text-champagne placeholder-burgundy/40 dark:placeholder-champagne/40 focus:outline-none focus:border-burgundy dark:focus:border-champagne transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-burgundy dark:text-champagne/80 mb-2">Niche / Category</label>
+                  <select
+                    value={newCampaign.niche}
+                    onChange={(e) => setNewCampaign(prev => ({ ...prev, niche: e.target.value }))}
+                    className="w-full px-4 py-3 rounded-xl bg-champagne/20 dark:bg-dark-maroon/40 border border-burgundy/20 dark:border-champagne/10 text-burgundy dark:text-champagne focus:outline-none focus:border-burgundy dark:focus:border-champagne transition-all"
+                  >
+                    <option value="lifestyle">Lifestyle</option>
+                    <option value="fashion">Fashion & Beauty</option>
+                    <option value="tech">Technology</option>
+                    <option value="food">Food & Beverage</option>
+                    <option value="travel">Travel</option>
+                    <option value="fitness">Health & Fitness</option>
+                    <option value="entertainment">Entertainment</option>
+                    <option value="business">Business & Finance</option>
+                    <option value="education">Education</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-burgundy dark:text-champagne/80 mb-2">Deadline</label>
+                  <input
+                    type="date"
+                    value={newCampaign.deadline}
+                    onChange={(e) => setNewCampaign(prev => ({ ...prev, deadline: e.target.value }))}
+                    className="w-full px-4 py-3 rounded-xl bg-champagne/20 dark:bg-dark-maroon/40 border border-burgundy/20 dark:border-champagne/10 text-burgundy dark:text-champagne focus:outline-none focus:border-burgundy dark:focus:border-champagne transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-burgundy dark:text-champagne/80 mb-2">Target Audience</label>
+                  <input
+                    type="text"
+                    value={newCampaign.targetAudience}
+                    onChange={(e) => setNewCampaign(prev => ({ ...prev, targetAudience: e.target.value }))}
+                    placeholder="e.g. Young professionals 25-35"
+                    className="w-full px-4 py-3 rounded-xl bg-champagne/20 dark:bg-dark-maroon/40 border border-burgundy/20 dark:border-champagne/10 text-burgundy dark:text-champagne placeholder-burgundy/40 dark:placeholder-champagne/40 focus:outline-none focus:border-burgundy dark:focus:border-champagne transition-all"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-burgundy dark:text-champagne/80 mb-2">Deliverables</label>
+                  <textarea
+                    value={newCampaign.deliverables}
+                    onChange={(e) => setNewCampaign(prev => ({ ...prev, deliverables: e.target.value }))}
+                    placeholder="e.g. 2 Instagram Reels, 3 Stories, 1 Feed Post..."
+                    rows={2}
+                    className="w-full px-4 py-3 rounded-xl bg-champagne/20 dark:bg-dark-maroon/40 border border-burgundy/20 dark:border-champagne/10 text-burgundy dark:text-champagne placeholder-burgundy/40 dark:placeholder-champagne/40 focus:outline-none focus:border-burgundy dark:focus:border-champagne transition-all resize-none"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-burgundy dark:text-champagne/80 mb-2">Requirements</label>
+                  <textarea
+                    value={newCampaign.requirements}
+                    onChange={(e) => setNewCampaign(prev => ({ ...prev, requirements: e.target.value }))}
+                    placeholder="e.g. Minimum 10K followers, must be based in Nigeria..."
+                    rows={2}
+                    className="w-full px-4 py-3 rounded-xl bg-champagne/20 dark:bg-dark-maroon/40 border border-burgundy/20 dark:border-champagne/10 text-burgundy dark:text-champagne placeholder-burgundy/40 dark:placeholder-champagne/40 focus:outline-none focus:border-burgundy dark:focus:border-champagne transition-all resize-none"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="p-6 border-t border-burgundy/10 dark:border-champagne/10 flex justify-end gap-3 bg-gradient-to-r from-transparent to-champagne/10 dark:to-burgundy/20">
+              <button 
+                onClick={() => setShowCreateCampaign(false)} 
+                className="px-6 py-3 rounded-xl border border-burgundy/20 dark:border-champagne/20 text-burgundy dark:text-champagne font-bold text-sm hover:bg-burgundy/10 dark:hover:bg-champagne/10 transition-all"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={handleCreateCampaign}
+                disabled={creatingCampaign || !newCampaign.title || !newCampaign.description}
+                className="px-6 py-3 rounded-xl bg-gradient-to-r from-burgundy to-dark-maroon text-champagne font-bold text-sm hover:from-dark-maroon hover:to-deep-wine transition-all shadow-lg shadow-burgundy/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                {creatingCampaign ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-champagne/30 border-t-champagne rounded-full animate-spin"></div>
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <span className="material-symbols-outlined text-lg">rocket_launch</span>
+                    Launch Campaign
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

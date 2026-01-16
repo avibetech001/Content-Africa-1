@@ -328,7 +328,7 @@ const CreatorCard: React.FC<{ creator: any; onView: () => void; index: number }>
   const displayedNiches = allNiches.slice(0, 2);
   const extraCount = allNiches.length - 2;
   const fullName = creator.fullName || creator.full_name || 'Creator';
-  const avatarUrl = creator.avatarUrl || creator.avatar_url || `https://picsum.photos/seed/${creator.id}/400/500`;
+  const avatarUrl = creator.avatarUrl || creator.avatar_url;
 
   return (
     <article 
@@ -336,11 +336,19 @@ const CreatorCard: React.FC<{ creator: any; onView: () => void; index: number }>
       className="relative aspect-[4/5] rounded-2xl overflow-hidden cursor-pointer group animate-fade-in"
       style={{ animationDelay: `${index * 0.05}s` }}
     >
-      <img 
-        src={avatarUrl}
-        alt={fullName}
-        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-      />
+      {avatarUrl ? (
+        <img 
+          src={avatarUrl}
+          alt={fullName}
+          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+        />
+      ) : (
+        <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-burgundy via-dark-maroon to-deep-wine flex items-center justify-center">
+          <span className="text-champagne font-bold text-6xl uppercase">
+            {fullName?.charAt(0) || 'C'}
+          </span>
+        </div>
+      )}
       
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
       

@@ -13,6 +13,14 @@ Key features include:
 
 ## Recent Changes
 
+**January 16, 2026 - Brand Features & Messaging**
+- Added full campaign creation modal for brands with fields: title, description, budget, niche, deadline, deliverables, target audience, requirements
+- Header "Create Campaign" button opens modal for brands, navigates to marketplace for creators
+- Brand-to-creator messaging: "Message" button added to creator profile view allowing direct messaging
+- Messaging modal with subject and message fields, sends to /api/messages endpoint
+- Fixed avatar fallbacks across the app to use initial-based gradient avatars instead of external picsum.photos
+- All new modals use premium burgundy/champagne color scheme consistently
+
 **January 16, 2026 - Premium Color Scheme Implementation**
 - Implemented luxury premium color palette: Champagne Beige (#F2E5C6), Sand Gold (#F2D900), Burgundy (#75162D), Dark Maroon (#560B18), Deep Wine (#3B010B)
 - Dark mode is now the default theme for a sophisticated premium experience
