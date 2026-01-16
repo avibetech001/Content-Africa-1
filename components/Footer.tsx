@@ -47,10 +47,18 @@ export const Footer: React.FC = () => {
 
         <div className="pt-10 border-t border-slate-200 dark:border-white/5 flex flex-col md:flex-row justify-between items-center gap-8">
           <p className="text-slate-400 dark:text-zinc-600 text-sm md:text-base">© 2024 Content Africa. All rights reserved.</p>
-          <div className="flex flex-wrap justify-center gap-6 md:gap-10">
-            {["LAGOS", "NAIROBI", "CAPE TOWN", "CAIRO"].map(city => (
-              <span key={city} className="text-xs font-bold text-slate-300 dark:text-zinc-800 tracking-[0.3em]">{city}</span>
-            ))}
+          <div className="flex flex-col items-center md:items-end gap-4">
+            <div className="flex flex-wrap justify-center gap-6 md:gap-10">
+              {["LAGOS", "NAIROBI", "CAPE TOWN", "CAIRO"].map(city => (
+                <span key={city} className="text-xs font-bold text-slate-300 dark:text-zinc-800 tracking-[0.3em]">{city}</span>
+              ))}
+            </div>
+            <button 
+              onClick={() => setView('admin')}
+              className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 dark:text-maroon-900/40 hover:text-maroon-600 transition-colors border border-slate-200 dark:border-maroon-900/10 px-3 py-1 rounded-full hover:bg-slate-50 dark:hover:bg-maroon-900/5"
+            >
+              System Admin Login
+            </button>
           </div>
         </div>
       </div>

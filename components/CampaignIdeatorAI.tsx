@@ -18,7 +18,7 @@ export const CampaignIdeatorAI: React.FC = () => {
   };
 
   return (
-    <div className="glass rounded-[3rem] p-8 md:p-12 border border-slate-200 dark:border-white/5 shadow-2xl overflow-hidden relative group transition-colors duration-500">
+    <div className="glass rounded-[3rem] p-8 md:p-12 border border-black/5 dark:border-white/5 shadow-2xl overflow-hidden relative group transition-colors duration-500">
       <div className="absolute top-0 right-0 w-64 h-64 bg-maroon-900/5 blur-[100px] -z-10 group-hover:bg-maroon-900/10 transition-all"></div>
       
       <div className="flex flex-col items-center text-center mb-12">
@@ -61,7 +61,7 @@ export const CampaignIdeatorAI: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {ideas.length > 0 ? ideas.map((idea, i) => (
-          <div key={i} className="bg-white/60 dark:bg-zinc-900/30 backdrop-blur-3xl border border-slate-200 dark:border-white/5 rounded-3xl p-8 hover:border-maroon-900/40 transition-all hover:-translate-y-1">
+          <div key={i} className="bg-white/40 dark:bg-zinc-900/30 backdrop-blur-3xl border border-black/5 dark:border-white/5 rounded-3xl p-8 hover:border-maroon-900/40 transition-all hover:-translate-y-1">
             <div className="text-maroon-700 dark:text-maroon-500 font-black text-4xl mb-6 opacity-20">0{i+1}</div>
             <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">{idea.title}</h3>
             <p className="text-slate-600 dark:text-zinc-500 text-sm leading-relaxed mb-6">{idea.description}</p>
