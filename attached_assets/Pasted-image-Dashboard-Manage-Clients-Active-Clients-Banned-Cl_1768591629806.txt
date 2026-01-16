@@ -1,0 +1,133 @@
+image
+Dashboard
+Manage Clients
+Active Clients
+Banned Clients
+Email Unverified
+Mobile Unverified
+KYC Unverified
+KYC Pending
+With Balance
+All Client
+Send Notification
+Manage Influencers
+Categories
+Tags
+Manage Services
+Manage Orders
+All Orders
+Pending Orders
+54
+Inprogress Order
+Job Done Orders
+Complete Order
+Reported Order
+Cancelled Order
+Manage Hiring
+All Hiring
+Pending Hiring
+28
+Inprogress Hiring
+Job Done Hiring
+Complete Hiring
+Reported Hiring
+Cancelled Hiring
+Reviews
+Deposits
+Withdrawals
+Comments
+All Comments
+Reported Comments
+Disabled Comments
+Support Tickets
+Client Ticket
+Pending Ticket
+50
+Closed Ticket
+Answered Ticket
+All Ticket
+Influencer Ticket
+Report
+Client Report
+Influencer Report
+Settings
+System Setting
+Extra
+Extra
+Application
+Server
+Cache
+Update
+Report & Request
+infulab V2.2
+Search here...
+
+9+
+
+
+image
+admin
+System Settings
+Search...
+General Setting
+Configure the fundamental information of the site.
+
+Logo and Favicon
+Upload your logo and favicon here.
+
+System Configuration
+Control all of the basic modules of the system.
+
+Notification Setting
+Control and configure overall notification elements of the system.
+
+Payment Gateways
+Configure automatic or manual payment gateways to accept payment from users.
+
+Withdrawals Methods
+Setup manual withdrawal method so that users of the system can make payout requests through those methods.
+
+SEO Configuration
+Configure proper meta title, meta description, meta keywords, etc to make the system SEO-friendly.
+
+Manage Frontend
+Control all of the frontend contents of the system.
+
+Manage Pages
+Control dynamic and static pages of the system.
+
+Client KYC Setting
+Configure the dynamic input field to collect information of your client if you need.
+
+Influencer KYC Setting
+Configure the dynamic input field to collect information of your client if you need.
+
+Social Platform settings
+Provide the required information here to use the influencer social connection system by social media.
+
+Language
+Configure your required languages and keywords to localize the system.
+
+Extensions
+Manage extensions of the system here to extend some extra features of the system.
+
+Pusher Credentials
+Manage Pusher credentials here to configure real-time notifications.
+
+Policy Pages
+Configure your policy and terms of the system here.
+
+Maintenance Mode
+Enable or disable the maintenance mode of the system when required.
+
+GDPR Cookie
+Set GDPR Cookie policy if required. It will ask visitor of the system to accept if enabled.
+
+Custom CSS
+Write custom css here to modify some styles of frontend of the system if you need to.
+
+Sitemap XML
+Insert the sitemap XML here to enhance SEO performance.
+
+Robots txt
+Insert the robots.txt content here to enhance bot web crawlers and instruct them on how to interact with certain areas of the website.
