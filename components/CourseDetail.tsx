@@ -159,8 +159,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({ courseId }) => {
             Back to Creator Academy
           </button>
 
-          <div className="grid lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2 space-y-6">
+          <div className="grid lg:grid-cols-3 gap-6 lg:gap-8">
+            <div className="lg:col-span-2 space-y-5 sm:space-y-6 order-2 lg:order-1">
               <div>
                 <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-4 ${
                   course.level === 'Beginner' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' :
@@ -207,9 +207,9 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({ courseId }) => {
                         <div 
                           key={lesson.id}
                           onClick={() => handleStartLesson(lesson)}
-                          className="p-4 flex items-center gap-4 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer transition-colors group"
+                          className="p-4 flex items-center gap-3 sm:gap-4 hover:bg-slate-50 dark:hover:bg-white/5 active:bg-slate-100 dark:active:bg-white/10 cursor-pointer transition-colors group"
                         >
-                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          <div className={`w-11 h-11 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 ${
                             isCompleted 
                               ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400' 
                               : 'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-zinc-400 group-hover:bg-primary/10 group-hover:text-primary'
@@ -221,18 +221,18 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({ courseId }) => {
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <h3 className="font-semibold text-slate-900 dark:text-white group-hover:text-primary transition-colors truncate">
+                            <h3 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-primary transition-colors line-clamp-1">
                               {lesson.title}
                             </h3>
                             {lesson.description && (
-                              <p className="text-sm text-slate-500 dark:text-zinc-500 truncate">{lesson.description}</p>
+                              <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-500 line-clamp-1">{lesson.description}</p>
                             )}
                           </div>
-                          <div className="flex items-center gap-3 shrink-0">
+                          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                             {lesson.duration && (
-                              <span className="text-xs text-slate-400 dark:text-zinc-500">{lesson.duration}</span>
+                              <span className="text-xs text-slate-400 dark:text-zinc-500 hidden sm:block">{lesson.duration}</span>
                             )}
-                            <span className="material-symbols-outlined text-slate-300 dark:text-zinc-600 group-hover:text-primary transition-colors">
+                            <span className="material-symbols-outlined text-xl sm:text-base text-slate-300 dark:text-zinc-600 group-hover:text-primary transition-colors">
                               play_circle
                             </span>
                           </div>
@@ -249,9 +249,9 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({ courseId }) => {
               </div>
             </div>
 
-            <div className="lg:col-span-1">
-              <div className="sticky top-28 space-y-6">
-                <div className="bg-white dark:bg-surface-card/50 rounded-2xl border border-slate-200 dark:border-white/5 p-6">
+            <div className="lg:col-span-1 order-1 lg:order-2">
+              <div className="lg:sticky lg:top-28 space-y-4 sm:space-y-6">
+                <div className="bg-white dark:bg-surface-card/50 rounded-2xl border border-slate-200 dark:border-white/5 p-4 sm:p-6">
                   {isEnrolled && (
                     <div className="mb-6">
                       <div className="flex items-center justify-between mb-2">
@@ -282,7 +282,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({ courseId }) => {
                     <button
                       onClick={handleEnroll}
                       disabled={enrolling}
-                      className="w-full py-4 bg-primary text-white rounded-xl font-bold text-lg hover:bg-primary/90 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="w-full py-3.5 sm:py-4 bg-primary text-white rounded-xl font-bold text-base sm:text-lg hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                       {enrolling ? (
                         <>
@@ -302,7 +302,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({ courseId }) => {
                         const nextLesson = course.lessonsList?.find(l => !completedLessons.includes(l.id)) || course.lessonsList?.[0];
                         if (nextLesson) handleStartLesson(nextLesson);
                       }}
-                      className="w-full py-4 bg-primary text-white rounded-xl font-bold text-lg hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
+                      className="w-full py-3.5 sm:py-4 bg-primary text-white rounded-xl font-bold text-base sm:text-lg hover:bg-primary/90 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
                     >
                       <span className="material-symbols-outlined">play_arrow</span>
                       {progressPercent > 0 ? 'Continue Learning' : 'Start Course'}

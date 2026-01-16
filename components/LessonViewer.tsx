@@ -220,8 +220,8 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({ lessonId, courseId }
         </div>
       </aside>
 
-      <main className="pt-16 lg:pr-80">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+      <main className="pt-16 pb-24 lg:pb-8 lg:pr-80">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
           {lesson.videoUrl && (
             <div className="aspect-video bg-black rounded-2xl overflow-hidden mb-8">
               <iframe
@@ -233,39 +233,39 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({ lessonId, courseId }
             </div>
           )}
 
-          <div className="bg-white dark:bg-surface-card/50 rounded-2xl border border-slate-200 dark:border-white/5 p-6 lg:p-8">
-            <div className="flex items-start justify-between gap-4 mb-6">
+          <div className="bg-white dark:bg-surface-card/50 rounded-2xl border border-slate-200 dark:border-white/5 p-4 sm:p-6 lg:p-8">
+            <div className="flex items-start justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
               <div>
                 <span className="text-xs font-bold text-primary uppercase tracking-wider">
                   Lesson {currentIndex + 1}
                 </span>
-                <h1 className="text-2xl lg:text-3xl font-black mt-1">{lesson.title}</h1>
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-black mt-1">{lesson.title}</h1>
               </div>
               {isCompleted && (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 shrink-0">
-                  <span className="material-symbols-outlined text-lg">check_circle</span>
-                  <span className="text-sm font-medium">Completed</span>
+                <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 shrink-0">
+                  <span className="material-symbols-outlined text-base sm:text-lg">check_circle</span>
+                  <span className="text-xs sm:text-sm font-medium hidden sm:inline">Completed</span>
                 </div>
               )}
             </div>
 
             {lesson.description && (
-              <p className="text-slate-600 dark:text-zinc-400 text-lg mb-6">{lesson.description}</p>
+              <p className="text-slate-600 dark:text-zinc-400 text-base sm:text-lg mb-4 sm:mb-6">{lesson.description}</p>
             )}
 
             {lesson.content && (
               <div 
-                className="prose dark:prose-invert max-w-none prose-headings:font-bold prose-p:text-slate-600 dark:prose-p:text-zinc-400 prose-a:text-primary"
+                className="prose prose-sm sm:prose dark:prose-invert max-w-none prose-headings:font-bold prose-p:text-slate-600 dark:prose-p:text-zinc-400 prose-a:text-primary"
                 dangerouslySetInnerHTML={{ __html: lesson.content.replace(/\n/g, '<br/>') }}
               />
             )}
 
-            <div className="mt-8 pt-6 border-t border-slate-100 dark:border-white/10 flex flex-col sm:flex-row items-center gap-4">
+            <div className="hidden sm:flex mt-8 pt-6 border-t border-slate-100 dark:border-white/10 flex-col sm:flex-row items-center gap-4">
               {!isCompleted && authUser && (
                 <button
                   onClick={handleComplete}
                   disabled={completing}
-                  className="w-full sm:w-auto px-6 py-3 bg-emerald-500 text-white rounded-xl font-bold hover:bg-emerald-600 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-6 py-3 bg-emerald-500 text-white rounded-xl font-bold hover:bg-emerald-600 active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {completing ? (
                     <>
@@ -285,7 +285,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({ lessonId, courseId }
                 {prevLesson && (
                   <button
                     onClick={() => navigateToLesson(prevLesson.id)}
-                    className="flex-1 sm:flex-none px-5 py-3 border border-slate-200 dark:border-white/10 rounded-xl font-bold hover:bg-slate-50 dark:hover:bg-white/5 transition-all flex items-center justify-center gap-2"
+                    className="flex-1 sm:flex-none px-5 py-3 border border-slate-200 dark:border-white/10 rounded-xl font-bold hover:bg-slate-50 dark:hover:bg-white/5 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
                   >
                     <span className="material-symbols-outlined">chevron_left</span>
                     Previous
@@ -294,7 +294,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({ lessonId, courseId }
                 {nextLesson && (
                   <button
                     onClick={() => navigateToLesson(nextLesson.id)}
-                    className="flex-1 sm:flex-none px-5 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
+                    className="flex-1 sm:flex-none px-5 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
                   >
                     Next
                     <span className="material-symbols-outlined">chevron_right</span>
@@ -305,6 +305,47 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({ lessonId, courseId }
           </div>
         </div>
       </main>
+
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 h-20 bg-white/95 dark:bg-surface-card/95 backdrop-blur-md border-t border-slate-200 dark:border-white/5 z-50 flex items-center justify-between px-4 safe-area-pb">
+        <button
+          onClick={() => prevLesson && navigateToLesson(prevLesson.id)}
+          disabled={!prevLesson}
+          className="flex flex-col items-center gap-1 p-2 min-w-[60px] text-slate-500 dark:text-zinc-400 disabled:opacity-30 active:scale-95 transition-all"
+        >
+          <span className="material-symbols-outlined text-2xl">chevron_left</span>
+          <span className="text-xs font-medium">Previous</span>
+        </button>
+
+        {!isCompleted && authUser ? (
+          <button
+            onClick={handleComplete}
+            disabled={completing}
+            className="flex-1 max-w-[180px] mx-4 py-3 bg-emerald-500 text-white rounded-xl font-bold active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+          >
+            {completing ? (
+              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+            ) : (
+              <>
+                <span className="material-symbols-outlined">check_circle</span>
+                <span className="text-sm">Complete</span>
+              </>
+            )}
+          </button>
+        ) : (
+          <div className="flex-1 max-w-[180px] mx-4 py-3 flex items-center justify-center gap-2 text-slate-500 dark:text-zinc-400">
+            <span className="text-sm font-medium">{currentIndex + 1} / {allLessons.length}</span>
+          </div>
+        )}
+
+        <button
+          onClick={() => nextLesson && navigateToLesson(nextLesson.id)}
+          disabled={!nextLesson}
+          className="flex flex-col items-center gap-1 p-2 min-w-[60px] text-slate-500 dark:text-zinc-400 disabled:opacity-30 active:scale-95 transition-all"
+        >
+          <span className="material-symbols-outlined text-2xl">chevron_right</span>
+          <span className="text-xs font-medium">Next</span>
+        </button>
+      </nav>
     </div>
   );
 };
