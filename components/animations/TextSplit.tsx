@@ -107,9 +107,6 @@ interface GradientTextSplitProps extends TextSplitProps {
 export const GradientTextSplit: React.FC<GradientTextSplitProps> = ({
   text,
   className = '',
-  gradientFrom = 'from-burgundy',
-  gradientVia = 'via-sand-gold',
-  gradientTo = 'to-dark-maroon',
   ...props
 }) => {
   const containerRef = useRef<HTMLSpanElement>(null);
@@ -119,32 +116,22 @@ export const GradientTextSplit: React.FC<GradientTextSplitProps> = ({
     if (!containerRef.current) return;
 
     const container = containerRef.current;
-    const elements = container.querySelectorAll('.gradient-split-element');
 
-    gsap.set(elements, {
-      y: 40,
-      scale: 0.8,
-      rotateY: -45
+    gsap.set(container, {
+      y: 50,
+      scale: 0.9,
+      opacity: 0
     });
-
-    gsap.set(container, { opacity: 0 });
 
     const animate = () => {
       if (hasAnimated.current) return;
       hasAnimated.current = true;
 
       gsap.to(container, {
-        opacity: 1,
-        duration: 0.3,
-        delay: props.delay || 0
-      });
-
-      gsap.to(elements, {
         y: 0,
         scale: 1,
-        rotateY: 0,
-        duration: props.duration || 0.6,
-        stagger: props.stagger || 0.04,
+        opacity: 1,
+        duration: props.duration || 0.8,
         delay: props.delay || 0,
         ease: 'back.out(1.7)'
       });
@@ -168,22 +155,14 @@ export const GradientTextSplit: React.FC<GradientTextSplitProps> = ({
       const timeout = setTimeout(animate, (props.delay || 0) * 1000);
       return () => clearTimeout(timeout);
     }
-  }, [props.delay, props.stagger, props.duration, props.triggerOnScroll]);
+  }, [props.delay, props.duration, props.triggerOnScroll]);
 
   return (
     <span
       ref={containerRef}
-      className={`inline-block text-transparent bg-clip-text bg-gradient-to-r ${gradientFrom} ${gradientVia} ${gradientTo} ${className}`}
-      style={{ perspective: '1000px' }}
+      className={`inline-block text-gradient ${className}`}
     >
-      {text.split('').map((char, i) => (
-        <span
-          key={i}
-          className={`gradient-split-element inline-block ${char === ' ' ? 'w-[0.25em]' : ''}`}
-        >
-          {char === ' ' ? '\u00A0' : char}
-        </span>
-      ))}
+      {text}
     </span>
   );
 };

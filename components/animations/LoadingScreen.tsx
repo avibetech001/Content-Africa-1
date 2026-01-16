@@ -62,7 +62,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
 
       <div ref={lottieRef} className="relative mb-6 w-32 h-32 md:w-40 md:h-40">
         <DotLottieReact
-          src="/attached_assets/Map_Africa_1768546787004.lottie"
+          src="/attached_assets/Map_Africa_(1)_1768547562721.lottie"
           loop
           autoplay
           style={{ width: '100%', height: '100%' }}
