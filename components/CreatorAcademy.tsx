@@ -10,7 +10,7 @@ const courses = [
     category: "Beginner",
     duration: "4 hours",
     lessons: 12,
-    image: "https://ui-avatars.com/api/?name=Content+Creation&background=7e1122&color=F2E5C6&size=400&bold=true&format=svg",
+    image: "https://images.unsplash.com/photo-1611162616305-c69b3fa7fbe0?w=400&h=300&fit=crop",
     instructor: "Amara Okafor",
     rating: 4.9
   },
@@ -21,7 +21,7 @@ const courses = [
     category: "Intermediate",
     duration: "6 hours",
     lessons: 18,
-    image: "https://ui-avatars.com/api/?name=Social+Media&background=560B18&color=F2E5C6&size=400&bold=true&format=svg",
+    image: "https://images.unsplash.com/photo-1611162618071-b39a2ec055fb?w=400&h=300&fit=crop",
     instructor: "Kofi Mensah",
     rating: 4.8
   },
@@ -32,7 +32,7 @@ const courses = [
     category: "Advanced",
     duration: "3 hours",
     lessons: 8,
-    image: "https://ui-avatars.com/api/?name=Brand+Deals&background=8B1E2F&color=F2E5C6&size=400&bold=true&format=svg",
+    image: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=400&h=300&fit=crop",
     instructor: "Zainab Aliyu",
     rating: 4.9
   },
@@ -43,7 +43,7 @@ const courses = [
     category: "Intermediate",
     duration: "8 hours",
     lessons: 24,
-    image: "https://ui-avatars.com/api/?name=Video+Editing&background=5C0F1B&color=F2E5C6&size=400&bold=true&format=svg",
+    image: "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=400&h=300&fit=crop",
     instructor: "David Asante",
     rating: 4.7
   },
@@ -54,7 +54,7 @@ const courses = [
     category: "Beginner",
     duration: "5 hours",
     lessons: 15,
-    image: "https://ui-avatars.com/api/?name=Personal+Brand&background=7e1122&color=F2E5C6&size=400&bold=true&format=svg",
+    image: "https://images.unsplash.com/photo-1493612276216-ee3925520721?w=400&h=300&fit=crop",
     instructor: "Nala Styles",
     rating: 4.8
   },
@@ -65,7 +65,7 @@ const courses = [
     category: "Beginner",
     duration: "4 hours",
     lessons: 10,
-    image: "https://ui-avatars.com/api/?name=Photography&background=560B18&color=F2E5C6&size=400&bold=true&format=svg",
+    image: "https://images.unsplash.com/photo-1452587925148-ce544e77e70d?w=400&h=300&fit=crop",
     instructor: "Amara Okafor",
     rating: 4.6
   },
@@ -76,7 +76,7 @@ const courses = [
     category: "Intermediate",
     duration: "3 hours",
     lessons: 9,
-    image: "https://ui-avatars.com/api/?name=Analytics&background=8B1E2F&color=F2E5C6&size=400&bold=true&format=svg",
+    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=300&fit=crop",
     instructor: "Kofi Mensah",
     rating: 4.7
   },
@@ -87,7 +87,7 @@ const courses = [
     category: "Advanced",
     duration: "5 hours",
     lessons: 14,
-    image: "https://ui-avatars.com/api/?name=Monetization&background=5C0F1B&color=F2E5C6&size=400&bold=true&format=svg",
+    image: "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=400&h=300&fit=crop",
     instructor: "Zainab Aliyu",
     rating: 4.9
   }
