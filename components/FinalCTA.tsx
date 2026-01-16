@@ -7,7 +7,7 @@ export const FinalCTA: React.FC = () => {
 
   return (
     <section className="container mx-auto px-6 py-8 mb-12 flex justify-center">
-      <div className="glass rounded-[2.5rem] md:rounded-[3.5rem] p-8 md:p-16 text-center relative overflow-hidden group border border-maroon-900/10 shadow-2xl max-w-4xl w-full">
+      <div className="glass rounded-[2.5rem] md:rounded-[3.5rem] p-8 md:p-16 text-center relative overflow-hidden group border border-slate-200 dark:border-maroon-900/10 shadow-2xl max-w-4xl w-full">
         <div className="absolute inset-0 bg-maroon-900/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[60%] h-1 bg-gradient-to-r from-transparent via-maroon-900/30 to-transparent"></div>
         

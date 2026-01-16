@@ -8,7 +8,7 @@ export const StatsSection: React.FC = () => {
 
   return (
     <section className="container mx-auto px-6 py-8 flex justify-center">
-      <div className="glass-card rounded-[2.5rem] p-8 md:p-12 max-w-4xl w-full border border-white/20 dark:border-white/10">
+      <div className="glass-card rounded-[2.5rem] p-8 md:p-12 max-w-4xl w-full border border-slate-200 dark:border-white/10">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
           {stats.map((s, i) => (
             <StatItem key={i} value={s.value} label={s.label} />

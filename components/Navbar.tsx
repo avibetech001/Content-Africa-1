@@ -11,7 +11,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <div className="fixed top-0 left-0 right-0 z-50 flex flex-col items-center pt-3 md:pt-4 px-3 md:px-4 transition-all duration-300">
-      <nav className="menu-header-blur rounded-2xl md:rounded-full px-4 md:px-7 py-3 md:py-2.5 w-full max-w-5xl flex items-center justify-between shadow-lg relative overflow-hidden group border border-white/10">
+      <nav className="menu-header-blur rounded-2xl md:rounded-full px-4 md:px-7 py-3 md:py-2.5 w-full max-w-5xl flex items-center justify-between shadow-lg relative overflow-hidden group border border-slate-200/50 dark:border-white/10">
         {/* Subtle Maroon Shine */}
         <div className="absolute inset-0 bg-maroon-900/[0.02] dark:bg-maroon-900/[0.05] pointer-events-none"></div>
         
@@ -99,8 +99,8 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Menu Drawer */}
       <div className={`w-full max-w-4xl mt-2 overflow-hidden transition-all duration-300 ease-in-out md:hidden ${isMenuOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}>
-        <div className="menu-header-blur rounded-[2rem] p-6 border border-white/10 flex flex-col gap-5 text-center shadow-lg">
-          <div className="flex flex-col gap-4 pb-4 border-b border-white/5">
+        <div className="menu-header-blur rounded-[2rem] p-6 border border-slate-200/50 dark:border-white/10 flex flex-col gap-5 text-center shadow-lg">
+          <div className="flex flex-col gap-4 pb-4 border-b border-slate-200/50 dark:border-white/5">
             <a href="#" className="font-bold text-sm text-slate-800 dark:text-slate-200">For Brands</a>
             <button 
               onClick={() => { setView('creators'); setIsMenuOpen(false); }} 
