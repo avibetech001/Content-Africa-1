@@ -150,6 +150,21 @@ export const auditLogs = pgTable("audit_logs", {
   index("idx_audit_logs_action").on(table.action),
 ]);
 
+export const courses = pgTable("courses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  image: varchar("image"),
+  duration: varchar("duration"),
+  level: varchar("level", { enum: ["Beginner", "Intermediate", "Advanced"] }).default("Beginner"),
+  category: varchar("category"),
+  instructor: varchar("instructor"),
+  lessons: decimal("lessons", { precision: 5, scale: 0 }).default("0"),
+  isPublished: boolean("is_published").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 import { users } from "./models/auth";
 
 export type Profile = typeof profiles.$inferSelect;
@@ -164,3 +179,5 @@ export type ModerationItem = typeof moderationQueue.$inferSelect;
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type Proposal = typeof proposals.$inferSelect;
 export type InsertProposal = typeof proposals.$inferInsert;
+export type Course = typeof courses.$inferSelect;
+export type InsertCourse = typeof courses.$inferInsert;

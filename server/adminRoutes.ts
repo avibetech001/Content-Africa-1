@@ -2,7 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { db } from "./db";
 import { 
   profiles, campaigns, campaignApplications, messages, payments, analytics,
-  siteContent, platformSettings, moderationQueue, auditLogs 
+  siteContent, platformSettings, moderationQueue, auditLogs, courses 
 } from "../shared/schema";
 import { eq, desc, sql, count, and, or, ilike } from "drizzle-orm";
 import { isAuthenticated } from "./replit_integrations/auth";
@@ -421,6 +421,134 @@ export function registerAdminRoutes(app: Express): void {
     } catch (error) {
       console.error("Error fetching analytics:", error);
       res.status(500).json({ message: "Failed to fetch analytics" });
+    }
+  });
+
+  app.get("/api/admin/payments", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { status, limit = 50, offset = 0 } = req.query;
+      
+      const allPayments = await db.select().from(payments)
+        .orderBy(desc(payments.createdAt))
+        .limit(Number(limit))
+        .offset(Number(offset));
+      
+      let filteredPayments = allPayments;
+      if (status && status !== 'all') {
+        filteredPayments = allPayments.filter((p: any) => p.status === status);
+      }
+      
+      res.json(filteredPayments);
+    } catch (error) {
+      console.error("Error fetching payments:", error);
+      res.status(500).json({ message: "Failed to fetch payments" });
+    }
+  });
+
+  app.put("/api/admin/payments/:id/release", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const [payment] = await db.update(payments)
+        .set({ status: 'released', completedAt: new Date() })
+        .where(eq(payments.id, req.params.id))
+        .returning();
+      
+      if (!payment) {
+        return res.status(404).json({ message: "Payment not found" });
+      }
+      
+      await logAdminAction(req.adminProfile.id, "RELEASE_PAYMENT", "payment", req.params.id, { amount: payment.amount });
+      
+      res.json(payment);
+    } catch (error) {
+      console.error("Error releasing payment:", error);
+      res.status(500).json({ message: "Failed to release payment" });
+    }
+  });
+
+  app.get("/api/admin/courses", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const allCourses = await db.select().from(courses).orderBy(desc(courses.createdAt));
+      res.json(allCourses);
+    } catch (error) {
+      console.error("Error fetching courses:", error);
+      res.status(500).json({ message: "Failed to fetch courses" });
+    }
+  });
+
+  app.post("/api/admin/courses", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { title, description, image, duration, level, category, instructor, lessons, isPublished } = req.body;
+      
+      const [course] = await db.insert(courses).values({
+        title,
+        description,
+        image,
+        duration,
+        level: level || "Beginner",
+        category,
+        instructor,
+        lessons: lessons?.toString() || "0",
+        isPublished: isPublished || false,
+      }).returning();
+      
+      await logAdminAction(req.adminProfile.id, "CREATE_COURSE", "course", course.id, { title });
+      
+      res.json(course);
+    } catch (error) {
+      console.error("Error creating course:", error);
+      res.status(500).json({ message: "Failed to create course" });
+    }
+  });
+
+  app.put("/api/admin/courses/:id", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { title, description, image, duration, level, category, instructor, lessons, isPublished } = req.body;
+      
+      const [course] = await db.update(courses)
+        .set({
+          title,
+          description,
+          image,
+          duration,
+          level,
+          category,
+          instructor,
+          lessons: lessons?.toString(),
+          isPublished,
+          updatedAt: new Date(),
+        })
+        .where(eq(courses.id, req.params.id))
+        .returning();
+      
+      if (!course) {
+        return res.status(404).json({ message: "Course not found" });
+      }
+      
+      await logAdminAction(req.adminProfile.id, "UPDATE_COURSE", "course", req.params.id, { title });
+      
+      res.json(course);
+    } catch (error) {
+      console.error("Error updating course:", error);
+      res.status(500).json({ message: "Failed to update course" });
+    }
+  });
+
+  app.delete("/api/admin/courses/:id", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const [course] = await db.delete(courses)
+        .where(eq(courses.id, req.params.id))
+        .returning();
+      
+      if (!course) {
+        return res.status(404).json({ message: "Course not found" });
+      }
+      
+      await logAdminAction(req.adminProfile.id, "DELETE_COURSE", "course", req.params.id, { title: course.title });
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting course:", error);
+      res.status(500).json({ message: "Failed to delete course" });
     }
   });
 }

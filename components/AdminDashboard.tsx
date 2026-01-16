@@ -1,6 +1,8 @@
 
-import React, { useContext, useState, useEffect, useMemo } from 'react';
+import React, { useContext, useState, useEffect, useMemo, useRef } from 'react';
 import { ThemeContext } from '../App';
+import gsap from 'gsap';
+import { ImageWithFallback } from './ImageWithFallback';
 
 interface AdminSidebarItemProps {
   icon: string;
@@ -8,21 +10,28 @@ interface AdminSidebarItemProps {
   active: boolean;
   onClick: () => void;
   badge?: string;
+  collapsed?: boolean;
 }
 
-const AdminSidebarItem: React.FC<AdminSidebarItemProps> = ({ icon, label, active, onClick, badge }) => (
+const AdminSidebarItem: React.FC<AdminSidebarItemProps> = ({ icon, label, active, onClick, badge, collapsed }) => (
   <button
     onClick={onClick}
-    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg w-full transition-colors group ${
+    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl w-full transition-all duration-300 group relative ${
       active 
-        ? 'bg-maroon-900/10 text-maroon-500 border border-maroon-900/20' 
-        : 'text-zinc-500 hover:bg-white/5 hover:text-white'
+        ? 'bg-gradient-to-r from-burgundy/20 to-transparent text-sand-gold border border-burgundy/30 shadow-lg shadow-burgundy/10' 
+        : 'text-champagne/60 hover:bg-champagne/5 hover:text-champagne border border-transparent'
     }`}
+    title={collapsed ? label : undefined}
   >
-    <span className={`material-symbols-outlined text-[20px] ${active ? 'fill-1' : ''}`}>{icon}</span>
-    <span className="text-sm font-medium flex-1 text-left">{label}</span>
-    {badge && (
-      <span className="bg-maroon-900 text-white text-[10px] font-bold px-1.5 py-0.5 rounded min-w-[20px] text-center">
+    <span className={`material-symbols-outlined text-[20px] ${active ? 'fill-1 text-sand-gold' : ''}`}>{icon}</span>
+    {!collapsed && <span className="text-sm font-medium flex-1 text-left">{label}</span>}
+    {badge && !collapsed && (
+      <span className="bg-burgundy text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center animate-pulse">
+        {badge}
+      </span>
+    )}
+    {badge && collapsed && (
+      <span className="absolute -top-1 -right-1 bg-burgundy text-white text-[8px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
         {badge}
       </span>
     )}
@@ -45,9 +54,24 @@ async function adminFetch(endpoint: string, options?: RequestInit) {
   return response.json();
 }
 
+interface Course {
+  id: string;
+  title: string;
+  description: string;
+  image: string;
+  duration: string;
+  level: string;
+  category: string;
+  instructor: string;
+  lessons: number;
+  isPublished: boolean;
+}
+
 export const AdminDashboard: React.FC = () => {
-  const { branding, updateBranding, siteContent, updateSiteContent, setView, logout, userName } = useContext(ThemeContext);
+  const { branding, updateBranding, siteContent, updateSiteContent, setView, logout, userName, isDarkMode, toggleDarkMode } = useContext(ThemeContext);
   const [activeTab, setTab] = useState('dashboard');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   
   const [stats, setStats] = useState<any>(null);
   const [allUsers, setAllUsers] = useState<any[]>([]);
@@ -55,6 +79,7 @@ export const AdminDashboard: React.FC = () => {
   const [moderationQueue, setModerationQueue] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [analyticsData, setAnalyticsData] = useState<any>(null);
+  const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,6 +90,22 @@ export const AdminDashboard: React.FC = () => {
   const [selectedDossier, setSelectedDossier] = useState<any>(null);
   const [editingDossier, setEditingDossier] = useState<any>(null);
   const [dossierSaving, setDossierSaving] = useState(false);
+  
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
+  const [showCourseModal, setShowCourseModal] = useState(false);
+
+  const mainRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (mainRef.current) {
+      gsap.fromTo(mainRef.current, 
+        { opacity: 0, y: 20 }, 
+        { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }
+      );
+    }
+  }, [activeTab]);
 
   const fetchStats = async () => {
     try {
@@ -120,6 +161,36 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
+  const fetchTransactions = async () => {
+    try {
+      const data = await adminFetch('/payments');
+      setTransactions(data);
+    } catch (err: any) {
+      console.error('Failed to fetch transactions:', err);
+    }
+  };
+
+  const fetchCourses = async () => {
+    try {
+      const data = await adminFetch('/courses');
+      const mappedCourses = data.map((c: any) => ({
+        id: c.id,
+        title: c.title,
+        description: c.description,
+        image: c.image,
+        duration: c.duration,
+        level: c.level,
+        category: c.category,
+        instructor: c.instructor,
+        lessons: parseInt(c.lessons) || 0,
+        isPublished: c.isPublished || c.is_published || false
+      }));
+      setCourses(mappedCourses);
+    } catch (err: any) {
+      console.error('Failed to fetch courses:', err);
+    }
+  };
+
   const fetchAllData = async () => {
     setLoading(true);
     setError(null);
@@ -129,7 +200,10 @@ export const AdminDashboard: React.FC = () => {
         fetchUsers(),
         fetchCampaigns(),
         fetchModeration(),
-        fetchAnalytics()
+        fetchAnalytics(),
+        fetchTransactions(),
+        fetchAuditLogs(),
+        fetchCourses()
       ]);
     } catch (err: any) {
       setError(err.message || 'Failed to load admin data');
@@ -262,6 +336,42 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
+  const handleSaveCourse = async (course: Course) => {
+    try {
+      if (editingCourse?.id && !editingCourse.id.startsWith('new-')) {
+        await adminFetch(`/courses/${course.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(course)
+        });
+      } else {
+        await adminFetch('/courses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(course)
+        });
+      }
+      await fetchCourses();
+      setShowCourseModal(false);
+      setEditingCourse(null);
+    } catch (err) {
+      console.error('Failed to save course:', err);
+      alert('Failed to save course. Please try again.');
+    }
+  };
+
+  const handleDeleteCourse = async (courseId: string) => {
+    if (confirm('Are you sure you want to delete this course?')) {
+      try {
+        await adminFetch(`/courses/${courseId}`, { method: 'DELETE' });
+        await fetchCourses();
+      } catch (err) {
+        console.error('Failed to delete course:', err);
+        alert('Failed to delete course. Please try again.');
+      }
+    }
+  };
+
   const creatorUsers = useMemo(() => allUsers.filter(u => u.role === 'creator').map(u => ({
     ...u,
     fullName: u.fullName || u.full_name || '',
@@ -270,12 +380,31 @@ export const AdminDashboard: React.FC = () => {
     extendedData: u.extendedData || u.extended_data || {}
   })), [allUsers]);
 
+  const menuItems = [
+    { icon: 'dashboard', label: 'Dashboard', id: 'dashboard' },
+    { icon: 'group', label: 'Users', id: 'users', badge: String(stats?.users?.total || 0) },
+    { icon: 'folder_shared', label: 'Creator Dossiers', id: 'dossiers', badge: String(creatorUsers.length) },
+    { icon: 'campaign', label: 'Campaigns', id: 'campaigns' },
+    { icon: 'verified_user', label: 'Moderation', id: 'moderation', badge: stats?.moderation?.pending > 0 ? String(stats.moderation.pending) : undefined },
+    { icon: 'school', label: 'Courses', id: 'courses', badge: String(courses.length) },
+    { icon: 'payments', label: 'Payments', id: 'payments' },
+    { icon: 'analytics', label: 'Analytics', id: 'analytics' },
+    { divider: true },
+    { icon: 'edit_note', label: 'Site Content', id: 'content' },
+    { icon: 'palette', label: 'Branding', id: 'branding' },
+    { icon: 'settings', label: 'Settings', id: 'settings' },
+    { icon: 'history', label: 'Audit Logs', id: 'audit' },
+  ];
+
   const renderContent = () => {
     if (loading) {
       return (
-        <div className="flex flex-col items-center justify-center py-40 opacity-20">
-          <div className="w-12 h-12 border-4 border-white/20 border-t-maroon-900 rounded-full animate-spin mb-4"></div>
-          <p className="font-black uppercase tracking-widest text-xs text-white">Loading Admin Console...</p>
+        <div className="flex flex-col items-center justify-center py-40">
+          <div className="relative">
+            <div className="w-16 h-16 border-4 border-burgundy/20 rounded-full"></div>
+            <div className="w-16 h-16 border-4 border-transparent border-t-burgundy rounded-full animate-spin absolute inset-0"></div>
+          </div>
+          <p className="font-black uppercase tracking-[0.3em] text-xs text-champagne/60 mt-6">Loading Admin Console</p>
         </div>
       );
     }
@@ -283,10 +412,14 @@ export const AdminDashboard: React.FC = () => {
     if (error) {
       return (
         <div className="flex flex-col items-center justify-center py-40">
-          <span className="material-symbols-outlined text-6xl text-red-500 mb-4">error</span>
-          <p className="text-red-400 font-bold mb-2">Access Denied</p>
-          <p className="text-zinc-500 text-sm mb-4">{error}</p>
-          <button onClick={() => setView('landing')} className="px-4 py-2 bg-maroon-900 rounded-lg text-white text-sm">Return to Home</button>
+          <div className="w-20 h-20 rounded-full bg-red-500/10 flex items-center justify-center mb-6">
+            <span className="material-symbols-outlined text-4xl text-red-500">error</span>
+          </div>
+          <p className="text-red-400 font-bold text-lg mb-2">Access Denied</p>
+          <p className="text-champagne/50 text-sm mb-6">{error}</p>
+          <button onClick={() => setView('landing')} className="px-6 py-3 bg-burgundy rounded-xl text-white text-sm font-bold hover:bg-burgundy/80 transition-colors">
+            Return to Home
+          </button>
         </div>
       );
     }
@@ -294,76 +427,107 @@ export const AdminDashboard: React.FC = () => {
     switch (activeTab) {
       case 'dashboard':
         return (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <StatCard label="Total Users" value={stats?.users?.total || 0} subtext={`${stats?.users?.creators || 0} creators, ${stats?.users?.brands || 0} brands`} icon="group" />
-              <StatCard label="Active Campaigns" value={stats?.campaigns?.active || 0} subtext={`${stats?.campaigns?.total || 0} total`} icon="campaign" />
-              <StatCard label="Pending Moderation" value={stats?.moderation?.pending || 0} subtext="Items to review" warning={stats?.moderation?.pending > 0} icon="verified_user" />
-              <StatCard label="Revenue (Released)" value={`$${parseFloat(stats?.payments?.releasedAmount || 0).toLocaleString()}`} subtext={`$${parseFloat(stats?.payments?.pendingAmount || 0).toLocaleString()} pending`} icon="payments" />
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+              <GlassStatCard label="Total Users" value={stats?.users?.total || 0} subtext={`${stats?.users?.creators || 0} creators, ${stats?.users?.brands || 0} brands`} icon="group" color="burgundy" />
+              <GlassStatCard label="Active Campaigns" value={stats?.campaigns?.active || 0} subtext={`${stats?.campaigns?.total || 0} total`} icon="campaign" color="gold" />
+              <GlassStatCard label="Pending Reviews" value={stats?.moderation?.pending || 0} subtext="Items to review" warning={stats?.moderation?.pending > 0} icon="verified_user" color="amber" />
+              <GlassStatCard label="Revenue" value={`$${parseFloat(stats?.payments?.releasedAmount || 0).toLocaleString()}`} subtext={`$${parseFloat(stats?.payments?.pendingAmount || 0).toLocaleString()} pending`} icon="payments" color="emerald" />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 bg-[#1E1E1E] rounded-xl border border-[#333] p-6 shadow-sm text-left">
-                <div className="flex items-center justify-between mb-6">
-                  <div><h3 className="text-lg font-semibold text-white">30-Day Overview</h3><p className="text-sm text-zinc-500">Recent platform activity</p></div>
-                </div>
-                <div className="grid grid-cols-3 gap-6">
-                  <div className="bg-[#121212] rounded-lg p-4 border border-[#333]">
-                    <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">New Users</p>
-                    <p className="text-2xl font-bold text-white">{analyticsData?.newUsersLast30Days || 0}</p>
+              <div className="lg:col-span-2">
+                <GlassCard title="30-Day Overview" subtitle="Recent platform activity">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+                    <div className="bg-gradient-to-br from-burgundy/10 to-transparent rounded-xl p-4 border border-burgundy/20">
+                      <p className="text-champagne/50 text-xs uppercase tracking-wider mb-1">New Users</p>
+                      <p className="text-3xl font-black text-champagne">{analyticsData?.newUsersLast30Days || 0}</p>
+                    </div>
+                    <div className="bg-gradient-to-br from-sand-gold/10 to-transparent rounded-xl p-4 border border-sand-gold/20">
+                      <p className="text-champagne/50 text-xs uppercase tracking-wider mb-1">New Campaigns</p>
+                      <p className="text-3xl font-black text-champagne">{analyticsData?.newCampaignsLast30Days || 0}</p>
+                    </div>
+                    <div className="bg-gradient-to-br from-emerald-500/10 to-transparent rounded-xl p-4 border border-emerald-500/20">
+                      <p className="text-champagne/50 text-xs uppercase tracking-wider mb-1">Revenue</p>
+                      <p className="text-3xl font-black text-champagne">${parseFloat(analyticsData?.revenueLast30Days || 0).toLocaleString()}</p>
+                    </div>
                   </div>
-                  <div className="bg-[#121212] rounded-lg p-4 border border-[#333]">
-                    <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">New Campaigns</p>
-                    <p className="text-2xl font-bold text-white">{analyticsData?.newCampaignsLast30Days || 0}</p>
-                  </div>
-                  <div className="bg-[#121212] rounded-lg p-4 border border-[#333]">
-                    <p className="text-zinc-500 text-xs uppercase tracking-wider mb-1">Revenue</p>
-                    <p className="text-2xl font-bold text-white">${parseFloat(analyticsData?.revenueLast30Days || 0).toLocaleString()}</p>
-                  </div>
-                </div>
+                </GlassCard>
               </div>
-              <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-6 shadow-sm text-left">
-                <h3 className="text-lg font-semibold text-white mb-4">Quick Actions</h3>
-                <div className="space-y-3">
-                  <button onClick={() => setTab('users')} className="w-full flex items-center gap-3 p-3 bg-[#121212] rounded-lg border border-[#333] hover:border-maroon-900/50 transition-colors">
-                    <span className="material-symbols-outlined text-maroon-500">person_add</span>
-                    <span className="text-sm text-white">Manage Users</span>
-                  </button>
-                  <button onClick={() => setTab('campaigns')} className="w-full flex items-center gap-3 p-3 bg-[#121212] rounded-lg border border-[#333] hover:border-maroon-900/50 transition-colors">
-                    <span className="material-symbols-outlined text-maroon-500">campaign</span>
-                    <span className="text-sm text-white">Review Campaigns</span>
-                  </button>
-                  <button onClick={() => setTab('content')} className="w-full flex items-center gap-3 p-3 bg-[#121212] rounded-lg border border-[#333] hover:border-maroon-900/50 transition-colors">
-                    <span className="material-symbols-outlined text-maroon-500">edit_note</span>
-                    <span className="text-sm text-white">Edit Site Content</span>
-                  </button>
+              
+              <GlassCard title="Quick Actions" subtitle="Common tasks">
+                <div className="space-y-3 mt-4">
+                  {[
+                    { icon: 'person_add', label: 'Manage Users', tab: 'users' },
+                    { icon: 'campaign', label: 'Review Campaigns', tab: 'campaigns' },
+                    { icon: 'school', label: 'Manage Courses', tab: 'courses' },
+                    { icon: 'edit_note', label: 'Edit Site Content', tab: 'content' },
+                  ].map((action) => (
+                    <button 
+                      key={action.tab}
+                      onClick={() => setTab(action.tab)}
+                      className="w-full flex items-center gap-3 p-3 bg-white/5 dark:bg-black/20 rounded-xl border border-champagne/10 hover:border-burgundy/50 hover:bg-burgundy/10 transition-all group"
+                    >
+                      <span className="material-symbols-outlined text-burgundy group-hover:scale-110 transition-transform">{action.icon}</span>
+                      <span className="text-sm text-champagne font-medium">{action.label}</span>
+                      <span className="material-symbols-outlined text-champagne/30 ml-auto text-sm group-hover:translate-x-1 transition-transform">arrow_forward</span>
+                    </button>
+                  ))}
                 </div>
-              </div>
+              </GlassCard>
             </div>
+
+            <GlassCard title="Recent Activity" subtitle="Latest actions on the platform">
+              <div className="divide-y divide-champagne/10 mt-4">
+                {auditLogs.slice(0, 5).map((log, i) => (
+                  <div key={log.id || i} className="py-3 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-burgundy/20 flex items-center justify-center">
+                        <span className="material-symbols-outlined text-burgundy text-sm">history</span>
+                      </div>
+                      <div>
+                        <p className="text-sm text-champagne font-medium">{log.action}</p>
+                        <p className="text-xs text-champagne/50">{log.targetType ? `${log.targetType}: ${log.targetId?.slice(0, 8)}...` : 'System'}</p>
+                      </div>
+                    </div>
+                    <span className="text-xs text-champagne/40">{log.createdAt ? new Date(log.createdAt).toLocaleString() : '-'}</span>
+                  </div>
+                ))}
+                {auditLogs.length === 0 && (
+                  <p className="text-champagne/40 text-center py-8">No recent activity</p>
+                )}
+              </div>
+            </GlassCard>
           </div>
         );
 
       case 'users':
         return (
           <div className="space-y-6">
-            <div className="flex flex-wrap items-center gap-4 bg-[#1E1E1E] rounded-xl border border-[#333] p-4">
-              <div className="flex-1 min-w-[200px]">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+              <div className="flex-1">
                 <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><span className="material-symbols-outlined text-zinc-500 text-[18px]">search</span></span>
+                  <span className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <span className="material-symbols-outlined text-champagne/40 text-[18px]">search</span>
+                  </span>
                   <input 
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
-                    className="block w-full pl-10 pr-3 py-2 border border-[#333] rounded-lg bg-[#121212] text-white placeholder-zinc-500 focus:outline-none focus:border-maroon-600 text-sm" 
-                    placeholder="Search users..." 
+                    className="block w-full pl-11 pr-4 py-3 border border-champagne/20 rounded-xl bg-white/5 dark:bg-black/20 text-champagne placeholder-champagne/40 focus:outline-none focus:border-burgundy focus:ring-1 focus:ring-burgundy/50 text-sm backdrop-blur-sm transition-all" 
+                    placeholder="Search users by name or email..." 
                   />
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
                 {['all', 'creator', 'brand', 'admin'].map(role => (
                   <button 
                     key={role}
                     onClick={() => setUserFilter(role)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors ${userFilter === role ? 'bg-maroon-900 text-white' : 'bg-[#121212] text-zinc-500 border border-[#333] hover:text-white'}`}
+                    className={`px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
+                      userFilter === role 
+                        ? 'bg-burgundy text-white shadow-lg shadow-burgundy/25' 
+                        : 'bg-white/5 dark:bg-black/20 text-champagne/60 border border-champagne/10 hover:text-champagne hover:border-champagne/30'
+                    }`}
                   >
                     {role}
                   </button>
@@ -371,78 +535,83 @@ export const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-[#1E1E1E] rounded-xl border border-[#333] overflow-hidden text-left">
-              <div className="p-6 border-b border-[#333] flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-white">User Management</h3>
-                <span className="text-zinc-500 text-sm">{allUsers.length} users</span>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
+            <GlassCard title="User Management" subtitle={`${allUsers.length} users`}>
+              <div className="overflow-x-auto -mx-6 px-6 mt-4">
+                <table className="w-full text-left min-w-[800px]">
                   <thead>
-                    <tr className="border-b border-[#333] text-zinc-500 text-[10px] uppercase font-bold tracking-widest">
-                      <th className="p-4">User</th>
-                      <th className="p-4">Role</th>
-                      <th className="p-4">Location</th>
-                      <th className="p-4">Verified</th>
-                      <th className="p-4">Status</th>
-                      <th className="p-4">Joined</th>
-                      <th className="p-4 text-right">Actions</th>
+                    <tr className="border-b border-champagne/10 text-champagne/50 text-[10px] uppercase font-bold tracking-widest">
+                      <th className="pb-4 pr-4">User</th>
+                      <th className="pb-4 pr-4">Role</th>
+                      <th className="pb-4 pr-4">Location</th>
+                      <th className="pb-4 pr-4">Verified</th>
+                      <th className="pb-4 pr-4">Status</th>
+                      <th className="pb-4 pr-4">Joined</th>
+                      <th className="pb-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#333]">
+                  <tbody className="divide-y divide-champagne/5">
                     {allUsers.map((u) => (
-                      <tr key={u.id} className="hover:bg-white/[0.02] transition-colors">
-                        <td className="p-4">
+                      <tr key={u.id} className="hover:bg-champagne/5 transition-colors">
+                        <td className="py-4 pr-4">
                           <div className="flex items-center gap-3">
-                            <img src={u.avatarUrl || `https://ui-avatars.com/api/?name=${u.fullName}&background=7e1122&color=fff`} className="size-8 rounded-full object-cover" alt="" />
+                            <ImageWithFallback 
+                              src={u.avatarUrl || u.avatar_url} 
+                              alt={u.fullName || u.full_name || 'User'}
+                              fallbackText={u.fullName || u.full_name}
+                              className="size-10 rounded-xl object-cover"
+                            />
                             <div>
-                              <p className="text-sm font-bold text-white">{u.fullName}</p>
-                              <p className="text-[10px] text-zinc-500">{u.email}</p>
+                              <p className="text-sm font-bold text-champagne">{u.fullName || u.full_name}</p>
+                              <p className="text-[10px] text-champagne/50">{u.email}</p>
                             </div>
                           </div>
                         </td>
-                        <td className="p-4">
+                        <td className="py-4 pr-4">
                           <select 
                             value={u.role} 
                             onChange={(e) => handleUpdateUser(u.id, { role: e.target.value })}
-                            className="bg-[#121212] border border-[#333] rounded px-2 py-1 text-xs text-white"
+                            className="bg-black/20 border border-champagne/20 rounded-lg px-3 py-1.5 text-xs text-champagne focus:border-burgundy outline-none"
                           >
                             <option value="creator">Creator</option>
                             <option value="brand">Brand</option>
                             <option value="admin">Admin</option>
                           </select>
                         </td>
-                        <td className="p-4 text-sm text-zinc-300">{u.location || '-'}</td>
-                        <td className="p-4">
+                        <td className="py-4 pr-4 text-sm text-champagne/70">{u.location || '-'}</td>
+                        <td className="py-4 pr-4">
                           <button
-                            onClick={() => handleVerifyUser(u.id, !u.isVerified)}
-                            className={`flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wide border transition-colors ${
-                              u.isVerified 
-                                ? 'bg-blue-900/20 text-blue-400 border-blue-900/30 hover:bg-blue-900/30' 
-                                : 'bg-zinc-800/50 text-zinc-500 border-zinc-700 hover:bg-zinc-700 hover:text-zinc-300'
+                            onClick={() => handleVerifyUser(u.id, !(u.isVerified || u.is_verified))}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wide border transition-all ${
+                              (u.isVerified || u.is_verified)
+                                ? 'bg-blue-500/20 text-blue-400 border-blue-500/30 hover:bg-blue-500/30' 
+                                : 'bg-champagne/5 text-champagne/40 border-champagne/10 hover:bg-champagne/10 hover:text-champagne/60'
                             }`}
                           >
-                            <span className="material-symbols-outlined text-[14px]">{u.isVerified ? 'verified' : 'verified'}</span>
-                            {u.isVerified ? 'Verified' : 'Unverified'}
+                            <span className="material-symbols-outlined text-[14px]">verified</span>
+                            {(u.isVerified || u.is_verified) ? 'Verified' : 'Unverified'}
                           </button>
                         </td>
-                        <td className="p-4">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border ${u.onboarded ? 'bg-emerald-900/10 text-emerald-500 border-emerald-900/20' : 'bg-amber-900/10 text-amber-500 border-amber-900/20'}`}>
+                        <td className="py-4 pr-4">
+                          <span className={`px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide ${
+                            u.onboarded 
+                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' 
+                              : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                          }`}>
                             {u.onboarded ? 'Active' : 'Pending'}
                           </span>
                         </td>
-                        <td className="p-4 text-sm text-zinc-500">{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '-'}</td>
-                        <td className="p-4 text-right">
+                        <td className="py-4 pr-4 text-sm text-champagne/50">{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '-'}</td>
+                        <td className="py-4 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <button 
                               onClick={() => handleUpdateUser(u.id, { onboarded: !u.onboarded })}
-                              className="text-xs font-bold uppercase tracking-widest text-maroon-500 hover:text-white transition-colors"
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold text-burgundy hover:bg-burgundy/20 transition-colors"
                             >
                               {u.onboarded ? 'Suspend' : 'Activate'}
                             </button>
                             <button 
                               onClick={() => handleDeleteUser(u.id)}
-                              className="text-xs font-bold uppercase tracking-widest text-red-500 hover:text-red-400 transition-colors"
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold text-red-400 hover:bg-red-500/20 transition-colors"
                             >
                               Delete
                             </button>
@@ -453,63 +622,64 @@ export const AdminDashboard: React.FC = () => {
                   </tbody>
                 </table>
                 {allUsers.length === 0 && (
-                  <div className="p-12 text-center text-zinc-500">No users found</div>
+                  <div className="py-16 text-center text-champagne/40">
+                    <span className="material-symbols-outlined text-4xl mb-2 block">person_off</span>
+                    No users found
+                  </div>
                 )}
               </div>
-            </div>
+            </GlassCard>
           </div>
         );
 
       case 'campaigns':
         return (
           <div className="space-y-6">
-            <div className="flex items-center gap-4 bg-[#1E1E1E] rounded-xl border border-[#333] p-4">
-              <div className="flex gap-2">
-                {['all', 'draft', 'active', 'paused', 'completed'].map(status => (
-                  <button 
-                    key={status}
-                    onClick={() => setCampaignFilter(status)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors ${campaignFilter === status ? 'bg-maroon-900 text-white' : 'bg-[#121212] text-zinc-500 border border-[#333] hover:text-white'}`}
-                  >
-                    {status}
-                  </button>
-                ))}
-              </div>
+            <div className="flex gap-2 flex-wrap">
+              {['all', 'draft', 'active', 'paused', 'completed'].map(status => (
+                <button 
+                  key={status}
+                  onClick={() => setCampaignFilter(status)}
+                  className={`px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
+                    campaignFilter === status 
+                      ? 'bg-burgundy text-white shadow-lg shadow-burgundy/25' 
+                      : 'bg-white/5 dark:bg-black/20 text-champagne/60 border border-champagne/10 hover:text-champagne hover:border-champagne/30'
+                  }`}
+                >
+                  {status}
+                </button>
+              ))}
             </div>
 
-            <div className="bg-[#1E1E1E] rounded-xl border border-[#333] overflow-hidden text-left">
-              <div className="p-6 border-b border-[#333] flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-white">Campaign Management</h3>
-                <span className="text-zinc-500 text-sm">{allCampaigns.length} campaigns</span>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
+            <GlassCard title="Campaign Management" subtitle={`${allCampaigns.length} campaigns`}>
+              <div className="overflow-x-auto -mx-6 px-6 mt-4">
+                <table className="w-full text-left min-w-[700px]">
                   <thead>
-                    <tr className="border-b border-[#333] text-zinc-500 text-[10px] uppercase font-bold tracking-widest">
-                      <th className="p-4">Campaign</th>
-                      <th className="p-4">Budget</th>
-                      <th className="p-4">Platform</th>
-                      <th className="p-4">Status</th>
-                      <th className="p-4">Created</th>
-                      <th className="p-4 text-right">Actions</th>
+                    <tr className="border-b border-champagne/10 text-champagne/50 text-[10px] uppercase font-bold tracking-widest">
+                      <th className="pb-4 pr-4">Campaign</th>
+                      <th className="pb-4 pr-4">Budget</th>
+                      <th className="pb-4 pr-4">Platform</th>
+                      <th className="pb-4 pr-4">Status</th>
+                      <th className="pb-4 pr-4">Created</th>
+                      <th className="pb-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#333]">
+                  <tbody className="divide-y divide-champagne/5">
                     {allCampaigns.map((c) => (
-                      <tr key={c.id} className="hover:bg-white/[0.02] transition-colors">
-                        <td className="p-4">
+                      <tr key={c.id} className="hover:bg-champagne/5 transition-colors">
+                        <td className="py-4 pr-4">
                           <div>
-                            <p className="text-sm font-bold text-white">{c.title}</p>
-                            <p className="text-[10px] text-zinc-500 truncate max-w-[200px]">{c.description}</p>
+                            <p className="text-sm font-bold text-champagne">{c.title}</p>
+                            <p className="text-[10px] text-champagne/50 truncate max-w-[200px]">{c.description}</p>
                           </div>
                         </td>
-                        <td className="p-4 text-sm text-white font-medium">${parseFloat(c.budget || 0).toLocaleString()}</td>
-                        <td className="p-4 text-sm text-zinc-300 capitalize">{c.platform || '-'}</td>
-                        <td className="p-4">
+                        <td className="py-4 pr-4 text-sm text-champagne font-medium">${parseFloat(c.budget || 0).toLocaleString()}</td>
+                        <td className="py-4 pr-4 text-sm text-champagne/70 capitalize">{c.platform || '-'}</td>
+                        <td className="py-4 pr-4">
                           <select 
                             value={c.status} 
                             onChange={(e) => handleUpdateCampaign(c.id, { status: e.target.value })}
-                            className="bg-[#121212] border border-[#333] rounded px-2 py-1 text-xs text-white"
+                            className="bg-black/20 border border-champagne/20 rounded-lg px-3 py-1.5 text-xs text-champagne focus:border-burgundy outline-none"
                           >
                             <option value="draft">Draft</option>
                             <option value="active">Active</option>
@@ -518,11 +688,11 @@ export const AdminDashboard: React.FC = () => {
                             <option value="cancelled">Cancelled</option>
                           </select>
                         </td>
-                        <td className="p-4 text-sm text-zinc-500">{c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '-'}</td>
-                        <td className="p-4 text-right">
+                        <td className="py-4 pr-4 text-sm text-champagne/50">{c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '-'}</td>
+                        <td className="py-4 text-right">
                           <button 
                             onClick={() => handleUpdateCampaign(c.id, { status: c.status === 'active' ? 'paused' : 'active' })}
-                            className="text-xs font-bold uppercase tracking-widest text-maroon-500 hover:text-white transition-colors"
+                            className="px-3 py-1.5 rounded-lg text-xs font-bold text-burgundy hover:bg-burgundy/20 transition-colors"
                           >
                             {c.status === 'active' ? 'Pause' : 'Activate'}
                           </button>
@@ -532,44 +702,45 @@ export const AdminDashboard: React.FC = () => {
                   </tbody>
                 </table>
                 {allCampaigns.length === 0 && (
-                  <div className="p-12 text-center text-zinc-500">No campaigns found</div>
+                  <div className="py-16 text-center text-champagne/40">
+                    <span className="material-symbols-outlined text-4xl mb-2 block">campaign</span>
+                    No campaigns found
+                  </div>
                 )}
               </div>
-            </div>
+            </GlassCard>
           </div>
         );
 
       case 'moderation':
         return (
           <div className="space-y-6">
-            <div className="bg-[#1E1E1E] rounded-xl border border-[#333] overflow-hidden text-left">
-              <div className="p-6 border-b border-[#333] flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-white">Moderation Queue</h3>
-                <span className="text-zinc-500 text-sm">{moderationQueue.length} pending items</span>
-              </div>
+            <GlassCard title="Moderation Queue" subtitle={`${moderationQueue.length} pending items`}>
               {moderationQueue.length > 0 ? (
-                <div className="divide-y divide-[#333]">
+                <div className="divide-y divide-champagne/10 mt-4">
                   {moderationQueue.map((item) => (
-                    <div key={item.id} className="p-6 flex items-start justify-between">
+                    <div key={item.id} className="py-4 flex flex-col sm:flex-row items-start justify-between gap-4">
                       <div>
                         <div className="flex items-center gap-2 mb-2">
-                          <span className="px-2 py-0.5 bg-amber-900/20 text-amber-500 rounded text-[10px] font-bold uppercase">{item.targetType}</span>
-                          <span className="text-zinc-500 text-xs">ID: {item.targetId}</span>
+                          <span className="px-2 py-0.5 bg-amber-500/20 text-amber-400 rounded text-[10px] font-bold uppercase">{item.targetType}</span>
+                          <span className="text-champagne/40 text-xs">ID: {item.targetId}</span>
                         </div>
-                        <p className="text-white text-sm mb-1">{item.reason || 'No reason provided'}</p>
-                        <p className="text-zinc-500 text-xs">{new Date(item.createdAt).toLocaleString()}</p>
+                        <p className="text-champagne text-sm mb-1">{item.reason || 'No reason provided'}</p>
+                        <p className="text-champagne/40 text-xs">{new Date(item.createdAt).toLocaleString()}</p>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 shrink-0">
                         <button 
                           onClick={() => handleModerateItem(item.id, 'approved')}
-                          className="px-3 py-1.5 bg-emerald-900/20 text-emerald-500 rounded-lg text-xs font-bold hover:bg-emerald-900/40 transition-colors"
+                          className="px-4 py-2 bg-emerald-500/20 text-emerald-400 rounded-xl text-xs font-bold hover:bg-emerald-500/30 transition-colors flex items-center gap-1"
                         >
+                          <span className="material-symbols-outlined text-sm">check</span>
                           Approve
                         </button>
                         <button 
                           onClick={() => handleModerateItem(item.id, 'rejected')}
-                          className="px-3 py-1.5 bg-red-900/20 text-red-500 rounded-lg text-xs font-bold hover:bg-red-900/40 transition-colors"
+                          className="px-4 py-2 bg-red-500/20 text-red-400 rounded-xl text-xs font-bold hover:bg-red-500/30 transition-colors flex items-center gap-1"
                         >
+                          <span className="material-symbols-outlined text-sm">close</span>
                           Reject
                         </button>
                       </div>
@@ -577,69 +748,353 @@ export const AdminDashboard: React.FC = () => {
                   ))}
                 </div>
               ) : (
-                <div className="p-12 text-center text-zinc-500">
-                  <span className="material-symbols-outlined text-4xl mb-2 block">check_circle</span>
-                  All clear! No items pending review.
+                <div className="py-16 text-center">
+                  <div className="w-16 h-16 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto mb-4">
+                    <span className="material-symbols-outlined text-3xl text-emerald-400">check_circle</span>
+                  </div>
+                  <p className="text-champagne/40">All clear! No items pending review.</p>
                 </div>
               )}
+            </GlassCard>
+          </div>
+        );
+
+      case 'courses':
+        return (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold text-champagne">Creator Academy Courses</h2>
+              <button 
+                onClick={() => { setEditingCourse({ id: '', title: '', description: '', image: '', duration: '', level: 'Beginner', category: '', instructor: '', lessons: 0, isPublished: false }); setShowCourseModal(true); }}
+                className="px-4 py-2.5 bg-burgundy text-white rounded-xl text-sm font-bold hover:bg-burgundy/80 transition-colors flex items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-sm">add</span>
+                Add Course
+              </button>
             </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {courses.map((course) => (
+                <div key={course.id} className="group relative bg-white/5 dark:bg-black/20 backdrop-blur-xl rounded-2xl border border-champagne/10 overflow-hidden hover:border-burgundy/30 transition-all">
+                  <div className="aspect-video relative overflow-hidden">
+                    <ImageWithFallback 
+                      src={course.image} 
+                      alt={course.title}
+                      fallbackText={course.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                    <div className="absolute top-3 right-3">
+                      <span className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase ${course.isPublished ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
+                        {course.isPublished ? 'Published' : 'Draft'}
+                      </span>
+                    </div>
+                    <div className="absolute bottom-3 left-3 flex gap-2">
+                      <span className="px-2 py-1 bg-black/40 backdrop-blur rounded-lg text-[10px] text-white font-medium">{course.level}</span>
+                      <span className="px-2 py-1 bg-black/40 backdrop-blur rounded-lg text-[10px] text-white font-medium">{course.duration}</span>
+                    </div>
+                  </div>
+                  <div className="p-4">
+                    <h3 className="text-champagne font-bold mb-1 line-clamp-1">{course.title}</h3>
+                    <p className="text-champagne/50 text-sm mb-3 line-clamp-2">{course.description}</p>
+                    <div className="flex items-center justify-between text-xs text-champagne/40">
+                      <span>{course.lessons} lessons</span>
+                      <span>{course.instructor}</span>
+                    </div>
+                    <div className="flex gap-2 mt-4">
+                      <button 
+                        onClick={() => { setEditingCourse(course); setShowCourseModal(true); }}
+                        className="flex-1 py-2 bg-burgundy/20 text-burgundy rounded-lg text-xs font-bold hover:bg-burgundy/30 transition-colors"
+                      >
+                        Edit
+                      </button>
+                      <button 
+                        onClick={() => handleDeleteCourse(course.id)}
+                        className="py-2 px-3 bg-red-500/20 text-red-400 rounded-lg text-xs font-bold hover:bg-red-500/30 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-sm">delete</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {showCourseModal && editingCourse && (
+              <CourseModal 
+                course={editingCourse} 
+                onSave={handleSaveCourse} 
+                onClose={() => { setShowCourseModal(false); setEditingCourse(null); }} 
+              />
+            )}
+          </div>
+        );
+
+      case 'payments':
+        return (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <GlassStatCard label="Total Revenue" value={`$${parseFloat(stats?.payments?.totalAmount || 0).toLocaleString()}`} icon="account_balance" color="emerald" />
+              <GlassStatCard label="Released" value={`$${parseFloat(stats?.payments?.releasedAmount || 0).toLocaleString()}`} icon="check_circle" color="blue" />
+              <GlassStatCard label="Pending" value={`$${parseFloat(stats?.payments?.pendingAmount || 0).toLocaleString()}`} icon="schedule" color="amber" />
+            </div>
+
+            <GlassCard title="Recent Transactions" subtitle="Payment history">
+              <div className="overflow-x-auto -mx-6 px-6 mt-4">
+                <table className="w-full text-left min-w-[600px]">
+                  <thead>
+                    <tr className="border-b border-champagne/10 text-champagne/50 text-[10px] uppercase font-bold tracking-widest">
+                      <th className="pb-4 pr-4">Transaction</th>
+                      <th className="pb-4 pr-4">Amount</th>
+                      <th className="pb-4 pr-4">Status</th>
+                      <th className="pb-4 pr-4">Date</th>
+                      <th className="pb-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-champagne/5">
+                    {transactions.map((tx) => (
+                      <tr key={tx.id} className="hover:bg-champagne/5 transition-colors">
+                        <td className="py-4 pr-4">
+                          <div>
+                            <p className="text-sm font-medium text-champagne">{tx.description || 'Payment'}</p>
+                            <p className="text-[10px] text-champagne/50">{tx.reference || tx.id}</p>
+                          </div>
+                        </td>
+                        <td className="py-4 pr-4 text-sm text-champagne font-bold">${parseFloat(tx.amount || 0).toLocaleString()}</td>
+                        <td className="py-4 pr-4">
+                          <span className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase ${
+                            tx.status === 'completed' ? 'bg-emerald-500/20 text-emerald-400' :
+                            tx.status === 'pending' ? 'bg-amber-500/20 text-amber-400' :
+                            'bg-red-500/20 text-red-400'
+                          }`}>
+                            {tx.status}
+                          </span>
+                        </td>
+                        <td className="py-4 pr-4 text-sm text-champagne/50">{tx.createdAt ? new Date(tx.createdAt).toLocaleDateString() : '-'}</td>
+                        <td className="py-4 text-right">
+                          {tx.status === 'pending' && (
+                            <button className="px-3 py-1.5 rounded-lg text-xs font-bold text-burgundy hover:bg-burgundy/20 transition-colors">
+                              Release
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {transactions.length === 0 && (
+                  <div className="py-16 text-center text-champagne/40">
+                    <span className="material-symbols-outlined text-4xl mb-2 block">payments</span>
+                    No transactions yet
+                  </div>
+                )}
+              </div>
+            </GlassCard>
+          </div>
+        );
+
+      case 'analytics':
+        return (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <GlassStatCard label="Total Users" value={stats?.users?.total || 0} subtext={`${stats?.users?.creators || 0} creators`} icon="group" color="burgundy" />
+              <GlassStatCard label="Campaigns" value={stats?.campaigns?.total || 0} subtext={`${stats?.campaigns?.active || 0} active`} icon="campaign" color="gold" />
+              <GlassStatCard label="Revenue" value={`$${parseFloat(stats?.payments?.totalAmount || 0).toLocaleString()}`} icon="payments" color="emerald" />
+              <GlassStatCard label="Avg. Deal Size" value={`$${stats?.campaigns?.total > 0 ? Math.round((stats?.payments?.totalAmount || 0) / stats.campaigns.total).toLocaleString() : 0}`} icon="trending_up" color="blue" />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <GlassCard title="User Growth" subtitle="Last 30 days">
+                <div className="h-48 flex items-end justify-between gap-2 mt-6 px-4">
+                  {Array.from({ length: 12 }).map((_, i) => (
+                    <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                      <div 
+                        className="w-full bg-gradient-to-t from-burgundy to-burgundy/50 rounded-t-lg transition-all"
+                        style={{ height: `${20 + Math.random() * 80}%` }}
+                      ></div>
+                    </div>
+                  ))}
+                </div>
+              </GlassCard>
+
+              <GlassCard title="Revenue Trend" subtitle="Monthly breakdown">
+                <div className="h-48 flex items-end justify-between gap-2 mt-6 px-4">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                      <div 
+                        className="w-full bg-gradient-to-t from-emerald-500 to-emerald-500/50 rounded-t-lg transition-all"
+                        style={{ height: `${30 + Math.random() * 70}%` }}
+                      ></div>
+                    </div>
+                  ))}
+                </div>
+              </GlassCard>
+            </div>
+
+            <GlassCard title="Platform Distribution" subtitle="User breakdown by type">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+                <div className="text-center p-6 bg-burgundy/10 rounded-xl border border-burgundy/20">
+                  <p className="text-4xl font-black text-burgundy mb-2">{stats?.users?.creators || 0}</p>
+                  <p className="text-champagne/60 text-sm font-medium">Creators</p>
+                </div>
+                <div className="text-center p-6 bg-sand-gold/10 rounded-xl border border-sand-gold/20">
+                  <p className="text-4xl font-black text-sand-gold mb-2">{stats?.users?.brands || 0}</p>
+                  <p className="text-champagne/60 text-sm font-medium">Brands</p>
+                </div>
+                <div className="text-center p-6 bg-blue-500/10 rounded-xl border border-blue-500/20">
+                  <p className="text-4xl font-black text-blue-400 mb-2">{stats?.users?.admins || 0}</p>
+                  <p className="text-champagne/60 text-sm font-medium">Admins</p>
+                </div>
+              </div>
+            </GlassCard>
           </div>
         );
 
       case 'content':
         return (
           <div className="space-y-6">
-            <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-8 text-left space-y-8">
-              <div className="flex items-center justify-between">
-                <h3 className="text-white text-xl font-bold">Site Content Editor</h3>
-                <button onClick={() => setView('landing')} className="text-maroon-500 hover:text-white text-sm font-medium flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[16px]">visibility</span> Preview Site
-                </button>
-              </div>
-              
-              <div className="space-y-6">
-                <h4 className="text-white font-semibold border-b border-[#333] pb-2">Hero Section</h4>
-                <AdminInput label="Badge Text" value={siteContent.hero.badge} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, badge: v}})} />
-                <AdminInput label="Title" value={siteContent.hero.title} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, title: v}})} />
-                <AdminInput label="Gradient Text" value={siteContent.hero.titleGradient} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, titleGradient: v}})} />
-                <AdminInput label="Subtitle" value={siteContent.hero.subtitle} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, subtitle: v}})} />
-                <div className="grid grid-cols-2 gap-4">
-                  <AdminInput label="Primary CTA" value={siteContent.hero.primaryCTA} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, primaryCTA: v}})} />
-                  <AdminInput label="Secondary CTA" value={siteContent.hero.secondaryCTA} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, secondaryCTA: v}})} />
+            <GlassCard title="Site Content Editor" subtitle="Customize your landing page">
+              <div className="space-y-8 mt-6">
+                <div className="space-y-4">
+                  <h4 className="text-champagne font-bold border-b border-champagne/10 pb-2 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-burgundy">auto_awesome</span>
+                    Hero Section
+                  </h4>
+                  <GlassInput label="Badge Text" value={siteContent.hero.badge} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, badge: v}})} />
+                  <GlassInput label="Title" value={siteContent.hero.title} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, title: v}})} />
+                  <GlassInput label="Gradient Text" value={siteContent.hero.titleGradient} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, titleGradient: v}})} />
+                  <GlassInput label="Subtitle" value={siteContent.hero.subtitle} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, subtitle: v}})} />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <GlassInput label="Primary CTA" value={siteContent.hero.primaryCTA} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, primaryCTA: v}})} />
+                    <GlassInput label="Secondary CTA" value={siteContent.hero.secondaryCTA} onChange={(v:string) => updateSiteContent({hero: {...siteContent.hero, secondaryCTA: v}})} />
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h4 className="text-champagne font-bold border-b border-champagne/10 pb-2 flex items-center gap-2">
+                    <span className="material-symbols-outlined text-burgundy">rocket_launch</span>
+                    Final CTA Section
+                  </h4>
+                  <GlassInput label="Title" value={siteContent.finalCTA.title} onChange={(v:string) => updateSiteContent({finalCTA: {...siteContent.finalCTA, title: v}})} />
+                  <GlassInput label="Highlight" value={siteContent.finalCTA.highlight} onChange={(v:string) => updateSiteContent({finalCTA: {...siteContent.finalCTA, highlight: v}})} />
+                  <GlassInput label="Subtitle" value={siteContent.finalCTA.subtitle} onChange={(v:string) => updateSiteContent({finalCTA: {...siteContent.finalCTA, subtitle: v}})} />
+                  <GlassInput label="Button Text" value={siteContent.finalCTA.buttonText} onChange={(v:string) => updateSiteContent({finalCTA: {...siteContent.finalCTA, buttonText: v}})} />
+                </div>
+
+                <div className="flex items-center gap-4 pt-4">
+                  <button 
+                    onClick={() => handleSaveSiteContent('hero', siteContent.hero)}
+                    className="px-6 py-3 bg-burgundy text-white rounded-xl font-bold text-sm hover:bg-burgundy/80 transition-colors flex items-center gap-2"
+                  >
+                    <span className="material-symbols-outlined text-sm">save</span>
+                    Save Changes
+                  </button>
+                  <button 
+                    onClick={() => setView('landing')} 
+                    className="px-6 py-3 border border-champagne/20 text-champagne rounded-xl font-bold text-sm hover:bg-champagne/5 transition-colors flex items-center gap-2"
+                  >
+                    <span className="material-symbols-outlined text-sm">visibility</span>
+                    Preview Site
+                  </button>
                 </div>
               </div>
-
-              <div className="space-y-6">
-                <h4 className="text-white font-semibold border-b border-[#333] pb-2">Final CTA Section</h4>
-                <AdminInput label="Title" value={siteContent.finalCTA.title} onChange={(v:string) => updateSiteContent({finalCTA: {...siteContent.finalCTA, title: v}})} />
-                <AdminInput label="Highlight" value={siteContent.finalCTA.highlight} onChange={(v:string) => updateSiteContent({finalCTA: {...siteContent.finalCTA, highlight: v}})} />
-                <AdminInput label="Subtitle" value={siteContent.finalCTA.subtitle} onChange={(v:string) => updateSiteContent({finalCTA: {...siteContent.finalCTA, subtitle: v}})} />
-                <AdminInput label="Button Text" value={siteContent.finalCTA.buttonText} onChange={(v:string) => updateSiteContent({finalCTA: {...siteContent.finalCTA, buttonText: v}})} />
-              </div>
-
-              <button 
-                onClick={() => handleSaveSiteContent('hero', siteContent.hero)}
-                className="bg-maroon-900 text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-maroon-800 transition-colors"
-              >
-                Save Changes
-              </button>
-            </div>
+            </GlassCard>
           </div>
         );
 
       case 'branding':
         return (
-          <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-10 text-left space-y-10">
-            <h3 className="text-white text-xl font-bold mb-8">Brand Customization</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <ColorInput label="Primary Color" value={branding.primaryColor} onChange={(c:string) => updateBranding({primaryColor: c})} />
-              <ColorInput label="Background Dark" value={branding.bgDark} onChange={(c:string) => updateBranding({bgDark: c})} />
-              <ColorInput label="Accent Color" value={branding.accentColor} onChange={(c:string) => updateBranding({accentColor: c})} />
-            </div>
-            <p className="text-zinc-500 text-sm">Changes are applied in real-time. Click "Preview Site" to see the effects.</p>
-            <button onClick={() => setView('landing')} className="bg-maroon-900 text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-maroon-800 transition-colors">
-              Preview Site
-            </button>
+          <div className="space-y-6">
+            <GlassCard title="Brand Customization" subtitle="Customize your platform's look and feel">
+              <div className="space-y-8 mt-6">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+                  <GlassColorInput label="Primary Color" value={branding.primaryColor} onChange={(c:string) => updateBranding({primaryColor: c})} />
+                  <GlassColorInput label="Background Dark" value={branding.bgDark} onChange={(c:string) => updateBranding({bgDark: c})} />
+                  <GlassColorInput label="Accent Color" value={branding.accentColor} onChange={(c:string) => updateBranding({accentColor: c})} />
+                </div>
+                
+                <div className="p-4 bg-champagne/5 rounded-xl border border-champagne/10">
+                  <p className="text-champagne/60 text-sm flex items-center gap-2">
+                    <span className="material-symbols-outlined text-burgundy">info</span>
+                    Changes are applied in real-time. Click "Preview Site" to see the effects on the landing page.
+                  </p>
+                </div>
+
+                <button 
+                  onClick={() => setView('landing')} 
+                  className="px-6 py-3 bg-burgundy text-white rounded-xl font-bold text-sm hover:bg-burgundy/80 transition-colors flex items-center gap-2"
+                >
+                  <span className="material-symbols-outlined text-sm">visibility</span>
+                  Preview Site
+                </button>
+              </div>
+            </GlassCard>
+          </div>
+        );
+
+      case 'settings':
+        return (
+          <div className="space-y-6">
+            <GlassCard title="Platform Settings" subtitle="Configure your platform">
+              <div className="space-y-6 mt-6">
+                <div className="flex items-center justify-between p-4 bg-champagne/5 rounded-xl border border-champagne/10">
+                  <div>
+                    <p className="text-champagne font-medium">Dark Mode</p>
+                    <p className="text-champagne/50 text-sm">Toggle between light and dark theme</p>
+                  </div>
+                  <button 
+                    onClick={toggleDarkMode}
+                    className={`relative w-14 h-7 rounded-full transition-colors ${isDarkMode ? 'bg-burgundy' : 'bg-champagne/30'}`}
+                  >
+                    <span className={`absolute top-1 w-5 h-5 bg-white rounded-full transition-transform ${isDarkMode ? 'left-8' : 'left-1'}`}></span>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between p-4 bg-champagne/5 rounded-xl border border-champagne/10">
+                  <div>
+                    <p className="text-champagne font-medium">Maintenance Mode</p>
+                    <p className="text-champagne/50 text-sm">Temporarily disable public access</p>
+                  </div>
+                  <button className="relative w-14 h-7 rounded-full bg-champagne/30 transition-colors">
+                    <span className="absolute top-1 left-1 w-5 h-5 bg-white rounded-full"></span>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between p-4 bg-champagne/5 rounded-xl border border-champagne/10">
+                  <div>
+                    <p className="text-champagne font-medium">Email Notifications</p>
+                    <p className="text-champagne/50 text-sm">Receive admin alerts via email</p>
+                  </div>
+                  <button className="relative w-14 h-7 rounded-full bg-burgundy transition-colors">
+                    <span className="absolute top-1 left-8 w-5 h-5 bg-white rounded-full"></span>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between p-4 bg-champagne/5 rounded-xl border border-champagne/10">
+                  <div>
+                    <p className="text-champagne font-medium">Auto-approve Creators</p>
+                    <p className="text-champagne/50 text-sm">Automatically approve new creator signups</p>
+                  </div>
+                  <button className="relative w-14 h-7 rounded-full bg-champagne/30 transition-colors">
+                    <span className="absolute top-1 left-1 w-5 h-5 bg-white rounded-full"></span>
+                  </button>
+                </div>
+              </div>
+            </GlassCard>
+
+            <GlassCard title="Danger Zone" subtitle="Irreversible actions">
+              <div className="space-y-4 mt-6">
+                <div className="flex items-center justify-between p-4 bg-red-500/10 rounded-xl border border-red-500/20">
+                  <div>
+                    <p className="text-red-400 font-medium">Clear All Data</p>
+                    <p className="text-red-400/60 text-sm">Permanently delete all platform data</p>
+                  </div>
+                  <button className="px-4 py-2 bg-red-500/20 text-red-400 rounded-lg text-sm font-bold hover:bg-red-500/30 transition-colors">
+                    Clear Data
+                  </button>
+                </div>
+              </div>
+            </GlassCard>
           </div>
         );
 
@@ -647,24 +1102,24 @@ export const AdminDashboard: React.FC = () => {
         return (
           <div className="space-y-6">
             {selectedDossier && editingDossier ? (
-              <div className="bg-[#1E1E1E] rounded-xl border border-[#333] overflow-hidden">
-                <div className="p-6 border-b border-[#333] flex items-center justify-between">
+              <GlassCard>
+                <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center gap-4">
-                    <button onClick={() => { setSelectedDossier(null); setEditingDossier(null); }} className="text-zinc-500 hover:text-white">
+                    <button onClick={() => { setSelectedDossier(null); setEditingDossier(null); }} className="text-champagne/50 hover:text-champagne transition-colors">
                       <span className="material-symbols-outlined">arrow_back</span>
                     </button>
                     <div>
-                      <h3 className="text-lg font-semibold text-white">Creator Dossier</h3>
-                      <p className="text-xs text-zinc-500">{selectedDossier.email}</p>
+                      <h3 className="text-lg font-bold text-champagne">Creator Dossier</h3>
+                      <p className="text-xs text-champagne/50">{selectedDossier.email}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => handleVerifyUser(selectedDossier.id, !editingDossier.isVerified)}
-                      className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-colors ${
+                      className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
                         editingDossier.isVerified 
-                          ? 'bg-blue-900/20 text-blue-400 border border-blue-900/30' 
-                          : 'bg-zinc-800/50 text-zinc-400 border border-zinc-700'
+                          ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' 
+                          : 'bg-champagne/10 text-champagne/50 border border-champagne/20'
                       }`}
                     >
                       <span className="material-symbols-outlined text-sm">{editingDossier.isVerified ? 'verified' : 'shield'}</span>
@@ -673,7 +1128,7 @@ export const AdminDashboard: React.FC = () => {
                     <button
                       onClick={handleSaveDossier}
                       disabled={dossierSaving}
-                      className="bg-maroon-900 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-maroon-800 disabled:opacity-50 flex items-center gap-2"
+                      className="bg-burgundy text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-burgundy/80 disabled:opacity-50 flex items-center gap-2 transition-colors"
                     >
                       {dossierSaving ? <span className="size-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></span> : <span className="material-symbols-outlined text-sm">save</span>}
                       Save Changes
@@ -681,36 +1136,41 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-6 space-y-6 max-h-[calc(100vh-250px)] overflow-y-auto">
-                  <div className="flex items-start gap-6">
-                    <div className="size-24 rounded-xl overflow-hidden bg-zinc-800 shrink-0">
-                      <img src={selectedDossier.avatarUrl || `https://ui-avatars.com/api/?name=${selectedDossier.fullName}&background=7e1122&color=fff&size=200`} className="size-full object-cover" alt="" />
+                <div className="space-y-6 max-h-[calc(100vh-280px)] overflow-y-auto pr-2">
+                  <div className="flex flex-col sm:flex-row items-start gap-6">
+                    <div className="size-24 rounded-2xl overflow-hidden bg-champagne/10 shrink-0">
+                      <ImageWithFallback 
+                        src={selectedDossier.avatarUrl || selectedDossier.avatar_url}
+                        alt={selectedDossier.fullName || selectedDossier.full_name}
+                        fallbackText={selectedDossier.fullName || selectedDossier.full_name}
+                        className="size-full object-cover"
+                      />
                     </div>
-                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <AdminInput label="Full Name" value={editingDossier.fullName} onChange={(v: string) => setEditingDossier({...editingDossier, fullName: v})} />
-                      <AdminInput label="Handle" value={editingDossier.handle} onChange={(v: string) => setEditingDossier({...editingDossier, handle: v})} />
-                      <AdminInput label="Location" value={editingDossier.location} onChange={(v: string) => setEditingDossier({...editingDossier, location: v})} />
+                    <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+                      <GlassInput label="Full Name" value={editingDossier.fullName} onChange={(v: string) => setEditingDossier({...editingDossier, fullName: v})} />
+                      <GlassInput label="Handle" value={editingDossier.handle} onChange={(v: string) => setEditingDossier({...editingDossier, handle: v})} />
+                      <GlassInput label="Location" value={editingDossier.location} onChange={(v: string) => setEditingDossier({...editingDossier, location: v})} />
                       <div className="space-y-2">
-                        <span className="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-4">Joined</span>
-                        <p className="p-4 bg-[#121212] border border-[#333] rounded-xl text-white text-sm">{selectedDossier.createdAt ? new Date(selectedDossier.createdAt).toLocaleDateString() : '-'}</p>
+                        <span className="text-[10px] font-black uppercase text-champagne/50 tracking-widest ml-1">Joined</span>
+                        <p className="p-3 bg-black/20 border border-champagne/10 rounded-xl text-champagne text-sm">{selectedDossier.createdAt ? new Date(selectedDossier.createdAt).toLocaleDateString() : '-'}</p>
                       </div>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <span className="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-4">Bio</span>
+                    <span className="text-[10px] font-black uppercase text-champagne/50 tracking-widest ml-1">Bio</span>
                     <textarea 
-                      className="w-full bg-[#121212] border border-[#333] rounded-xl p-4 text-white text-sm min-h-[100px] resize-none focus:border-maroon-600 outline-none"
+                      className="w-full bg-black/20 border border-champagne/10 rounded-xl p-4 text-champagne text-sm min-h-[100px] resize-none focus:border-burgundy outline-none transition-colors"
                       value={editingDossier.bio}
                       onChange={e => setEditingDossier({...editingDossier, bio: e.target.value})}
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="space-y-2">
-                      <span className="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-4">Primary Niche</span>
+                      <span className="text-[10px] font-black uppercase text-champagne/50 tracking-widest ml-1">Primary Niche</span>
                       <select 
-                        className="w-full bg-[#121212] border border-[#333] rounded-xl p-4 text-white text-sm focus:border-maroon-600 outline-none appearance-none"
+                        className="w-full bg-black/20 border border-champagne/10 rounded-xl p-3 text-champagne text-sm focus:border-burgundy outline-none appearance-none transition-colors"
                         value={editingDossier.extendedData?.niche?.primary || ''}
                         onChange={e => setEditingDossier({
                           ...editingDossier, 
@@ -726,7 +1186,7 @@ export const AdminDashboard: React.FC = () => {
                         ))}
                       </select>
                     </div>
-                    <AdminInput 
+                    <GlassInput 
                       label="Total Reach" 
                       value={editingDossier.extendedData?.stats?.totalReach || ''} 
                       onChange={(v: string) => setEditingDossier({
@@ -737,7 +1197,7 @@ export const AdminDashboard: React.FC = () => {
                         }
                       })} 
                     />
-                    <AdminInput 
+                    <GlassInput 
                       label="Engagement Rate" 
                       value={editingDossier.extendedData?.stats?.engagement || ''} 
                       onChange={(v: string) => setEditingDossier({
@@ -749,233 +1209,41 @@ export const AdminDashboard: React.FC = () => {
                       })} 
                     />
                   </div>
-
-                  {editingDossier.extendedData?.platforms && Object.keys(editingDossier.extendedData.platforms).length > 0 && (
-                    <div className="space-y-3">
-                      <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Connected Platforms</h4>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {Object.entries(editingDossier.extendedData.platforms).map(([platform, data]: [string, any]) => (
-                          <div key={platform} className="bg-[#121212] rounded-xl p-4 border border-[#333] space-y-3">
-                            <div className="flex items-center justify-between">
-                              <span className="text-white font-bold capitalize">{platform}</span>
-                            </div>
-                            <div className="grid grid-cols-2 gap-3">
-                              <div className="space-y-1">
-                                <span className="text-zinc-500 text-[10px] uppercase">Handle</span>
-                                <input
-                                  type="text"
-                                  className="w-full bg-[#1E1E1E] border border-[#333] rounded-lg p-2 text-white text-xs focus:border-maroon-600 outline-none"
-                                  value={data.handle || ''}
-                                  onChange={e => setEditingDossier({
-                                    ...editingDossier,
-                                    extendedData: {
-                                      ...editingDossier.extendedData,
-                                      platforms: {
-                                        ...editingDossier.extendedData.platforms,
-                                        [platform]: { ...data, handle: e.target.value }
-                                      }
-                                    }
-                                  })}
-                                />
-                              </div>
-                              <div className="space-y-1">
-                                <span className="text-zinc-500 text-[10px] uppercase">Followers</span>
-                                <input
-                                  type="text"
-                                  className="w-full bg-[#1E1E1E] border border-[#333] rounded-lg p-2 text-white text-xs focus:border-maroon-600 outline-none"
-                                  value={data.followers || data.reach || ''}
-                                  onChange={e => setEditingDossier({
-                                    ...editingDossier,
-                                    extendedData: {
-                                      ...editingDossier.extendedData,
-                                      platforms: {
-                                        ...editingDossier.extendedData.platforms,
-                                        [platform]: { ...data, followers: e.target.value }
-                                      }
-                                    }
-                                  })}
-                                />
-                              </div>
-                              <div className="space-y-1">
-                                <span className="text-zinc-500 text-[10px] uppercase">Engagement</span>
-                                <input
-                                  type="text"
-                                  className="w-full bg-[#1E1E1E] border border-[#333] rounded-lg p-2 text-white text-xs focus:border-maroon-600 outline-none"
-                                  value={data.engagement || ''}
-                                  onChange={e => setEditingDossier({
-                                    ...editingDossier,
-                                    extendedData: {
-                                      ...editingDossier.extendedData,
-                                      platforms: {
-                                        ...editingDossier.extendedData.platforms,
-                                        [platform]: { ...data, engagement: e.target.value }
-                                      }
-                                    }
-                                  })}
-                                />
-                              </div>
-                              <div className="space-y-1">
-                                <span className="text-zinc-500 text-[10px] uppercase">Profile Link</span>
-                                <input
-                                  type="text"
-                                  className="w-full bg-[#1E1E1E] border border-[#333] rounded-lg p-2 text-white text-xs focus:border-maroon-600 outline-none"
-                                  value={data.link || ''}
-                                  onChange={e => setEditingDossier({
-                                    ...editingDossier,
-                                    extendedData: {
-                                      ...editingDossier.extendedData,
-                                      platforms: {
-                                        ...editingDossier.extendedData.platforms,
-                                        [platform]: { ...data, link: e.target.value }
-                                      }
-                                    }
-                                  })}
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {editingDossier.extendedData?.audience && (
-                    <div className="space-y-3">
-                      <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Audience Insights</h4>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {editingDossier.extendedData.audience.gender && (
-                          <div className="bg-[#121212] rounded-xl p-4 border border-[#333]">
-                            <p className="text-zinc-500 text-xs uppercase tracking-wider mb-2">Gender</p>
-                            <div className="flex gap-4 text-sm">
-                              <span className="text-white">Female: <span className="font-bold text-pink-400">{editingDossier.extendedData.audience.gender.female}%</span></span>
-                              <span className="text-white">Male: <span className="font-bold text-blue-400">{editingDossier.extendedData.audience.gender.male}%</span></span>
-                            </div>
-                          </div>
-                        )}
-                        {editingDossier.extendedData.audience.geo && (
-                          <div className="bg-[#121212] rounded-xl p-4 border border-[#333] md:col-span-2">
-                            <p className="text-zinc-500 text-xs uppercase tracking-wider mb-2">Top Locations</p>
-                            <div className="flex flex-wrap gap-2">
-                              {editingDossier.extendedData.audience.geo.map((loc: any, i: number) => (
-                                <span key={i} className="px-2 py-1 bg-zinc-800 rounded text-xs text-white">{loc.country}: <span className="font-bold">{loc.percent}%</span></span>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {editingDossier.extendedData?.services && editingDossier.extendedData.services.length > 0 && (
-                    <div className="space-y-3">
-                      <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Services & Rates</h4>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {editingDossier.extendedData.services.map((service: any) => (
-                          <div key={service.id} className="bg-[#121212] rounded-xl p-4 border border-[#333]">
-                            <div className="flex items-center justify-between mb-2">
-                              <span className="text-white font-bold">{service.name || 'Unnamed Service'}</span>
-                              <span className="text-maroon-400 font-bold">${service.price || '0'}</span>
-                            </div>
-                            <p className="text-zinc-500 text-xs mb-2">{service.description || 'No description'}</p>
-                            <div className="flex flex-wrap gap-2 text-xs">
-                              {service.deliverables && <span className="px-2 py-0.5 bg-zinc-800 rounded text-zinc-400">{service.deliverables}</span>}
-                              {service.timeline && <span className="px-2 py-0.5 bg-zinc-800 rounded text-zinc-400">{service.timeline}</span>}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="space-y-3">
-                    <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Contact Information</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <AdminInput 
-                        label="Contact Email" 
-                        value={editingDossier.extendedData?.contact?.email || selectedDossier?.email || ''} 
-                        onChange={(v: string) => setEditingDossier({
-                          ...editingDossier,
-                          extendedData: {
-                            ...editingDossier.extendedData,
-                            contact: { ...editingDossier.extendedData?.contact, email: v }
-                          }
-                        })} 
-                      />
-                      <AdminInput 
-                        label="WhatsApp" 
-                        value={editingDossier.extendedData?.contact?.whatsapp || ''} 
-                        onChange={(v: string) => setEditingDossier({
-                          ...editingDossier,
-                          extendedData: {
-                            ...editingDossier.extendedData,
-                            contact: { ...editingDossier.extendedData?.contact, whatsapp: v }
-                          }
-                        })} 
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    <h4 className="text-white font-bold text-sm border-b border-[#333] pb-2">Past Clients</h4>
-                    <AdminInput 
-                      label="Past Clients (comma separated)" 
-                      value={(editingDossier.extendedData?.pastClients || []).join(', ')} 
-                      onChange={(v: string) => setEditingDossier({
-                        ...editingDossier,
-                        extendedData: {
-                          ...editingDossier.extendedData,
-                          pastClients: v.split(',').map((s: string) => s.trim()).filter(Boolean)
-                        }
-                      })} 
-                    />
-                  </div>
                 </div>
-              </div>
+              </GlassCard>
             ) : (
-              <div className="bg-[#1E1E1E] rounded-xl border border-[#333] overflow-hidden text-left">
-                <div className="p-6 border-b border-[#333] flex items-center justify-between">
-                  <div>
-                    <h3 className="text-lg font-semibold text-white">Creator Dossiers</h3>
-                    <p className="text-xs text-zinc-500">View and manage detailed creator profiles</p>
-                  </div>
-                  <span className="text-zinc-500 text-sm">{creatorUsers.length} creators</span>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-6">
+              <GlassCard title="Creator Dossiers" subtitle={`${creatorUsers.length} creators`}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
                   {creatorUsers.map((user) => (
-                    <div key={user.id} className="bg-[#121212] rounded-xl border border-[#333] p-4 hover:border-maroon-900/50 transition-colors">
+                    <div key={user.id} className="bg-black/20 rounded-xl border border-champagne/10 p-4 hover:border-burgundy/30 transition-all group">
                       <div className="flex items-center gap-4 mb-4">
                         <div className="relative">
-                          <img src={user.avatarUrl || `https://ui-avatars.com/api/?name=${user.fullName}&background=7e1122&color=fff`} className="size-12 rounded-full object-cover" alt="" />
+                          <ImageWithFallback 
+                            src={user.avatarUrl} 
+                            alt={user.fullName}
+                            fallbackText={user.fullName}
+                            className="size-12 rounded-xl object-cover"
+                          />
                           {user.isVerified && (
-                            <div className="absolute -bottom-1 -right-1 bg-blue-500 text-white rounded-full p-0.5 border-2 border-[#121212]">
+                            <div className="absolute -bottom-1 -right-1 bg-blue-500 text-white rounded-full p-0.5 border-2 border-deep-wine">
                               <span className="material-symbols-outlined text-[10px]">verified</span>
                             </div>
                           )}
                         </div>
                         <div className="flex-1 overflow-hidden">
-                          <p className="text-white font-bold truncate">{user.fullName}</p>
-                          <p className="text-zinc-500 text-xs truncate">{user.handle}</p>
+                          <p className="text-champagne font-bold truncate">{user.fullName}</p>
+                          <p className="text-champagne/40 text-xs truncate">{user.handle}</p>
                         </div>
                       </div>
                       <div className="flex items-center justify-between text-xs mb-4">
-                        <span className="text-zinc-500">{user.location || 'No location'}</span>
-                        <span className={`px-2 py-0.5 rounded font-bold ${user.onboarded ? 'bg-emerald-900/20 text-emerald-500' : 'bg-amber-900/20 text-amber-500'}`}>
+                        <span className="text-champagne/50">{user.location || 'No location'}</span>
+                        <span className={`px-2 py-0.5 rounded-lg font-bold ${user.onboarded ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
                           {user.onboarded ? 'Active' : 'Pending'}
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 gap-2 text-xs mb-4">
-                        <div className="bg-[#1E1E1E] rounded-lg p-2 text-center">
-                          <p className="text-zinc-500 mb-0.5">Niche</p>
-                          <p className="text-white font-medium truncate">{user.extendedData?.niche?.primary || '-'}</p>
-                        </div>
-                        <div className="bg-[#1E1E1E] rounded-lg p-2 text-center">
-                          <p className="text-zinc-500 mb-0.5">Reach</p>
-                          <p className="text-white font-medium">{user.extendedData?.stats?.totalReach || '0'}</p>
-                        </div>
-                      </div>
                       <button 
                         onClick={() => handleOpenDossier(user)}
-                        className="w-full py-2.5 bg-maroon-900/20 text-maroon-400 rounded-lg text-xs font-bold hover:bg-maroon-900/40 transition-colors flex items-center justify-center gap-2"
+                        className="w-full py-2.5 bg-burgundy/20 text-burgundy rounded-xl text-xs font-bold hover:bg-burgundy/30 transition-colors flex items-center justify-center gap-2"
                       >
                         <span className="material-symbols-outlined text-sm">folder_open</span>
                         View Dossier
@@ -983,144 +1251,345 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                   ))}
                   {creatorUsers.length === 0 && (
-                    <div className="col-span-full py-12 text-center text-zinc-500">
+                    <div className="col-span-full py-12 text-center text-champagne/40">
                       <span className="material-symbols-outlined text-4xl mb-2 block">person_off</span>
                       No creators found
                     </div>
                   )}
                 </div>
-              </div>
+              </GlassCard>
             )}
-          </div>
-        );
-
-      case 'analytics':
-        return (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-6 text-left">
-                <p className="text-zinc-500 text-xs uppercase tracking-wider mb-2">Total Users</p>
-                <p className="text-3xl font-bold text-white">{stats?.users?.total || 0}</p>
-                <p className="text-sm text-zinc-500 mt-1">{stats?.users?.creators || 0} creators, {stats?.users?.brands || 0} brands</p>
-              </div>
-              <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-6 text-left">
-                <p className="text-zinc-500 text-xs uppercase tracking-wider mb-2">Total Campaigns</p>
-                <p className="text-3xl font-bold text-white">{stats?.campaigns?.total || 0}</p>
-                <p className="text-sm text-zinc-500 mt-1">{stats?.campaigns?.active || 0} active, {stats?.campaigns?.completed || 0} completed</p>
-              </div>
-              <div className="bg-[#1E1E1E] rounded-xl border border-[#333] p-6 text-left">
-                <p className="text-zinc-500 text-xs uppercase tracking-wider mb-2">Total Revenue</p>
-                <p className="text-3xl font-bold text-white">${parseFloat(stats?.payments?.totalAmount || 0).toLocaleString()}</p>
-                <p className="text-sm text-zinc-500 mt-1">${parseFloat(stats?.payments?.releasedAmount || 0).toLocaleString()} released</p>
-              </div>
-            </div>
           </div>
         );
 
       case 'audit':
         return (
-          <div className="bg-[#1E1E1E] rounded-xl border border-[#333] overflow-hidden text-left">
-            <div className="p-6 border-b border-[#333] flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-white">Audit Logs</h3>
-              <button onClick={fetchAuditLogs} className="text-maroon-500 text-sm font-medium">Refresh</button>
-            </div>
-            <div className="divide-y divide-[#333] max-h-[600px] overflow-y-auto">
-              {auditLogs.map((log) => (
-                <div key={log.id} className="p-4 flex items-start justify-between">
-                  <div>
-                    <p className="text-white text-sm font-medium">{log.action}</p>
-                    <p className="text-zinc-500 text-xs">{log.targetType ? `${log.targetType}: ${log.targetId}` : 'System action'}</p>
+          <div className="space-y-6">
+            <GlassCard title="Audit Logs" subtitle="System activity history">
+              <div className="flex justify-end mb-4">
+                <button onClick={fetchAuditLogs} className="text-burgundy text-sm font-medium flex items-center gap-1 hover:text-burgundy/80 transition-colors">
+                  <span className="material-symbols-outlined text-sm">refresh</span>
+                  Refresh
+                </button>
+              </div>
+              <div className="divide-y divide-champagne/10 max-h-[600px] overflow-y-auto">
+                {auditLogs.map((log) => (
+                  <div key={log.id} className="py-4 flex items-start justify-between">
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 rounded-full bg-burgundy/20 flex items-center justify-center mt-0.5">
+                        <span className="material-symbols-outlined text-burgundy text-sm">history</span>
+                      </div>
+                      <div>
+                        <p className="text-champagne text-sm font-medium">{log.action}</p>
+                        <p className="text-champagne/40 text-xs">{log.targetType ? `${log.targetType}: ${log.targetId}` : 'System action'}</p>
+                      </div>
+                    </div>
+                    <p className="text-champagne/30 text-xs shrink-0">{new Date(log.createdAt).toLocaleString()}</p>
                   </div>
-                  <p className="text-zinc-600 text-xs">{new Date(log.createdAt).toLocaleString()}</p>
-                </div>
-              ))}
-              {auditLogs.length === 0 && (
-                <div className="p-12 text-center text-zinc-500">No audit logs yet</div>
-              )}
-            </div>
+                ))}
+                {auditLogs.length === 0 && (
+                  <div className="py-16 text-center text-champagne/40">No audit logs yet</div>
+                )}
+              </div>
+            </GlassCard>
           </div>
         );
 
       default:
-        return <div className="py-20 text-zinc-500 font-bold uppercase tracking-widest bg-white/5 rounded-xl border border-dashed border-[#333] text-center">Module Coming Soon</div>;
+        return (
+          <div className="py-20 text-center">
+            <div className="w-20 h-20 rounded-full bg-burgundy/10 flex items-center justify-center mx-auto mb-6">
+              <span className="material-symbols-outlined text-4xl text-burgundy">construction</span>
+            </div>
+            <p className="text-champagne/40 font-bold uppercase tracking-widest">Module Coming Soon</p>
+          </div>
+        );
     }
   };
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#121212] font-display text-white">
-      <aside className="hidden md:flex flex-col w-64 bg-[#1A1A1A] border-r border-[#333] flex-shrink-0">
-        <div className="p-6 flex items-center gap-3">
-          <div className="aspect-square rounded-lg size-8 flex items-center justify-center overflow-hidden">
-            <img src="/logo.png" alt="Content Africa" className="w-full h-full object-contain" />
-          </div>
-          <div className="flex flex-col text-left">
-            <h1 className="text-white text-base font-bold leading-none mb-1">Content Africa</h1>
-            <p className="text-zinc-500 text-[10px] uppercase tracking-wide font-medium">Admin Console</p>
-          </div>
+    <div className="flex h-screen w-full overflow-hidden bg-gradient-to-br from-deep-wine via-burgundy/20 to-deep-wine dark:from-deep-wine dark:via-black dark:to-deep-wine font-display text-champagne">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-0 right-0 w-[60%] h-[40%] bg-burgundy/10 blur-[150px] rounded-full"></div>
+        <div className="absolute bottom-0 left-0 w-[40%] h-[30%] bg-sand-gold/5 blur-[100px] rounded-full"></div>
+      </div>
+
+      {mobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        ></div>
+      )}
+
+      <aside className={`fixed md:relative z-50 flex flex-col ${sidebarCollapsed ? 'w-20' : 'w-72'} h-full bg-deep-wine/80 backdrop-blur-2xl border-r border-champagne/10 transition-all duration-300 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+        <div className={`p-4 md:p-6 flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
+          {!sidebarCollapsed && (
+            <div className="flex items-center gap-3">
+              <div className="aspect-square rounded-xl size-10 flex items-center justify-center overflow-hidden bg-burgundy/20 border border-burgundy/30">
+                <img src="/logo.png" alt="Content Africa" className="w-full h-full object-contain" />
+              </div>
+              <div className="flex flex-col text-left">
+                <h1 className="text-champagne text-base font-bold leading-none mb-1">Content Africa</h1>
+                <p className="text-champagne/40 text-[10px] uppercase tracking-widest font-medium">Admin Console</p>
+              </div>
+            </div>
+          )}
+          <button 
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            className="hidden md:flex text-champagne/50 hover:text-champagne p-1 transition-colors"
+          >
+            <span className="material-symbols-outlined text-sm">{sidebarCollapsed ? 'chevron_right' : 'chevron_left'}</span>
+          </button>
+          <button 
+            onClick={() => setMobileMenuOpen(false)}
+            className="md:hidden text-champagne/50 hover:text-champagne"
+          >
+            <span className="material-symbols-outlined">close</span>
+          </button>
         </div>
-        <nav className="flex-1 overflow-y-auto px-4 py-2 space-y-1">
-          <AdminSidebarItem icon="dashboard" label="Dashboard" active={activeTab === 'dashboard'} onClick={() => setTab('dashboard')} />
-          <AdminSidebarItem icon="group" label="Users" active={activeTab === 'users'} onClick={() => setTab('users')} badge={String(stats?.users?.total || 0)} />
-          <AdminSidebarItem icon="folder_shared" label="Creator Dossiers" active={activeTab === 'dossiers'} onClick={() => setTab('dossiers')} badge={String(creatorUsers.length)} />
-          <AdminSidebarItem icon="campaign" label="Campaigns" active={activeTab === 'campaigns'} onClick={() => setTab('campaigns')} />
-          <AdminSidebarItem icon="verified_user" label="Moderation" active={activeTab === 'moderation'} onClick={() => setTab('moderation')} badge={stats?.moderation?.pending > 0 ? String(stats.moderation.pending) : undefined} />
-          <AdminSidebarItem icon="analytics" label="Analytics" active={activeTab === 'analytics'} onClick={() => { setTab('analytics'); fetchAnalytics(); }} />
-          <div className="h-px bg-[#333] my-4 mx-2"></div>
-          <AdminSidebarItem icon="edit_note" label="Site Content" active={activeTab === 'content'} onClick={() => setTab('content')} />
-          <AdminSidebarItem icon="palette" label="Branding" active={activeTab === 'branding'} onClick={() => setTab('branding')} />
-          <AdminSidebarItem icon="history" label="Audit Logs" active={activeTab === 'audit'} onClick={() => { setTab('audit'); fetchAuditLogs(); }} />
+        
+        <nav className={`flex-1 overflow-y-auto ${sidebarCollapsed ? 'px-2' : 'px-4'} py-2 space-y-1`}>
+          {menuItems.map((item, i) => 
+            item.divider ? (
+              <div key={i} className="h-px bg-champagne/10 my-4 mx-2"></div>
+            ) : (
+              <AdminSidebarItem 
+                key={item.id}
+                icon={item.icon!} 
+                label={item.label!} 
+                active={activeTab === item.id} 
+                onClick={() => { setTab(item.id!); setMobileMenuOpen(false); if (item.id === 'analytics') fetchAnalytics(); if (item.id === 'audit') fetchAuditLogs(); }} 
+                badge={item.badge}
+                collapsed={sidebarCollapsed}
+              />
+            )
+          )}
         </nav>
-        <div className="p-4 border-t border-[#333]">
-           <button onClick={logout} className="flex items-center gap-3 p-2 rounded-lg hover:bg-white/5 cursor-pointer transition-colors w-full">
-             <div className="size-8 rounded-full bg-[#333] flex items-center justify-center border border-[#444]"><span className="material-symbols-outlined text-sm text-zinc-400">person</span></div>
-             <div className="flex flex-col overflow-hidden text-left"><p className="text-white text-sm font-medium truncate">{userName || 'Admin'}</p><p className="text-zinc-600 text-[10px] truncate">Administrator</p></div>
-           </button>
+        
+        <div className={`p-4 border-t border-champagne/10 ${sidebarCollapsed ? 'flex justify-center' : ''}`}>
+          {sidebarCollapsed ? (
+            <button onClick={logout} className="w-10 h-10 rounded-xl bg-burgundy/20 flex items-center justify-center text-champagne/60 hover:bg-burgundy/30 hover:text-champagne transition-colors" title="Logout">
+              <span className="material-symbols-outlined text-sm">logout</span>
+            </button>
+          ) : (
+            <button onClick={logout} className="flex items-center gap-3 p-3 rounded-xl hover:bg-champagne/5 cursor-pointer transition-colors w-full group">
+              <div className="size-10 rounded-xl bg-burgundy/20 flex items-center justify-center border border-burgundy/30">
+                <span className="material-symbols-outlined text-sm text-champagne/60">person</span>
+              </div>
+              <div className="flex flex-col overflow-hidden text-left flex-1">
+                <p className="text-champagne text-sm font-medium truncate">{userName || 'Admin'}</p>
+                <p className="text-champagne/40 text-[10px] truncate">Administrator</p>
+              </div>
+              <span className="material-symbols-outlined text-champagne/30 text-sm group-hover:text-burgundy transition-colors">logout</span>
+            </button>
+          )}
         </div>
       </aside>
 
-      <main className="flex-1 flex flex-col h-full bg-[#121212] relative overflow-hidden">
-        <header className="flex items-center justify-between border-b border-[#333] h-16 px-6 bg-[#121212]/80 backdrop-blur-sm z-20 shrink-0">
-          <div className="relative w-full max-w-md hidden md:block">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><span className="material-symbols-outlined text-zinc-500 text-[20px]">search</span></span>
-            <input className="block w-full pl-10 pr-3 py-2 border border-[#333] rounded-lg leading-5 bg-[#1E1E1E] text-white placeholder-zinc-500 focus:outline-none focus:border-maroon-600 sm:text-sm transition-all" placeholder="Search..." type="text"/>
-          </div>
+      <main className="flex-1 flex flex-col h-full relative overflow-hidden">
+        <header ref={headerRef} className="flex items-center justify-between border-b border-champagne/10 h-16 px-4 md:px-6 bg-deep-wine/40 backdrop-blur-xl z-20 shrink-0">
           <div className="flex items-center gap-4">
-            <button onClick={fetchAllData} className="text-zinc-500 hover:text-white" title="Refresh data">
+            <button 
+              onClick={() => setMobileMenuOpen(true)}
+              className="md:hidden text-champagne/60 hover:text-champagne transition-colors"
+            >
+              <span className="material-symbols-outlined">menu</span>
+            </button>
+            <div className="relative w-full max-w-md hidden sm:block">
+              <span className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                <span className="material-symbols-outlined text-champagne/40 text-[20px]">search</span>
+              </span>
+              <input 
+                className="block w-full pl-11 pr-4 py-2.5 border border-champagne/10 rounded-xl leading-5 bg-white/5 dark:bg-black/20 text-champagne placeholder-champagne/40 focus:outline-none focus:border-burgundy focus:ring-1 focus:ring-burgundy/50 sm:text-sm transition-all backdrop-blur-sm" 
+                placeholder="Search..." 
+                type="text"
+              />
+            </div>
+          </div>
+          <div className="flex items-center gap-2 md:gap-4">
+            <button 
+              onClick={fetchAllData} 
+              className="p-2 text-champagne/50 hover:text-champagne hover:bg-champagne/5 rounded-xl transition-colors" 
+              title="Refresh data"
+            >
               <span className="material-symbols-outlined">refresh</span>
             </button>
-            <button onClick={() => setView('landing')} className="text-maroon-600 hover:text-white border border-maroon-900/20 bg-maroon-900/10 px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-widest transition-all">Exit Admin</button>
+            <button 
+              onClick={toggleDarkMode}
+              className="p-2 text-champagne/50 hover:text-champagne hover:bg-champagne/5 rounded-xl transition-colors"
+              title="Toggle theme"
+            >
+              <span className="material-symbols-outlined">{isDarkMode ? 'light_mode' : 'dark_mode'}</span>
+            </button>
+            <button 
+              onClick={() => setView('landing')} 
+              className="text-burgundy hover:text-champagne border border-burgundy/30 bg-burgundy/10 px-3 md:px-5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all hover:bg-burgundy/20 flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-sm hidden sm:block">arrow_back</span>
+              <span className="hidden sm:inline">Exit Admin</span>
+              <span className="sm:hidden">Exit</span>
+            </button>
           </div>
         </header>
-        <div className="flex-1 overflow-y-auto p-6 scroll-smooth">
-          <div className="max-w-7xl mx-auto">{renderContent()}</div>
+        
+        <div ref={mainRef} className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 scroll-smooth">
+          <div className="max-w-7xl mx-auto">
+            <div className="mb-6 md:mb-8">
+              <h1 className="text-2xl md:text-3xl font-black text-champagne capitalize">{activeTab === 'dossiers' ? 'Creator Dossiers' : activeTab}</h1>
+              <p className="text-champagne/40 text-sm mt-1">Manage your platform</p>
+            </div>
+            {renderContent()}
+          </div>
         </div>
       </main>
     </div>
   );
 };
 
-const StatCard = ({ label, value, subtext, warning, icon }: any) => (
-  <div className="bg-[#1E1E1E] rounded-xl p-5 border border-[#333] shadow-sm text-left group hover:border-[#444] transition-colors">
-    <div className="flex justify-between items-start mb-4">
-      <div><p className="text-zinc-500 text-xs font-medium uppercase tracking-wider">{label}</p><h3 className="text-white text-2xl font-bold mt-1">{value}</h3></div>
-      <div className="p-2 bg-[#121212] rounded-lg border border-[#333]"><span className="material-symbols-outlined text-zinc-500 text-[20px]">{icon}</span></div>
-    </div>
-    <div className="flex items-center text-xs">
-      <span className={`${warning ? 'text-amber-500' : 'text-zinc-400'} font-medium`}>{subtext}</span>
-    </div>
+const GlassCard: React.FC<{ title?: string; subtitle?: string; children: React.ReactNode }> = ({ title, subtitle, children }) => (
+  <div className="bg-white/5 dark:bg-black/20 backdrop-blur-xl rounded-2xl border border-champagne/10 p-6 shadow-xl">
+    {(title || subtitle) && (
+      <div className="flex items-center justify-between">
+        <div>
+          {title && <h3 className="text-lg font-bold text-champagne">{title}</h3>}
+          {subtitle && <p className="text-champagne/40 text-sm">{subtitle}</p>}
+        </div>
+      </div>
+    )}
+    {children}
   </div>
 );
 
-const ColorInput = ({ label, value, onChange }: any) => (
-  <div className="flex flex-col items-center gap-2">
-    <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="cursor-pointer size-10 rounded-full appearance-none border-none p-0 overflow-hidden bg-transparent" />
-    <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{label}</span>
-  </div>
-);
+const GlassStatCard = ({ label, value, subtext, warning, icon, color }: any) => {
+  const colorClasses: Record<string, string> = {
+    burgundy: 'from-burgundy/20 to-burgundy/5 border-burgundy/20',
+    gold: 'from-sand-gold/20 to-sand-gold/5 border-sand-gold/20',
+    amber: 'from-amber-500/20 to-amber-500/5 border-amber-500/20',
+    emerald: 'from-emerald-500/20 to-emerald-500/5 border-emerald-500/20',
+    blue: 'from-blue-500/20 to-blue-500/5 border-blue-500/20',
+  };
+  const iconColors: Record<string, string> = {
+    burgundy: 'text-burgundy',
+    gold: 'text-sand-gold',
+    amber: 'text-amber-400',
+    emerald: 'text-emerald-400',
+    blue: 'text-blue-400',
+  };
+  
+  return (
+    <div className={`bg-gradient-to-br ${colorClasses[color] || colorClasses.burgundy} backdrop-blur-xl rounded-2xl p-5 border shadow-xl group hover:scale-[1.02] transition-transform`}>
+      <div className="flex justify-between items-start mb-4">
+        <div>
+          <p className="text-champagne/50 text-xs font-medium uppercase tracking-wider">{label}</p>
+          <h3 className="text-champagne text-2xl md:text-3xl font-black mt-1">{value}</h3>
+        </div>
+        <div className="p-2.5 bg-black/20 rounded-xl border border-champagne/10">
+          <span className={`material-symbols-outlined text-[20px] ${iconColors[color] || iconColors.burgundy}`}>{icon}</span>
+        </div>
+      </div>
+      {subtext && (
+        <div className="flex items-center text-xs">
+          <span className={`${warning ? 'text-amber-400' : 'text-champagne/50'} font-medium`}>{subtext}</span>
+        </div>
+      )}
+    </div>
+  );
+};
 
-const AdminInput = ({ label, value, onChange }: any) => (
+const GlassInput = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
   <label className="block space-y-2">
-    <span className="text-[10px] font-black uppercase text-zinc-500 tracking-widest ml-4">{label}</span>
-    <input type="text" value={value} onChange={(e) => onChange(e.target.value)} className="w-full bg-[#121212] border border-[#333] rounded-xl p-4 text-white text-sm focus:border-maroon-600 outline-none transition-all" />
+    <span className="text-[10px] font-black uppercase text-champagne/50 tracking-widest ml-1">{label}</span>
+    <input 
+      type="text" 
+      value={value} 
+      onChange={(e) => onChange(e.target.value)} 
+      className="w-full bg-black/20 border border-champagne/10 rounded-xl p-3 text-champagne text-sm focus:border-burgundy focus:ring-1 focus:ring-burgundy/50 outline-none transition-all backdrop-blur-sm" 
+    />
   </label>
 );
+
+const GlassColorInput = ({ label, value, onChange }: { label: string; value: string; onChange: (c: string) => void }) => (
+  <div className="flex flex-col items-center gap-3">
+    <div className="relative">
+      <input 
+        type="color" 
+        value={value} 
+        onChange={(e) => onChange(e.target.value)} 
+        className="cursor-pointer size-14 rounded-xl appearance-none border-2 border-champagne/20 p-0 overflow-hidden bg-transparent hover:border-champagne/40 transition-colors" 
+      />
+    </div>
+    <span className="text-[10px] text-champagne/50 font-bold uppercase tracking-widest">{label}</span>
+    <span className="text-xs text-champagne/30 font-mono">{value}</span>
+  </div>
+);
+
+const CourseModal: React.FC<{ course: Course; onSave: (course: Course) => void; onClose: () => void }> = ({ course, onSave, onClose }) => {
+  const [formData, setFormData] = useState(course);
+
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div className="bg-deep-wine/95 backdrop-blur-2xl rounded-2xl border border-champagne/20 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="p-6 border-b border-champagne/10 flex items-center justify-between sticky top-0 bg-deep-wine/95 backdrop-blur-xl z-10">
+          <h3 className="text-lg font-bold text-champagne">{course.id ? 'Edit Course' : 'Add New Course'}</h3>
+          <button onClick={onClose} className="text-champagne/50 hover:text-champagne transition-colors">
+            <span className="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <div className="p-6 space-y-4">
+          <GlassInput label="Title" value={formData.title} onChange={(v) => setFormData({...formData, title: v})} />
+          <div className="space-y-2">
+            <span className="text-[10px] font-black uppercase text-champagne/50 tracking-widest ml-1">Description</span>
+            <textarea 
+              value={formData.description}
+              onChange={(e) => setFormData({...formData, description: e.target.value})}
+              className="w-full bg-black/20 border border-champagne/10 rounded-xl p-3 text-champagne text-sm min-h-[100px] resize-none focus:border-burgundy outline-none transition-colors"
+            />
+          </div>
+          <GlassInput label="Image URL" value={formData.image} onChange={(v) => setFormData({...formData, image: v})} />
+          <div className="grid grid-cols-2 gap-4">
+            <GlassInput label="Duration" value={formData.duration} onChange={(v) => setFormData({...formData, duration: v})} />
+            <div className="space-y-2">
+              <span className="text-[10px] font-black uppercase text-champagne/50 tracking-widest ml-1">Level</span>
+              <select 
+                value={formData.level}
+                onChange={(e) => setFormData({...formData, level: e.target.value})}
+                className="w-full bg-black/20 border border-champagne/10 rounded-xl p-3 text-champagne text-sm focus:border-burgundy outline-none"
+              >
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Advanced">Advanced</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <GlassInput label="Category" value={formData.category} onChange={(v) => setFormData({...formData, category: v})} />
+            <GlassInput label="Instructor" value={formData.instructor} onChange={(v) => setFormData({...formData, instructor: v})} />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <GlassInput label="Number of Lessons" value={String(formData.lessons)} onChange={(v) => setFormData({...formData, lessons: parseInt(v) || 0})} />
+            <div className="flex items-center gap-3 pt-6">
+              <button 
+                onClick={() => setFormData({...formData, isPublished: !formData.isPublished})}
+                className={`relative w-12 h-6 rounded-full transition-colors ${formData.isPublished ? 'bg-burgundy' : 'bg-champagne/20'}`}
+              >
+                <span className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${formData.isPublished ? 'left-7' : 'left-1'}`}></span>
+              </button>
+              <span className="text-champagne/60 text-sm">Published</span>
+            </div>
+          </div>
+        </div>
+        <div className="p-6 border-t border-champagne/10 flex justify-end gap-3">
+          <button onClick={onClose} className="px-4 py-2 border border-champagne/20 text-champagne rounded-xl text-sm font-medium hover:bg-champagne/5 transition-colors">
+            Cancel
+          </button>
+          <button 
+            onClick={() => onSave(formData)}
+            className="px-6 py-2 bg-burgundy text-white rounded-xl text-sm font-bold hover:bg-burgundy/80 transition-colors"
+          >
+            {course.id ? 'Save Changes' : 'Create Course'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
