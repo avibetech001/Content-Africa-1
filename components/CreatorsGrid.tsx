@@ -1,6 +1,7 @@
 
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState, useRef } from 'react';
 import { ThemeContext } from '../App';
+import gsap from 'gsap';
 
 interface CreatorSlide {
   id: string;
@@ -15,6 +16,9 @@ export const CreatorsGrid: React.FC = () => {
   const { setView, setSelectedProfileId, branding } = useContext(ThemeContext);
   const [creators, setCreators] = useState<CreatorSlide[]>([]);
   const [loading, setLoading] = useState(true);
+  const sectionRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const fetchCreators = async () => {
@@ -60,6 +64,34 @@ export const CreatorsGrid: React.FC = () => {
     setView('profile');
   };
 
+  useEffect(() => {
+    if (!sectionRef.current || !headerRef.current || loading || creators.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            gsap.fromTo(headerRef.current,
+              { opacity: 0, y: 40 },
+              { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' }
+            );
+            if (buttonRef.current) {
+              gsap.fromTo(buttonRef.current,
+                { opacity: 0, y: 30 },
+                { opacity: 1, y: 0, duration: 0.5, delay: 0.4, ease: 'power3.out' }
+              );
+            }
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.1 }
+    );
+
+    observer.observe(sectionRef.current);
+    return () => observer.disconnect();
+  }, [loading, creators.length]);
+
   if (loading) {
     return (
       <section className="w-full py-24 md:py-32 bg-slate-50 dark:bg-black">
@@ -99,8 +131,8 @@ export const CreatorsGrid: React.FC = () => {
   const displayCreators = creators.length >= 3 ? [...creators, ...creators, ...creators] : [...creators, ...creators, ...creators, ...creators, ...creators, ...creators];
 
   return (
-    <section className="w-full py-24 md:py-32 overflow-hidden bg-slate-50 dark:bg-black relative transition-colors duration-500">
-      <div className="container mx-auto px-6 mb-12 md:mb-16 relative z-10 text-center flex flex-col items-center">
+    <section ref={sectionRef} className="w-full py-24 md:py-32 overflow-hidden bg-slate-50 dark:bg-black relative transition-colors duration-500">
+      <div ref={headerRef} className="container mx-auto px-6 mb-12 md:mb-16 relative z-10 text-center flex flex-col items-center" style={{ opacity: 0 }}>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-maroon-900/10 dark:bg-maroon-900/20 text-maroon-600 dark:text-maroon-500 text-[10px] font-black uppercase tracking-[0.25em] mb-6 border border-maroon-900/5 dark:border-transparent">
           <span className="w-1.5 h-1.5 rounded-full bg-maroon-500 animate-pulse"></span>
           Meet the Icons
@@ -167,7 +199,7 @@ export const CreatorsGrid: React.FC = () => {
         <div className="absolute inset-y-0 right-0 w-24 md:w-64 bg-gradient-to-l from-slate-50 dark:from-black via-transparent to-transparent z-20 pointer-events-none"></div>
       </div>
 
-      <div className="mt-12 md:mt-16 flex justify-center relative z-10">
+      <div ref={buttonRef} className="mt-12 md:mt-16 flex justify-center relative z-10" style={{ opacity: 0 }}>
         <button 
           onClick={() => setView('discovery')}
           className="group px-8 py-3.5 md:px-12 md:py-5 rounded-full border border-slate-200 dark:border-white/10 text-slate-800 dark:text-white font-black uppercase text-[10px] md:text-xs tracking-[0.35em] hover:bg-slate-900 dark:hover:bg-white hover:text-white dark:hover:text-black transition-all active:scale-95 flex items-center gap-5 shadow-sm"

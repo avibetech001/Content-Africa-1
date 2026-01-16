@@ -22,6 +22,7 @@ import { WorkflowSection } from './components/WorkflowSection';
 import { ForCreatorsPage } from './components/ForCreatorsPage';
 import { CreatorAcademy } from './components/CreatorAcademy';
 import { AdminLoginPage } from './components/AdminLoginPage';
+import { PageTransition } from './components/animations/PageTransition';
 
 interface AuthUser {
   id: string;
@@ -329,16 +330,16 @@ const App: React.FC = () => {
               <Footer />
             </>
           )}
-          {view === 'creators' && <ForCreatorsPage />}
-          {view === 'academy' && <CreatorAcademy />}
-          {view === 'adminLogin' && <AdminLoginPage />}
-          {view === 'onboarding' && authUser && <OnboardingPage />}
-          {view === 'onboarding' && !authUser && !authLoading && <AuthPage />}
-          {view === 'dashboard' && <DashboardPage />}
-          {view === 'admin' && <AdminDashboard />}
-          {view === 'auth' && <AuthPage />}
-          {view === 'discovery' && <DiscoveryPage />}
-          {view === 'profile' && <CreatorProfileView />}
+          {view === 'creators' && <PageTransition key="creators"><ForCreatorsPage /></PageTransition>}
+          {view === 'academy' && <PageTransition key="academy"><CreatorAcademy /></PageTransition>}
+          {view === 'adminLogin' && <PageTransition key="adminLogin"><AdminLoginPage /></PageTransition>}
+          {view === 'onboarding' && authUser && <PageTransition key="onboarding"><OnboardingPage /></PageTransition>}
+          {view === 'onboarding' && !authUser && !authLoading && <PageTransition key="onboarding-auth"><AuthPage /></PageTransition>}
+          {view === 'dashboard' && <PageTransition key="dashboard"><DashboardPage /></PageTransition>}
+          {view === 'admin' && <PageTransition key="admin"><AdminDashboard /></PageTransition>}
+          {view === 'auth' && <PageTransition key="auth"><AuthPage /></PageTransition>}
+          {view === 'discovery' && <PageTransition key="discovery"><DiscoveryPage /></PageTransition>}
+          {view === 'profile' && <PageTransition key="profile"><CreatorProfileView /></PageTransition>}
         </div>
       </div>
     </ThemeContext.Provider>

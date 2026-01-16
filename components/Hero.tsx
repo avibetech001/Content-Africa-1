@@ -1,13 +1,54 @@
 
-import React, { useContext } from 'react';
+import React, { useContext, useEffect, useRef } from 'react';
 import { DashboardPreview } from './DashboardPreview';
 import { ThemeContext } from '../App';
+import gsap from 'gsap';
 
 export const Hero: React.FC = () => {
   const { setView, branding, siteContent, userName } = useContext(ThemeContext);
   const { hero } = siteContent;
+  const badgeRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const subtitleRef = useRef<HTMLParagraphElement>(null);
+  const buttonsRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const trustRef = useRef<HTMLDivElement>(null);
   
   const isLoggedIn = userName && userName !== 'Guest';
+
+  useEffect(() => {
+    const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    
+    tl.fromTo(badgeRef.current, 
+      { opacity: 0, y: -20 }, 
+      { opacity: 1, y: 0, duration: 0.5 }
+    )
+    .fromTo(titleRef.current, 
+      { opacity: 0, y: 40 }, 
+      { opacity: 1, y: 0, duration: 0.7 },
+      '-=0.3'
+    )
+    .fromTo(subtitleRef.current, 
+      { opacity: 0, y: 30 }, 
+      { opacity: 1, y: 0, duration: 0.6 },
+      '-=0.4'
+    )
+    .fromTo(buttonsRef.current, 
+      { opacity: 0, y: 20 }, 
+      { opacity: 1, y: 0, duration: 0.5 },
+      '-=0.3'
+    )
+    .fromTo(previewRef.current, 
+      { opacity: 0, y: 60, scale: 0.95 }, 
+      { opacity: 1, y: 0, scale: 1, duration: 0.8 },
+      '-=0.2'
+    )
+    .fromTo(trustRef.current, 
+      { opacity: 0, y: 20 }, 
+      { opacity: 1, y: 0, duration: 0.5 },
+      '-=0.4'
+    );
+  }, []);
 
   return (
     <section className="pt-24 md:pt-48 pb-8 md:pb-12 px-4 md:px-6 flex flex-col items-center text-center relative min-h-screen transition-colors duration-500 overflow-hidden max-w-full">
@@ -16,12 +57,12 @@ export const Hero: React.FC = () => {
       <div className="absolute bottom-0 right-0 w-[30%] max-w-[30vw] h-[30%] bg-deep-wine/30 blur-[60px] md:blur-[100px] rounded-full pointer-events-none z-0"></div>
       <div className="absolute top-[20%] left-0 w-[40%] max-w-[40vw] h-[30%] bg-sand-gold/5 blur-[80px] rounded-full pointer-events-none z-0"></div>
 
-      <div className="inline-flex items-center gap-1.5 md:gap-2 px-2.5 md:px-3.5 py-0.5 md:py-1 rounded-full border border-champagne/20 bg-burgundy/10 text-burgundy dark:text-sand-gold text-[8px] md:text-xs font-bold uppercase tracking-[0.15em] md:tracking-[0.25em] mt-4 md:mt-0 mb-5 md:mb-7 animate-pulse relative z-20">
+      <div ref={badgeRef} className="inline-flex items-center gap-1.5 md:gap-2 px-2.5 md:px-3.5 py-0.5 md:py-1 rounded-full border border-champagne/20 bg-burgundy/10 text-burgundy dark:text-sand-gold text-[8px] md:text-xs font-bold uppercase tracking-[0.15em] md:tracking-[0.25em] mt-4 md:mt-0 mb-5 md:mb-7 animate-pulse relative z-20" style={{ opacity: 0 }}>
         <span className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-sand-gold"></span>
         {hero.badge}
       </div>
       
-      <h1 className="text-4xl md:text-7xl font-black leading-[1.05] mb-4 md:mb-6 max-w-5xl tracking-tight text-deep-wine dark:text-champagne z-20">
+      <h1 ref={titleRef} className="text-4xl md:text-7xl font-black leading-[1.05] mb-4 md:mb-6 max-w-5xl tracking-tight text-deep-wine dark:text-champagne z-20" style={{ opacity: 0 }}>
         {hero.title} <br />
         <span className="text-transparent bg-clip-text bg-gradient-to-r from-burgundy via-sand-gold to-dark-maroon relative">
           {hero.titleGradient}
@@ -31,11 +72,11 @@ export const Hero: React.FC = () => {
         </span>
       </h1>
 
-      <p className="text-dark-maroon/80 dark:text-champagne/70 text-base md:text-lg max-w-2xl mb-8 md:mb-10 leading-relaxed px-4 z-20">
+      <p ref={subtitleRef} className="text-dark-maroon/80 dark:text-champagne/70 text-base md:text-lg max-w-2xl mb-8 md:mb-10 leading-relaxed px-4 z-20" style={{ opacity: 0 }}>
         {hero.subtitle}
       </p>
 
-      <div className="flex flex-row items-center justify-center gap-2 md:gap-4 mb-14 md:mb-24 z-20 w-full max-w-md mx-auto px-4">
+      <div ref={buttonsRef} className="flex flex-row items-center justify-center gap-2 md:gap-4 mb-14 md:mb-24 z-20 w-full max-w-md mx-auto px-4" style={{ opacity: 0 }}>
         <button 
           onClick={() => setView('discovery')}
           className="bg-gradient-to-r from-burgundy to-dark-maroon hover:from-dark-maroon hover:to-deep-wine text-champagne px-3 py-2 md:px-6 md:py-3 rounded-full font-bold text-[9px] md:text-sm uppercase tracking-wider shadow-lg shadow-burgundy/30 transition-all flex items-center justify-center gap-1 md:gap-2 hover:scale-105 active:scale-95 whitespace-nowrap border border-champagne/10"
@@ -50,11 +91,11 @@ export const Hero: React.FC = () => {
         </button>
       </div>
 
-      <div className="w-full max-w-5xl relative flex flex-col items-center mb-8 md:mb-0 z-10 px-2 md:px-0">
+      <div ref={previewRef} className="w-full max-w-5xl relative flex flex-col items-center mb-8 md:mb-0 z-10 px-2 md:px-0" style={{ opacity: 0 }}>
         <DashboardPreview />
       </div>
 
-      <div className="flex flex-col items-center gap-4 mt-12 md:mt-20 relative z-20 w-full px-6">
+      <div ref={trustRef} className="flex flex-col items-center gap-4 mt-12 md:mt-20 relative z-20 w-full px-6" style={{ opacity: 0 }}>
         <div className="flex -space-x-2 md:-space-x-3">
           {['A', 'K', 'Z', 'N'].map((initial, i) => (
             <div key={i} className="w-8 h-8 md:w-12 md:h-12 rounded-full border-2 border-champagne dark:border-deep-wine bg-gradient-to-br from-burgundy to-dark-maroon flex items-center justify-center text-xs md:text-sm font-bold text-champagne shadow-sm">
