@@ -3,6 +3,7 @@ import { db } from "./db";
 import { profiles, campaigns, campaignApplications, messages, payments, analytics, proposals } from "../shared/schema";
 import { eq, desc, and, or } from "drizzle-orm";
 import { isAuthenticated } from "./replit_integrations/auth";
+import { paystackService } from "./paystackService";
 
 export function registerRoutes(app: Express): void {
   app.post("/api/verify-admin-code", (req, res) => {
@@ -617,6 +618,121 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error("Error fetching earnings:", error);
       res.status(500).json({ message: "Failed to fetch earnings" });
+    }
+  });
+
+  app.get("/api/paystack/status", async (_req, res) => {
+    res.json({ configured: paystackService.isConfigured() });
+  });
+
+  app.post("/api/paystack/initialize", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!paystackService.isConfigured()) {
+        return res.status(503).json({ message: "Paystack is not configured" });
+      }
+
+      const { amount, currency = 'NGN', metadata, callbackUrl } = req.body;
+      const email = req.user.claims.email;
+
+      const result = await paystackService.initializeTransaction(
+        email,
+        amount,
+        currency,
+        { ...metadata, userId: req.user.claims.sub },
+        callbackUrl
+      );
+
+      res.json(result);
+    } catch (error: any) {
+      console.error("Paystack initialize error:", error);
+      res.status(500).json({ message: error.message || "Failed to initialize payment" });
+    }
+  });
+
+  app.get("/api/paystack/verify/:reference", isAuthenticated, async (req, res) => {
+    try {
+      if (!paystackService.isConfigured()) {
+        return res.status(503).json({ message: "Paystack is not configured" });
+      }
+
+      const { reference } = req.params;
+      const result = await paystackService.verifyTransaction(reference);
+
+      res.json(result);
+    } catch (error: any) {
+      console.error("Paystack verify error:", error);
+      res.status(500).json({ message: error.message || "Failed to verify payment" });
+    }
+  });
+
+  app.get("/api/paystack/banks", async (req, res) => {
+    try {
+      if (!paystackService.isConfigured()) {
+        return res.status(503).json({ message: "Paystack is not configured" });
+      }
+
+      const country = (req.query.country as string) || 'nigeria';
+      const result = await paystackService.listBanks(country);
+
+      res.json(result);
+    } catch (error: any) {
+      console.error("Paystack banks error:", error);
+      res.status(500).json({ message: error.message || "Failed to fetch banks" });
+    }
+  });
+
+  app.post("/api/paystack/resolve-account", isAuthenticated, async (req, res) => {
+    try {
+      if (!paystackService.isConfigured()) {
+        return res.status(503).json({ message: "Paystack is not configured" });
+      }
+
+      const { accountNumber, bankCode } = req.body;
+      const result = await paystackService.resolveAccountNumber(accountNumber, bankCode);
+
+      res.json(result);
+    } catch (error: any) {
+      console.error("Paystack resolve account error:", error);
+      res.status(500).json({ message: error.message || "Failed to resolve account" });
+    }
+  });
+
+  app.post("/api/paystack/transfer-recipient", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!paystackService.isConfigured()) {
+        return res.status(503).json({ message: "Paystack is not configured" });
+      }
+
+      const { name, accountNumber, bankCode, currency = 'NGN' } = req.body;
+      const result = await paystackService.createTransferRecipient(name, accountNumber, bankCode, currency);
+
+      res.json(result);
+    } catch (error: any) {
+      console.error("Paystack transfer recipient error:", error);
+      res.status(500).json({ message: error.message || "Failed to create transfer recipient" });
+    }
+  });
+
+  app.post("/api/paystack/transfer", isAuthenticated, async (req: any, res) => {
+    try {
+      if (!paystackService.isConfigured()) {
+        return res.status(503).json({ message: "Paystack is not configured" });
+      }
+
+      const userId = req.user.claims.sub;
+      const [profile] = await db.select().from(profiles).where(eq(profiles.id, userId));
+      
+      if (!profile || profile.role !== 'admin') {
+        return res.status(403).json({ message: "Only admins can initiate transfers" });
+      }
+
+      const { amount, recipientCode, reason, reference } = req.body;
+      const result = await paystackService.initiateTransfer(amount, recipientCode, reason, reference);
+
+      res.json(result);
+    } catch (error: any) {
+      console.error("Paystack transfer error:", error);
+      res.status(500).json({ message: error.message || "Failed to initiate transfer" });
     }
   });
 }
