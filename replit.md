@@ -13,6 +13,15 @@ Key features include:
 
 ## Recent Changes
 
+**January 16, 2026 - Advanced GSAP Animation Features**
+- Branded loading screen: Animated logo reveal with SVG stroke drawing, letter-by-letter text animation, and progress bar
+- Text splitting animations: Hero headline now animates word-by-word and letter-by-letter with 3D perspective effects
+- GradientTextSplit component: Gradient text with individual letter animations using back.out easing
+- Parallax scroll effects: Floating, rotating, and scale-on-scroll elements in background (ParallaxBackground, FloatingElement, RotatingElement, ScaleOnScroll)
+- SVG stroke drawing: DecorativeLine and AnimatedIcon components (wave, zigzag, curve, underline patterns) - free alternative to GSAP DrawSVG plugin
+- All repeating animations now have proper cleanup on unmount to prevent memory leaks
+- Removed DotGrid and SparkleManager background components for cleaner UI
+
 **January 16, 2026 - GSAP Animation System**
 - Added comprehensive GSAP animation system across the entire website
 - Page transitions: All pages now smoothly slide in when navigating (PageTransition component)
