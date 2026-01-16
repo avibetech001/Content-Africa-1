@@ -67,6 +67,12 @@ app.use(express.urlencoded({ extended: false }));
   registerAdminRoutes(app);
   registerSocialMediaRoutes(app);
 
+  // Serve attached_assets folder for both dev and production
+  const attachedAssetsPath = path.resolve(__dirname, "../attached_assets");
+  if (fs.existsSync(attachedAssetsPath)) {
+    app.use('/attached_assets', express.static(attachedAssetsPath));
+  }
+
   if (isProduction) {
     const distPath = path.resolve(__dirname, "../dist");
     if (fs.existsSync(distPath)) {
