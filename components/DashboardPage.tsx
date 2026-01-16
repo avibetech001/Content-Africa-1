@@ -95,6 +95,19 @@ export const DashboardPage: React.FC = () => {
     deliverables: '',
     targetAudience: ''
   });
+  const [myCourses, setMyCourses] = useState<any[]>([]);
+  const [loadingMyCourses, setLoadingMyCourses] = useState(false);
+  const [showCreateCourse, setShowCreateCourse] = useState(false);
+  const [creatingCourse, setCreatingCourse] = useState(false);
+  const [newCourse, setNewCourse] = useState({
+    title: '',
+    description: '',
+    image: '',
+    duration: '',
+    level: 'Beginner',
+    category: '',
+    lessons: '1'
+  });
 
   const isBrand = userRole === 'brand';
 
@@ -226,6 +239,73 @@ export const DashboardPage: React.FC = () => {
       loadMarketplace();
     }
   }, [dashboardTab]);
+
+  useEffect(() => {
+    const loadMyCourses = async () => {
+      setLoadingMyCourses(true);
+      try {
+        const response = await fetch('/api/my/courses', { credentials: 'include' });
+        if (response.ok) {
+          setMyCourses(await response.json());
+        }
+      } catch (err) {
+        console.error('Failed to load my courses:', err);
+      } finally {
+        setLoadingMyCourses(false);
+      }
+    };
+    if (dashboardTab === 'my_courses') {
+      loadMyCourses();
+    }
+  }, [dashboardTab]);
+
+  const handleCreateCourse = async () => {
+    if (!newCourse.title || !newCourse.description) {
+      alert('Please provide a title and description for your course');
+      return;
+    }
+    setCreatingCourse(true);
+    try {
+      const response = await fetch('/api/my/courses', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newCourse)
+      });
+      if (response.ok) {
+        const course = await response.json();
+        setMyCourses(prev => [course, ...prev]);
+        setShowCreateCourse(false);
+        setNewCourse({ title: '', description: '', image: '', duration: '', level: 'Beginner', category: '', lessons: '1' });
+      } else {
+        const error = await response.json();
+        alert(error.message || 'Failed to create course');
+      }
+    } catch (err) {
+      console.error('Failed to create course:', err);
+      alert('Failed to create course. Please try again.');
+    } finally {
+      setCreatingCourse(false);
+    }
+  };
+
+  const handleDeleteCourse = async (courseId: string) => {
+    if (!confirm('Are you sure you want to delete this course?')) return;
+    try {
+      const response = await fetch(`/api/my/courses/${courseId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      if (response.ok) {
+        setMyCourses(prev => prev.filter(c => c.id !== courseId));
+      } else {
+        const error = await response.json();
+        alert(error.message || 'Failed to delete course');
+      }
+    } catch (err) {
+      console.error('Failed to delete course:', err);
+    }
+  };
 
   const loadConversationMessages = async (partnerId: string) => {
     try {
@@ -1847,6 +1927,246 @@ export const DashboardPage: React.FC = () => {
       );
     }
 
+    if (!isBrand && dashboardTab === 'my_courses') {
+      const pendingCourses = myCourses.filter(c => c.status === 'pending');
+      const approvedCourses = myCourses.filter(c => c.status === 'approved');
+      const rejectedCourses = myCourses.filter(c => c.status === 'rejected');
+
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+              <p className="text-primary font-bold text-xs uppercase tracking-widest mb-2 flex items-center gap-2">
+                <span className="material-symbols-outlined text-sm">auto_stories</span>
+                My Courses
+              </p>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Share Your <span className="text-primary">Knowledge</span>
+              </h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Create courses to teach other creators and share your expertise</p>
+            </div>
+            <button 
+              onClick={() => setShowCreateCourse(true)}
+              className="flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-white font-bold text-sm hover:bg-primary/90 transition-all"
+            >
+              <span className="material-symbols-outlined text-lg">add</span>
+              Create Course
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="glass-card p-6 rounded-2xl bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-amber-500/30 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-amber-500/10 flex items-center justify-center mx-auto mb-4">
+                <span className="material-symbols-outlined text-amber-500 text-2xl">pending</span>
+              </div>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{pendingCourses.length}</h3>
+              <p className="text-slate-500 dark:text-zinc-500 text-sm">Pending Review</p>
+            </div>
+            <div className="glass-card p-6 rounded-2xl bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-emerald-500/30 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-4">
+                <span className="material-symbols-outlined text-emerald-500 text-2xl">check_circle</span>
+              </div>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{approvedCourses.length}</h3>
+              <p className="text-slate-500 dark:text-zinc-500 text-sm">Approved & Published</p>
+            </div>
+            <div className="glass-card p-6 rounded-2xl bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-red-500/30 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
+                <span className="material-symbols-outlined text-red-500 text-2xl">cancel</span>
+              </div>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{rejectedCourses.length}</h3>
+              <p className="text-slate-500 dark:text-zinc-500 text-sm">Rejected</p>
+            </div>
+          </div>
+
+          {loadingMyCourses ? (
+            <div className="glass-card rounded-2xl p-12 bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/10 text-center">
+              <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+              <p className="text-slate-500 dark:text-zinc-400">Loading your courses...</p>
+            </div>
+          ) : myCourses.length === 0 ? (
+            <div className="glass-card rounded-2xl p-8 bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/10">
+              <div className="text-center py-12">
+                <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center mx-auto mb-6">
+                  <span className="material-symbols-outlined text-primary text-4xl">school</span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">Create Your First Course</h3>
+                <p className="text-slate-500 dark:text-zinc-400 text-sm max-w-md mx-auto mb-6">
+                  Share your expertise with fellow creators. Create educational content about content creation, social media growth, or your area of expertise.
+                </p>
+                <button 
+                  onClick={() => setShowCreateCourse(true)}
+                  className="px-8 py-3 bg-primary text-white rounded-xl font-bold text-sm hover:bg-primary/90 transition-all"
+                >
+                  Get Started
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="glass-card rounded-2xl overflow-hidden bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/10">
+              <div className="p-6 border-b border-slate-100 dark:border-white/5">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Your Courses</h3>
+              </div>
+              <div className="divide-y divide-slate-100 dark:divide-white/5">
+                {myCourses.map((course) => (
+                  <div key={course.id} className="p-6 flex flex-col md:flex-row gap-4 items-start">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-3 mb-2">
+                        <h4 className="font-bold text-slate-900 dark:text-white truncate">{course.title}</h4>
+                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
+                          course.status === 'approved' 
+                            ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400'
+                            : course.status === 'rejected'
+                            ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
+                            : 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'
+                        }`}>
+                          {course.status}
+                        </span>
+                      </div>
+                      <p className="text-slate-500 dark:text-zinc-400 text-sm line-clamp-2 mb-3">{course.description}</p>
+                      <div className="flex flex-wrap gap-4 text-xs text-slate-500 dark:text-zinc-500">
+                        <span className="flex items-center gap-1">
+                          <span className="material-symbols-outlined text-sm">school</span>
+                          {course.level}
+                        </span>
+                        {course.duration && (
+                          <span className="flex items-center gap-1">
+                            <span className="material-symbols-outlined text-sm">schedule</span>
+                            {course.duration}
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1">
+                          <span className="material-symbols-outlined text-sm">play_lesson</span>
+                          {course.lessons} lessons
+                        </span>
+                        {course.category && (
+                          <span className="flex items-center gap-1">
+                            <span className="material-symbols-outlined text-sm">category</span>
+                            {course.category}
+                          </span>
+                        )}
+                      </div>
+                      {course.status === 'rejected' && course.rejectionReason && (
+                        <div className="mt-3 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                          <p className="text-red-700 dark:text-red-400 text-xs">
+                            <span className="font-bold">Rejection Reason:</span> {course.rejectionReason}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex gap-2 shrink-0">
+                      {course.status !== 'approved' && (
+                        <button
+                          onClick={() => handleDeleteCourse(course.id)}
+                          className="p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all"
+                          title="Delete course"
+                        >
+                          <span className="material-symbols-outlined text-xl">delete</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {showCreateCourse && (
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-white dark:bg-surface-card rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+                <div className="p-6 border-b border-slate-100 dark:border-white/10">
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">Create New Course</h3>
+                  <p className="text-slate-500 dark:text-zinc-400 text-sm mt-1">Your course will be reviewed by an admin before publishing</p>
+                </div>
+                <div className="p-6 space-y-4">
+                  <div>
+                    <label className="block text-sm font-bold text-slate-700 dark:text-zinc-300 mb-2">Course Title *</label>
+                    <input
+                      type="text"
+                      value={newCourse.title}
+                      onChange={(e) => setNewCourse(prev => ({ ...prev, title: e.target.value }))}
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-card text-slate-900 dark:text-white"
+                      placeholder="e.g. Instagram Growth Masterclass"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-slate-700 dark:text-zinc-300 mb-2">Description *</label>
+                    <textarea
+                      value={newCourse.description}
+                      onChange={(e) => setNewCourse(prev => ({ ...prev, description: e.target.value }))}
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-card text-slate-900 dark:text-white resize-none"
+                      rows={3}
+                      placeholder="What will students learn in this course?"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 dark:text-zinc-300 mb-2">Level</label>
+                      <select
+                        value={newCourse.level}
+                        onChange={(e) => setNewCourse(prev => ({ ...prev, level: e.target.value }))}
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-card text-slate-900 dark:text-white"
+                      >
+                        <option value="Beginner">Beginner</option>
+                        <option value="Intermediate">Intermediate</option>
+                        <option value="Advanced">Advanced</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 dark:text-zinc-300 mb-2">Number of Lessons</label>
+                      <input
+                        type="number"
+                        min="1"
+                        value={newCourse.lessons}
+                        onChange={(e) => setNewCourse(prev => ({ ...prev, lessons: e.target.value }))}
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-card text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 dark:text-zinc-300 mb-2">Duration</label>
+                      <input
+                        type="text"
+                        value={newCourse.duration}
+                        onChange={(e) => setNewCourse(prev => ({ ...prev, duration: e.target.value }))}
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-card text-slate-900 dark:text-white"
+                        placeholder="e.g. 2 hours"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 dark:text-zinc-300 mb-2">Category</label>
+                      <input
+                        type="text"
+                        value={newCourse.category}
+                        onChange={(e) => setNewCourse(prev => ({ ...prev, category: e.target.value }))}
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-surface-card text-slate-900 dark:text-white"
+                        placeholder="e.g. Social Media"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="p-6 border-t border-slate-100 dark:border-white/10 flex gap-3">
+                  <button
+                    onClick={() => { setShowCreateCourse(false); setNewCourse({ title: '', description: '', image: '', duration: '', level: 'Beginner', category: '', lessons: '1' }); }}
+                    className="flex-1 py-3 rounded-xl border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400 font-bold text-sm hover:bg-slate-50 dark:hover:bg-white/5 transition-all"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleCreateCourse}
+                    disabled={creatingCourse}
+                    className="flex-1 py-3 rounded-xl bg-primary text-white font-bold text-sm hover:bg-primary/90 transition-all disabled:opacity-50"
+                  >
+                    {creatingCourse ? 'Creating...' : 'Submit for Review'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
     // Brand-specific tabs
     if (isBrand && dashboardTab === 'influencer_search') {
       return (
@@ -2611,7 +2931,8 @@ export const DashboardPage: React.FC = () => {
           ) : (
             <>
               <NavItem icon="diversity_3" label="Payments & Billing" active={dashboardTab === 'payments'} onClick={() => { setDashboardTab('payments'); setIsSidebarOpen(false); }} />
-              <NavItem icon="school" label="Creator Academy" active={dashboardTab === 'learning'} onClick={() => { setDashboardTab('learning'); setIsSidebarOpen(false); }} badge="New" />
+              <NavItem icon="school" label="Creator Academy" active={dashboardTab === 'learning'} onClick={() => { setDashboardTab('learning'); setIsSidebarOpen(false); }} />
+              <NavItem icon="auto_stories" label="My Courses" active={dashboardTab === 'my_courses'} onClick={() => { setDashboardTab('my_courses'); setIsSidebarOpen(false); }} badge="New" />
             </>
           )}
 

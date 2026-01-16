@@ -747,6 +747,123 @@ export function registerRoutes(app: Express): void {
       res.status(500).json({ message: "Failed to fetch courses" });
     }
   });
+
+  app.get("/api/my/courses", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const myCourses = await db.select().from(courses)
+        .where(eq(courses.createdById, userId))
+        .orderBy(desc(courses.createdAt));
+      res.json(myCourses);
+    } catch (error) {
+      console.error("Error fetching my courses:", error);
+      res.status(500).json({ message: "Failed to fetch your courses" });
+    }
+  });
+
+  app.post("/api/my/courses", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { title, description, image, duration, level, category, lessons } = req.body;
+      
+      if (!title || !description) {
+        return res.status(400).json({ message: "Title and description are required" });
+      }
+
+      const [profile] = await db.select().from(profiles).where(eq(profiles.id, userId));
+      const instructorName = profile?.fullName || 'Creator';
+
+      const [course] = await db.insert(courses).values({
+        id: crypto.randomUUID(),
+        title,
+        description,
+        image: image || '',
+        duration: duration || '',
+        level: level || 'Beginner',
+        category: category || 'General',
+        instructor: instructorName,
+        lessons: String(parseInt(lessons) || 1),
+        isPublished: false,
+        status: 'pending',
+        createdById: userId,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }).returning();
+
+      res.json(course);
+    } catch (error) {
+      console.error("Error creating course:", error);
+      res.status(500).json({ message: "Failed to create course" });
+    }
+  });
+
+  app.put("/api/my/courses/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const courseId = req.params.id;
+      
+      const [existingCourse] = await db.select().from(courses).where(eq(courses.id, courseId));
+      if (!existingCourse) {
+        return res.status(404).json({ message: "Course not found" });
+      }
+      
+      if (existingCourse.createdById !== userId) {
+        return res.status(403).json({ message: "Not authorized to edit this course" });
+      }
+
+      if (existingCourse.status === 'approved') {
+        return res.status(400).json({ message: "Cannot edit an approved course. Contact admin for changes." });
+      }
+
+      const { title, description, image, duration, level, category, lessons } = req.body;
+      
+      const [course] = await db.update(courses)
+        .set({
+          title: title || existingCourse.title,
+          description: description || existingCourse.description,
+          image: image !== undefined ? image : existingCourse.image,
+          duration: duration || existingCourse.duration,
+          level: level || existingCourse.level,
+          category: category || existingCourse.category,
+          lessons: lessons ? String(parseInt(lessons)) : existingCourse.lessons,
+          status: 'pending',
+          updatedAt: new Date()
+        })
+        .where(eq(courses.id, courseId))
+        .returning();
+
+      res.json(course);
+    } catch (error) {
+      console.error("Error updating course:", error);
+      res.status(500).json({ message: "Failed to update course" });
+    }
+  });
+
+  app.delete("/api/my/courses/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const courseId = req.params.id;
+      
+      const [existingCourse] = await db.select().from(courses).where(eq(courses.id, courseId));
+      if (!existingCourse) {
+        return res.status(404).json({ message: "Course not found" });
+      }
+      
+      if (existingCourse.createdById !== userId) {
+        return res.status(403).json({ message: "Not authorized to delete this course" });
+      }
+
+      if (existingCourse.status === 'approved') {
+        return res.status(400).json({ message: "Cannot delete an approved course. Contact admin." });
+      }
+
+      await db.delete(courses).where(eq(courses.id, courseId));
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting course:", error);
+      res.status(500).json({ message: "Failed to delete course" });
+    }
+  });
 }
 
 function calculateMonthlyEarnings(payments: any[]) {
