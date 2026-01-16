@@ -13,9 +13,16 @@ Key features include:
 
 ## Recent Changes
 
+**January 16, 2026 - Premium Color Scheme Implementation**
+- Implemented luxury premium color palette: Champagne Beige (#F2E5C6), Sand Gold (#F2D900), Burgundy (#75162D), Dark Maroon (#560B18), Deep Wine (#3B010B)
+- Dark mode is now the default theme for a sophisticated premium experience
+- Hero and Navbar buttons use burgundy-to-wine gradients with champagne text
+- Glass panels, cards, and backgrounds feature wine/burgundy tones with champagne accents
+- Text gradients use champagne → gold → burgundy for premium headlines
+- Enhanced shadow effects with deep wine undertones
+
 **January 16, 2026 - Tailwind v4 Dark Mode Fix**
 - Added `@custom-variant dark` directive to enable class-based dark mode in Tailwind v4
-- Changed default theme to light mode (app now loads in light mode by default)
 - This fixes the issue where Tailwind's `dark:` variants weren't responding to the `.dark` class toggle
 
 **January 16, 2026 - Layout & Theme Improvements**
