@@ -43,8 +43,6 @@
     "paystack": "^2.0.1",
     "react": "19.0.0",
     "react-dom": "19.0.0",
-    "stripe": "^20.1.2",
-    "stripe-replit-sync": "^1.0.0",
     "three": "0.174.0",
     "tsx": "^4.21.0",
     "ws": "^8.19.0"

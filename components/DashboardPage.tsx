@@ -1422,7 +1422,7 @@ export const DashboardPage: React.FC = () => {
 
                   <div className="flex items-center justify-center gap-2 py-3 text-slate-400 dark:text-zinc-500 text-xs">
                     <span className="material-symbols-outlined text-sm text-emerald-500">lock</span>
-                    Secured by <span className="font-bold">Stripe</span>
+                    Secure Payments
                   </div>
                 </div>
               </div>

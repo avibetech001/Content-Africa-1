@@ -95,10 +95,6 @@ Authentication flow: `/api/login` → Replit OIDC → callback → session creat
 - **Response Format**: Structured JSON with schema validation
 
 ### Payment Systems
-- **Stripe**: International payments via Replit integration
-  - Automatic webhook management with stripe-replit-sync
-  - Escrow payments with manual capture for campaign milestones
-  - Files: `server/stripeClient.ts`, `server/stripeService.ts`, `server/webhookHandlers.ts`
 - **Paystack**: African payments (NGN, GHS, ZAR, USD)
   - Transaction initialization, verification, and transfers
   - Bank account resolution for creator payouts
@@ -110,7 +106,6 @@ Authentication flow: `/api/login` → Replit OIDC → callback → session creat
 - **Google Gemini API**: AI-powered content generation and creator matching
 - **Replit Auth**: OpenID Connect authentication provider
 - **Supabase**: Database client for fallback/local development mode
-- **Stripe**: International payment processing (escrow, subscriptions)
 - **Paystack**: African payment processing (cards, bank transfers, mobile money)
 
 ### Database
