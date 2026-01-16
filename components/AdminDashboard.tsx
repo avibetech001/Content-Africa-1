@@ -61,6 +61,11 @@ interface Course {
   instructor: string;
   lessons: number;
   isPublished: boolean;
+  status?: 'pending' | 'approved' | 'rejected';
+  createdById?: string;
+  reviewedById?: string;
+  reviewedAt?: string;
+  rejectionReason?: string;
 }
 
 export const AdminDashboard: React.FC = () => {
@@ -170,14 +175,19 @@ export const AdminDashboard: React.FC = () => {
       const mappedCourses = data.map((c: any) => ({
         id: c.id,
         title: c.title,
-        description: c.description,
-        image: c.image,
-        duration: c.duration,
-        level: c.level,
-        category: c.category,
+        description: c.description || '',
+        image: c.image || '',
+        duration: c.duration || '',
+        level: c.level || 'Beginner',
+        category: c.category || '',
         instructor: c.instructor,
         lessons: parseInt(c.lessons) || 0,
-        isPublished: c.isPublished || c.is_published || false
+        isPublished: c.isPublished || c.is_published || false,
+        status: c.status || 'pending',
+        createdById: c.createdById || c.created_by_id,
+        reviewedById: c.reviewedById || c.reviewed_by_id,
+        reviewedAt: c.reviewedAt || c.reviewed_at,
+        rejectionReason: c.rejectionReason || c.rejection_reason
       }));
       setCourses(mappedCourses);
     } catch (err: any) {
@@ -315,6 +325,32 @@ export const AdminDashboard: React.FC = () => {
       } catch (err) {
         console.error('Failed to delete course:', err);
         alert('Failed to delete course. Please try again.');
+      }
+    }
+  };
+
+  const handleApproveCourse = async (courseId: string) => {
+    try {
+      await adminFetch(`/courses/${courseId}/approve`, { method: 'POST' });
+      await fetchCourses();
+    } catch (err) {
+      console.error('Failed to approve course:', err);
+      alert('Failed to approve course. Please try again.');
+    }
+  };
+
+  const handleRejectCourse = async (courseId: string) => {
+    const reason = prompt('Please provide a reason for rejection:');
+    if (reason !== null) {
+      try {
+        await adminFetch(`/courses/${courseId}/reject`, { 
+          method: 'POST',
+          body: JSON.stringify({ reason })
+        });
+        await fetchCourses();
+      } catch (err) {
+        console.error('Failed to reject course:', err);
+        alert('Failed to reject course. Please try again.');
       }
     }
   };
@@ -826,21 +862,78 @@ export const AdminDashboard: React.FC = () => {
         );
 
       case 'courses':
+        const pendingCourses = courses.filter(c => c.status === 'pending');
+        const approvedCourses = courses.filter(c => c.status === 'approved');
+        const rejectedCourses = courses.filter(c => c.status === 'rejected');
         return (
           <div className="space-y-6 animate-fade-in">
-            <div className="flex justify-between items-center">
-              <div className="flex gap-4">
-                <StatCard label="Total Courses" value={courses.length} icon="school" color="primary" mini />
-                <StatCard label="Published" value={courses.filter(c => c.isPublished).length} icon="check_circle" color="emerald" mini />
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <div className="flex flex-wrap gap-3">
+                <StatCard label="Total" value={courses.length} icon="school" color="primary" mini />
+                <StatCard label="Pending Review" value={pendingCourses.length} icon="pending" color="amber" mini />
+                <StatCard label="Approved" value={approvedCourses.length} icon="check_circle" color="emerald" mini />
+                <StatCard label="Rejected" value={rejectedCourses.length} icon="cancel" color="rose" mini />
               </div>
               <button 
-                onClick={() => { setEditingCourse({ id: `new-${Date.now()}`, title: '', description: '', image: '', duration: '', level: 'Beginner', category: '', instructor: '', lessons: 0, isPublished: false }); setShowCourseModal(true); }}
+                onClick={() => { setEditingCourse({ id: `new-${Date.now()}`, title: '', description: '', image: '', duration: '', level: 'Beginner', category: '', instructor: '', lessons: 0, isPublished: false, status: 'pending' }); setShowCourseModal(true); }}
                 className="bg-primary text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-primary/90 transition-colors flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-lg">add</span>
                 Add Course
               </button>
             </div>
+
+            {pendingCourses.length > 0 && (
+              <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/30 rounded-xl p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="material-symbols-outlined text-amber-600 dark:text-amber-400">pending</span>
+                  <h3 className="font-bold text-amber-800 dark:text-amber-300">Courses Pending Review ({pendingCourses.length})</h3>
+                </div>
+                <p className="text-sm text-amber-700 dark:text-amber-400 mb-4">These courses need to be reviewed and approved before they become visible to creators.</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {pendingCourses.map((course) => (
+                    <div key={course.id} className="bg-white dark:bg-[#1a1a1a] rounded-xl p-4 border border-amber-200 dark:border-amber-700/20">
+                      <div className="flex items-start gap-3">
+                        <div className="size-16 bg-slate-100 dark:bg-zinc-800 rounded-lg overflow-hidden flex-shrink-0">
+                          {course.image ? (
+                            <img src={course.image} alt={course.title} className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <span className="material-symbols-outlined text-2xl text-slate-400">school</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-bold text-slate-900 dark:text-white truncate">{course.title}</h4>
+                          <p className="text-xs text-slate-500 dark:text-zinc-400 line-clamp-2 mt-1">{course.description}</p>
+                          <div className="flex items-center gap-2 mt-2 text-xs text-slate-400">
+                            <span>{course.level}</span>
+                            <span>|</span>
+                            <span>{course.lessons} lessons</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex gap-2 mt-4">
+                        <button 
+                          onClick={() => handleApproveCourse(course.id)}
+                          className="flex-1 py-2 px-3 bg-emerald-500 text-white rounded-lg text-xs font-bold hover:bg-emerald-600 transition-colors flex items-center justify-center gap-1"
+                        >
+                          <span className="material-symbols-outlined text-sm">check</span>
+                          Approve
+                        </button>
+                        <button 
+                          onClick={() => handleRejectCourse(course.id)}
+                          className="flex-1 py-2 px-3 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg text-xs font-bold hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors flex items-center justify-center gap-1"
+                        >
+                          <span className="material-symbols-outlined text-sm">close</span>
+                          Reject
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {courses.map((course) => (
@@ -853,26 +946,57 @@ export const AdminDashboard: React.FC = () => {
                         <span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-700">school</span>
                       </div>
                     )}
-                    <span className={`absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-bold ${
-                      course.isPublished 
-                        ? 'bg-emerald-500 text-white' 
-                        : 'bg-slate-600 text-white'
-                    }`}>
-                      {course.isPublished ? 'Published' : 'Draft'}
-                    </span>
+                    <div className="absolute top-3 right-3 flex gap-2">
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                        course.status === 'approved' ? 'bg-emerald-500 text-white' :
+                        course.status === 'pending' ? 'bg-amber-500 text-white' :
+                        course.status === 'rejected' ? 'bg-red-500 text-white' :
+                        'bg-slate-600 text-white'
+                      }`}>
+                        {course.status === 'approved' ? 'Approved' : 
+                         course.status === 'pending' ? 'Pending' :
+                         course.status === 'rejected' ? 'Rejected' : 'Draft'}
+                      </span>
+                      {course.isPublished && course.status === 'approved' && (
+                        <span className="bg-blue-500 text-white px-2.5 py-1 rounded-full text-xs font-bold">
+                          Live
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="p-5">
                     <h3 className="font-bold text-slate-900 dark:text-white mb-1">{course.title}</h3>
                     <p className="text-sm text-slate-500 dark:text-zinc-400 line-clamp-2 mb-3">{course.description}</p>
+                    {course.status === 'rejected' && course.rejectionReason && (
+                      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/30 rounded-lg p-2 mb-3">
+                        <p className="text-xs text-red-600 dark:text-red-400"><strong>Rejection reason:</strong> {course.rejectionReason}</p>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between text-xs text-slate-400 dark:text-zinc-500 mb-4">
                       <span>{course.duration}</span>
                       <span>{course.level}</span>
                       <span>{course.lessons} lessons</span>
                     </div>
                     <div className="flex gap-2">
+                      {course.status === 'pending' && (
+                        <>
+                          <button 
+                            onClick={() => handleApproveCourse(course.id)}
+                            className="flex-1 py-2 px-3 bg-emerald-500 text-white rounded-lg text-xs font-bold hover:bg-emerald-600 transition-colors"
+                          >
+                            Approve
+                          </button>
+                          <button 
+                            onClick={() => handleRejectCourse(course.id)}
+                            className="py-2 px-3 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg text-xs font-bold hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
                       <button 
                         onClick={() => { setEditingCourse(course); setShowCourseModal(true); }}
-                        className="flex-1 py-2 px-3 bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-white rounded-lg text-xs font-bold hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
+                        className={`${course.status !== 'pending' ? 'flex-1' : ''} py-2 px-3 bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-white rounded-lg text-xs font-bold hover:bg-slate-200 dark:hover:bg-white/10 transition-colors`}
                       >
                         Edit
                       </button>

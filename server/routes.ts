@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { db } from "./db";
-import { profiles, campaigns, campaignApplications, messages, payments, analytics, proposals } from "../shared/schema";
+import { profiles, campaigns, campaignApplications, messages, payments, analytics, proposals, courses } from "../shared/schema";
 import { eq, desc, and, or } from "drizzle-orm";
 import { isAuthenticated } from "./replit_integrations/auth";
 import { paystackService } from "./paystackService";
@@ -733,6 +733,18 @@ export function registerRoutes(app: Express): void {
     } catch (error: any) {
       console.error("Paystack transfer error:", error);
       res.status(500).json({ message: error.message || "Failed to initiate transfer" });
+    }
+  });
+
+  app.get("/api/courses", async (req, res) => {
+    try {
+      const approvedCourses = await db.select().from(courses)
+        .where(and(eq(courses.status, "approved"), eq(courses.isPublished, true)))
+        .orderBy(desc(courses.createdAt));
+      res.json(approvedCourses);
+    } catch (error) {
+      console.error("Error fetching courses:", error);
+      res.status(500).json({ message: "Failed to fetch courses" });
     }
   });
 }

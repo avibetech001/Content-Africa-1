@@ -1,96 +1,64 @@
-import React, { useContext } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { ThemeContext } from '../App';
 import { Navbar } from './Navbar';
 import { ImageWithFallback } from './ImageWithFallback';
 
-const courses = [
+interface Course {
+  id: string;
+  title: string;
+  description: string;
+  image: string;
+  duration: string;
+  level: string;
+  category: string;
+  instructor: string;
+  lessons: number;
+}
+
+const fallbackCourses = [
   {
-    id: 1,
+    id: 'fallback-1',
     title: "Content Creation Fundamentals",
     description: "Master the basics of creating engaging content that resonates with your audience and attracts brand partnerships.",
-    category: "Beginner",
+    category: "Content",
+    level: "Beginner",
     duration: "4 hours",
     lessons: 12,
     image: "/attached_assets/generated_images/content_creation_fundamentals_studio.png",
-    instructor: "Amara Okafor",
-    rating: 4.9
+    instructor: "Amara Okafor"
   },
   {
-    id: 2,
+    id: 'fallback-2',
     title: "Growing Your Social Media Presence",
     description: "Learn proven strategies to grow your following organically on Instagram, TikTok, YouTube and more.",
-    category: "Intermediate",
+    category: "Growth",
+    level: "Intermediate",
     duration: "6 hours",
     lessons: 18,
     image: "/attached_assets/generated_images/social_media_growth_concept.png",
-    instructor: "Kofi Mensah",
-    rating: 4.8
+    instructor: "Kofi Mensah"
   },
   {
-    id: 3,
+    id: 'fallback-3',
     title: "Negotiating Brand Deals",
     description: "Understand your worth and learn how to negotiate fair compensation with brands for sponsored content.",
-    category: "Advanced",
+    category: "Business",
+    level: "Advanced",
     duration: "3 hours",
     lessons: 8,
     image: "/attached_assets/generated_images/brand_deal_negotiation_meeting.png",
-    instructor: "Zainab Aliyu",
-    rating: 4.9
+    instructor: "Zainab Aliyu"
   },
   {
-    id: 4,
+    id: 'fallback-4',
     title: "Video Editing Masterclass",
     description: "Transform your raw footage into polished, professional videos that captivate your audience.",
-    category: "Intermediate",
+    category: "Production",
+    level: "Intermediate",
     duration: "8 hours",
     lessons: 24,
     image: "/attached_assets/generated_images/video_editing_masterclass_workspace.png",
-    instructor: "David Asante",
-    rating: 4.7
-  },
-  {
-    id: 5,
-    title: "Building Your Personal Brand",
-    description: "Create a memorable personal brand that sets you apart and attracts your ideal audience and partnerships.",
-    category: "Beginner",
-    duration: "5 hours",
-    lessons: 15,
-    image: "/attached_assets/generated_images/personal_brand_building_photoshoot.png",
-    instructor: "Nala Styles",
-    rating: 4.8
-  },
-  {
-    id: 6,
-    title: "Photography for Creators",
-    description: "Learn to take stunning photos with any camera, from smartphone basics to professional techniques.",
-    category: "Beginner",
-    duration: "4 hours",
-    lessons: 10,
-    image: "/attached_assets/generated_images/photography_for_creators_setup.png",
-    instructor: "Amara Okafor",
-    rating: 4.6
-  },
-  {
-    id: 7,
-    title: "Understanding Analytics & Metrics",
-    description: "Decode your social media analytics to understand what works and optimize your content strategy.",
-    category: "Intermediate",
-    duration: "3 hours",
-    lessons: 9,
-    image: "/attached_assets/generated_images/analytics_and_metrics_dashboard.png",
-    instructor: "Kofi Mensah",
-    rating: 4.7
-  },
-  {
-    id: 8,
-    title: "Monetization Strategies",
-    description: "Explore multiple income streams beyond brand deals: affiliate marketing, digital products, and more.",
-    category: "Advanced",
-    duration: "5 hours",
-    lessons: 14,
-    image: "/attached_assets/generated_images/monetization_strategies_success.png",
-    instructor: "Zainab Aliyu",
-    rating: 4.9
+    instructor: "David Asante"
   }
 ];
 
@@ -102,6 +70,37 @@ const categoryColors: Record<string, string> = {
 
 export const CreatorAcademy: React.FC = () => {
   const { setView, setAuthMode, authUser } = useContext(ThemeContext);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<string>('all');
+
+  useEffect(() => {
+    const fetchCourses = async () => {
+      try {
+        const response = await fetch('/api/courses');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.length > 0) {
+            setCourses(data);
+          } else {
+            setCourses(fallbackCourses);
+          }
+        } else {
+          setCourses(fallbackCourses);
+        }
+      } catch (error) {
+        console.error('Failed to fetch courses:', error);
+        setCourses(fallbackCourses);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchCourses();
+  }, []);
+
+  const filteredCourses = filter === 'all' 
+    ? courses 
+    : courses.filter(c => c.level === filter);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-black text-slate-900 dark:text-white">
@@ -123,68 +122,97 @@ export const CreatorAcademy: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap justify-center gap-3 mb-12">
-            <button className="px-5 py-2.5 rounded-full bg-primary text-white text-sm font-bold">All Courses</button>
-            <button className="px-5 py-2.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 text-sm font-medium hover:bg-slate-200 dark:hover:bg-zinc-700 transition-all">Beginner</button>
-            <button className="px-5 py-2.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 text-sm font-medium hover:bg-slate-200 dark:hover:bg-zinc-700 transition-all">Intermediate</button>
-            <button className="px-5 py-2.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 text-sm font-medium hover:bg-slate-200 dark:hover:bg-zinc-700 transition-all">Advanced</button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {courses.map((course) => (
-              <div 
-                key={course.id} 
-                className="group bg-white dark:bg-surface-card/50 rounded-2xl overflow-hidden border border-slate-200 dark:border-white/5 hover:border-primary/30 dark:hover:border-primary/30 transition-all hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1"
+            {['all', 'Beginner', 'Intermediate', 'Advanced'].map((level) => (
+              <button 
+                key={level}
+                onClick={() => setFilter(level)}
+                className={`px-5 py-2.5 rounded-full text-sm font-bold transition-all ${
+                  filter === level 
+                    ? 'bg-primary text-white' 
+                    : 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 hover:bg-slate-200 dark:hover:bg-zinc-700'
+                }`}
               >
-                <div className="aspect-[4/3] relative overflow-hidden">
-                  <ImageWithFallback 
-                    src={course.image} 
-                    alt={course.title}
-                    fallbackText={course.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute top-3 left-3">
-                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${categoryColors[course.category]}`}>
-                      {course.category}
-                    </span>
-                  </div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                </div>
-                
-                <div className="p-5">
-                  <h3 className="font-bold text-lg mb-2 line-clamp-2 group-hover:text-primary transition-colors">
-                    {course.title}
-                  </h3>
-                  <p className="text-slate-500 dark:text-zinc-500 text-sm mb-4 line-clamp-2">
-                    {course.description}
-                  </p>
-                  
-                  <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-zinc-500 mb-4">
-                    <span className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-sm">schedule</span>
-                      {course.duration}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-sm">play_lesson</span>
-                      {course.lessons} lessons
-                    </span>
-                  </div>
-                  
-                  <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-white/5">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-dark-maroon flex items-center justify-center text-white text-[10px] font-bold">
-                        {course.instructor.split(' ').map(n => n[0]).join('')}
-                      </div>
-                      <span className="text-xs text-slate-600 dark:text-zinc-400">{course.instructor}</span>
-                    </div>
-                    <div className="flex items-center gap-1 text-amber-500">
-                      <span className="material-symbols-outlined text-sm">star</span>
-                      <span className="text-xs font-bold">{course.rating}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                {level === 'all' ? 'All Courses' : level}
+              </button>
             ))}
           </div>
+
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="bg-white dark:bg-surface-card/50 rounded-2xl overflow-hidden border border-slate-200 dark:border-white/5 animate-pulse">
+                  <div className="aspect-[4/3] bg-slate-200 dark:bg-zinc-800"></div>
+                  <div className="p-5 space-y-3">
+                    <div className="h-6 bg-slate-200 dark:bg-zinc-800 rounded w-3/4"></div>
+                    <div className="h-4 bg-slate-200 dark:bg-zinc-800 rounded"></div>
+                    <div className="h-4 bg-slate-200 dark:bg-zinc-800 rounded w-1/2"></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredCourses.length === 0 ? (
+            <div className="text-center py-20">
+              <span className="material-symbols-outlined text-6xl text-slate-300 dark:text-zinc-700 mb-4 block">school</span>
+              <h3 className="text-xl font-bold text-slate-600 dark:text-zinc-400 mb-2">No Courses Available</h3>
+              <p className="text-slate-500 dark:text-zinc-500">Check back soon for new courses!</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {filteredCourses.map((course) => (
+                <div 
+                  key={course.id} 
+                  className="group bg-white dark:bg-surface-card/50 rounded-2xl overflow-hidden border border-slate-200 dark:border-white/5 hover:border-primary/30 dark:hover:border-primary/30 transition-all hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1"
+                >
+                  <div className="aspect-[4/3] relative overflow-hidden">
+                    <ImageWithFallback 
+                      src={course.image} 
+                      alt={course.title}
+                      fallbackText={course.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute top-3 left-3">
+                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${categoryColors[course.level] || 'bg-slate-100 text-slate-600'}`}>
+                        {course.level}
+                      </span>
+                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                  </div>
+                  
+                  <div className="p-5">
+                    <h3 className="font-bold text-lg mb-2 line-clamp-2 group-hover:text-primary transition-colors">
+                      {course.title}
+                    </h3>
+                    <p className="text-slate-500 dark:text-zinc-500 text-sm mb-4 line-clamp-2">
+                      {course.description}
+                    </p>
+                    
+                    <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-zinc-500 mb-4">
+                      <span className="flex items-center gap-1">
+                        <span className="material-symbols-outlined text-sm">schedule</span>
+                        {course.duration || 'Self-paced'}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <span className="material-symbols-outlined text-sm">play_lesson</span>
+                        {course.lessons} lessons
+                      </span>
+                    </div>
+                    
+                    <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-white/5">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-dark-maroon flex items-center justify-center text-white text-[10px] font-bold">
+                          {(course.instructor || 'CA').split(' ').map(n => n[0]).join('')}
+                        </div>
+                        <span className="text-xs text-slate-600 dark:text-zinc-400">{course.instructor || 'Content Africa'}</span>
+                      </div>
+                      {course.category && (
+                        <span className="text-xs text-slate-400 dark:text-zinc-600">{course.category}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="mt-16 text-center">
             <div className="inline-block p-8 md:p-12 rounded-3xl bg-gradient-to-r from-burgundy/10 to-dark-maroon/10 border border-primary/20">

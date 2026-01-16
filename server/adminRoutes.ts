@@ -557,6 +557,7 @@ export function registerAdminRoutes(app: Express): void {
       const [course] = await db.update(courses)
         .set({
           status: "approved",
+          isPublished: true,
           reviewedById: req.adminProfile.id,
           reviewedAt: new Date(),
           rejectionReason: null,
