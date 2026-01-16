@@ -21,6 +21,8 @@ import { ForCreatorsPage } from './components/ForCreatorsPage';
 import { CreatorAcademy } from './components/CreatorAcademy';
 import { AdminLoginPage } from './components/AdminLoginPage';
 import { PageTransition } from './components/animations/PageTransition';
+import { LoadingScreen } from './components/animations/LoadingScreen';
+import { ParallaxBackground } from './components/animations/ParallaxContainer';
 
 interface AuthUser {
   id: string;
@@ -115,6 +117,7 @@ const App: React.FC = () => {
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [profileExt, setProfileExt] = useState<any>({});
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
+  const [showLoadingScreen, setShowLoadingScreen] = useState(true);
   
   const [branding, setBranding] = useState<BrandingConfig>({
     primaryColor: '#75162D',
@@ -286,10 +289,14 @@ const App: React.FC = () => {
 
   return (
     <ThemeContext.Provider value={contextValue}>
+      {showLoadingScreen && (
+        <LoadingScreen onComplete={() => setShowLoadingScreen(false)} />
+      )}
       <div 
         className={`min-h-screen relative flex flex-col bg-slate-50 dark:bg-black text-slate-900 dark:text-white selection:bg-maroon-900 selection:text-white transition-colors duration-500 overflow-x-hidden`}
       >
-                <div className="relative z-20 flex flex-col min-h-screen">
+        <ParallaxBackground className="z-0" />
+        <div className="relative z-20 flex flex-col min-h-screen">
           {view === 'landing' && (
             <>
               <Navbar />

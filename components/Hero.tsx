@@ -3,6 +3,8 @@ import React, { useContext, useEffect, useRef } from 'react';
 import { DashboardPreview } from './DashboardPreview';
 import { ThemeContext } from '../App';
 import gsap from 'gsap';
+import { TextSplit, GradientTextSplit } from './animations/TextSplit';
+import { DecorativeLine } from './animations/SVGDraw';
 
 export const Hero: React.FC = () => {
   const { setView, branding, siteContent, userName } = useContext(ThemeContext);
@@ -63,12 +65,19 @@ export const Hero: React.FC = () => {
       </div>
       
       <h1 ref={titleRef} className="text-4xl md:text-7xl font-black leading-[1.05] mb-4 md:mb-6 max-w-5xl tracking-tight text-deep-wine dark:text-champagne z-20" style={{ opacity: 0 }}>
-        {hero.title} <br />
-        <span className="text-transparent bg-clip-text bg-gradient-to-r from-burgundy via-sand-gold to-dark-maroon relative">
-          {hero.titleGradient}
-          <svg className="absolute -bottom-2.5 left-0 w-full h-4 text-burgundy/60" viewBox="0 0 200 10" preserveAspectRatio="none">
-            <path d="M0,5 Q50,0 100,5 T200,5" fill="none" stroke="currentColor" strokeWidth="3" />
-          </svg>
+        <TextSplit text={hero.title} delay={0.8} stagger={0.04} animationType="words" /> <br />
+        <span className="relative inline-block">
+          <GradientTextSplit 
+            text={hero.titleGradient} 
+            delay={1.2} 
+            stagger={0.03}
+            gradientFrom="from-burgundy"
+            gradientVia="via-sand-gold"
+            gradientTo="to-dark-maroon"
+          />
+          <div className="absolute -bottom-2 left-0 w-full">
+            <DecorativeLine type="wave" color="#75162D" width={300} height={12} delay={1.8} />
+          </div>
         </span>
       </h1>
 
