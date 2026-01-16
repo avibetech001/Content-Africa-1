@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { db } from "./db";
-import { profiles, campaigns, campaignApplications, messages, payments, analytics, proposals, courses } from "../shared/schema";
-import { eq, desc, and, or } from "drizzle-orm";
+import { profiles, campaigns, campaignApplications, messages, payments, analytics, proposals, courses, courseLessons, courseProgress, lessonProgress } from "../shared/schema";
+import { eq, desc, and, or, asc } from "drizzle-orm";
 import { isAuthenticated } from "./replit_integrations/auth";
 import { paystackService } from "./paystackService";
 
@@ -862,6 +862,189 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error("Error deleting course:", error);
       res.status(500).json({ message: "Failed to delete course" });
+    }
+  });
+
+  // LMS API Endpoints
+  
+  // Get course details with lessons
+  app.get("/api/courses/:id", async (req, res) => {
+    try {
+      const courseId = req.params.id;
+      const [course] = await db.select().from(courses)
+        .where(and(eq(courses.id, courseId), eq(courses.status, "approved"), eq(courses.isPublished, true)));
+      
+      if (!course) {
+        return res.status(404).json({ message: "Course not found" });
+      }
+      
+      const lessons = await db.select().from(courseLessons)
+        .where(and(eq(courseLessons.courseId, courseId), eq(courseLessons.isPublished, true)))
+        .orderBy(asc(courseLessons.orderIndex));
+      
+      res.json({ ...course, lessonsList: lessons });
+    } catch (error) {
+      console.error("Error fetching course:", error);
+      res.status(500).json({ message: "Failed to fetch course" });
+    }
+  });
+
+  // Get user's progress for a course
+  app.get("/api/courses/:id/progress", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const courseId = req.params.id;
+      
+      const [progress] = await db.select().from(courseProgress)
+        .where(and(eq(courseProgress.userId, userId), eq(courseProgress.courseId, courseId)));
+      
+      const completedLessons = await db.select().from(lessonProgress)
+        .where(and(eq(lessonProgress.userId, userId), eq(lessonProgress.completed, true)));
+      
+      const lessonIds = completedLessons.map(lp => lp.lessonId);
+      
+      res.json({ 
+        courseProgress: progress || null, 
+        completedLessons: lessonIds 
+      });
+    } catch (error) {
+      console.error("Error fetching progress:", error);
+      res.status(500).json({ message: "Failed to fetch progress" });
+    }
+  });
+
+  // Start/enroll in a course
+  app.post("/api/courses/:id/enroll", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const courseId = req.params.id;
+      
+      const [existingProgress] = await db.select().from(courseProgress)
+        .where(and(eq(courseProgress.userId, userId), eq(courseProgress.courseId, courseId)));
+      
+      if (existingProgress) {
+        return res.json(existingProgress);
+      }
+      
+      const [newProgress] = await db.insert(courseProgress).values({
+        id: crypto.randomUUID(),
+        userId,
+        courseId,
+        completed: false,
+        progressPercent: "0",
+        lastAccessedAt: new Date(),
+        createdAt: new Date()
+      }).returning();
+      
+      res.json(newProgress);
+    } catch (error) {
+      console.error("Error enrolling in course:", error);
+      res.status(500).json({ message: "Failed to enroll in course" });
+    }
+  });
+
+  // Mark lesson as complete
+  app.post("/api/lessons/:id/complete", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const lessonId = req.params.id;
+      
+      const [lesson] = await db.select().from(courseLessons).where(eq(courseLessons.id, lessonId));
+      if (!lesson) {
+        return res.status(404).json({ message: "Lesson not found" });
+      }
+      
+      const [existingProgress] = await db.select().from(lessonProgress)
+        .where(and(eq(lessonProgress.userId, userId), eq(lessonProgress.lessonId, lessonId)));
+      
+      if (existingProgress) {
+        if (!existingProgress.completed) {
+          await db.update(lessonProgress)
+            .set({ completed: true, completedAt: new Date() })
+            .where(eq(lessonProgress.id, existingProgress.id));
+        }
+      } else {
+        await db.insert(lessonProgress).values({
+          id: crypto.randomUUID(),
+          userId,
+          lessonId,
+          completed: true,
+          completedAt: new Date(),
+          createdAt: new Date()
+        });
+      }
+      
+      // Update course progress
+      const allLessons = await db.select().from(courseLessons)
+        .where(eq(courseLessons.courseId, lesson.courseId));
+      const completedCount = await db.select().from(lessonProgress)
+        .where(and(
+          eq(lessonProgress.userId, userId),
+          eq(lessonProgress.completed, true)
+        ));
+      
+      const courseLessonIds = allLessons.map(l => l.id);
+      const completedInCourse = completedCount.filter(cp => courseLessonIds.includes(cp.lessonId)).length;
+      const progressPercent = allLessons.length > 0 ? Math.round((completedInCourse / allLessons.length) * 100) : 0;
+      
+      const [courseProgressRecord] = await db.select().from(courseProgress)
+        .where(and(eq(courseProgress.userId, userId), eq(courseProgress.courseId, lesson.courseId)));
+      
+      if (courseProgressRecord) {
+        await db.update(courseProgress)
+          .set({ 
+            progressPercent: String(progressPercent), 
+            lastAccessedAt: new Date(),
+            completed: progressPercent === 100,
+            completedAt: progressPercent === 100 ? new Date() : null
+          })
+          .where(eq(courseProgress.id, courseProgressRecord.id));
+      }
+      
+      res.json({ success: true, progressPercent });
+    } catch (error) {
+      console.error("Error completing lesson:", error);
+      res.status(500).json({ message: "Failed to complete lesson" });
+    }
+  });
+
+  // Get single lesson content
+  app.get("/api/lessons/:id", async (req, res) => {
+    try {
+      const lessonId = req.params.id;
+      const [lesson] = await db.select().from(courseLessons).where(eq(courseLessons.id, lessonId));
+      
+      if (!lesson) {
+        return res.status(404).json({ message: "Lesson not found" });
+      }
+      
+      res.json(lesson);
+    } catch (error) {
+      console.error("Error fetching lesson:", error);
+      res.status(500).json({ message: "Failed to fetch lesson" });
+    }
+  });
+
+  // Get all user's enrolled courses with progress
+  app.get("/api/my/enrolled-courses", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      const enrollments = await db.select().from(courseProgress)
+        .where(eq(courseProgress.userId, userId));
+      
+      const enrolledCourses = await Promise.all(
+        enrollments.map(async (enrollment) => {
+          const [course] = await db.select().from(courses)
+            .where(eq(courses.id, enrollment.courseId));
+          return { ...course, progress: enrollment };
+        })
+      );
+      
+      res.json(enrolledCourses.filter(c => c.id));
+    } catch (error) {
+      console.error("Error fetching enrolled courses:", error);
+      res.status(500).json({ message: "Failed to fetch enrolled courses" });
     }
   });
 }
