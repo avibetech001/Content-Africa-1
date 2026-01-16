@@ -188,6 +188,100 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  app.get("/api/campaigns/:id/applications", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const campaignId = req.params.id as string;
+      
+      const [campaign] = await db.select().from(campaigns).where(eq(campaigns.id, campaignId));
+      if (!campaign) {
+        return res.status(404).json({ message: "Campaign not found" });
+      }
+      if (campaign.brandId !== userId) {
+        return res.status(403).json({ message: "You can only view applications for your own campaigns" });
+      }
+      
+      const applications = await db.select({
+        application: campaignApplications,
+        creator: profiles
+      }).from(campaignApplications)
+        .leftJoin(profiles, eq(campaignApplications.creatorId, profiles.userId))
+        .where(eq(campaignApplications.campaignId, campaignId))
+        .orderBy(desc(campaignApplications.createdAt));
+      
+      res.json(applications.map(a => ({
+        ...a.application,
+        creator: a.creator
+      })));
+    } catch (error) {
+      console.error("Error fetching campaign applications:", error);
+      res.status(500).json({ message: "Failed to fetch applications" });
+    }
+  });
+
+  app.put("/api/applications/:id/status", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const applicationId = req.params.id as string;
+      const { status } = req.body;
+      
+      if (!['approved', 'rejected', 'pending'].includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+      
+      const [application] = await db.select().from(campaignApplications).where(eq(campaignApplications.id, applicationId));
+      if (!application) {
+        return res.status(404).json({ message: "Application not found" });
+      }
+      
+      const [campaign] = await db.select().from(campaigns).where(eq(campaigns.id, application.campaignId));
+      if (!campaign || campaign.brandId !== userId) {
+        return res.status(403).json({ message: "You can only update applications for your own campaigns" });
+      }
+      
+      const [updated] = await db.update(campaignApplications)
+        .set({ status, updatedAt: new Date() })
+        .where(eq(campaignApplications.id, applicationId))
+        .returning();
+      
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating application status:", error);
+      res.status(500).json({ message: "Failed to update application status" });
+    }
+  });
+
+  app.get("/api/marketplace/campaigns", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      const [userProfile] = await db.select().from(profiles).where(eq(profiles.userId, userId));
+      if (!userProfile?.isVerified) {
+        return res.status(403).json({ message: "Only verified users can access the Campaign Marketplace" });
+      }
+      
+      const availableCampaigns = await db.select({
+        campaign: campaigns,
+        brand: profiles
+      }).from(campaigns)
+        .leftJoin(profiles, eq(campaigns.brandId, profiles.userId))
+        .where(eq(campaigns.status, 'active'))
+        .orderBy(desc(campaigns.createdAt));
+      
+      const userApplications = await db.select().from(campaignApplications).where(eq(campaignApplications.creatorId, userId));
+      const appliedCampaignIds = new Set(userApplications.map(a => a.campaignId));
+      
+      res.json(availableCampaigns.map(c => ({
+        ...c.campaign,
+        brand: c.brand,
+        hasApplied: appliedCampaignIds.has(c.campaign.id)
+      })));
+    } catch (error) {
+      console.error("Error fetching marketplace campaigns:", error);
+      res.status(500).json({ message: "Failed to fetch marketplace campaigns" });
+    }
+  });
+
   app.get("/api/my/messages", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -201,14 +295,44 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  const containsOffPlatformContact = (text: string): { blocked: boolean; reason?: string } => {
+    const patterns = [
+      { regex: /whatsapp/i, reason: "WhatsApp mentions are not allowed" },
+      { regex: /(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/g, reason: "Phone numbers are not allowed" },
+      { regex: /\b\d{10,15}\b/g, reason: "Phone numbers are not allowed" },
+      { regex: /[\w.+-]+@[\w-]+\.[\w.-]+/gi, reason: "Email addresses are not allowed" },
+      { regex: /telegram\.me|t\.me|signal\.org|snapchat|instagram\.com\/direct|facebook\.com\/messages/gi, reason: "External messaging links are not allowed" },
+      { regex: /(call|text|dm|message)\s*(me|us)\s*(on|at|via)/gi, reason: "Off-platform contact requests are not allowed" },
+      { regex: /my\s*(number|phone|whatsapp|telegram|snap|insta)/gi, reason: "Off-platform contact sharing is not allowed" },
+    ];
+
+    for (const pattern of patterns) {
+      if (pattern.regex.test(text)) {
+        return { blocked: true, reason: pattern.reason };
+      }
+    }
+    return { blocked: false };
+  };
+
   app.post("/api/messages", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      const content = req.body.content || '';
+      
+      const filterResult = containsOffPlatformContact(content);
+      if (filterResult.blocked) {
+        return res.status(400).json({ 
+          message: "Message blocked", 
+          reason: filterResult.reason,
+          hint: "Please keep all communication on the platform for security and trust."
+        });
+      }
+      
       const [message] = await db.insert(messages).values({
         senderId: userId,
         receiverId: req.body.receiverId,
         campaignId: req.body.campaignId,
-        content: req.body.content,
+        content: content,
       }).returning();
       res.json(message);
     } catch (error) {
