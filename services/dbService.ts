@@ -2,7 +2,7 @@
 /**
  * DATABASE SERVICE LAYER - SUPABASE INTEGRATION
  * 
- * Target Database: postgresql://postgres:E5&Jg3S./wByuBa@db.vyluwklypswgtkositpm.supabase.co:5432/postgres
+ * Target Database: Configured via SUPABASE_URL and SUPABASE_ANON_KEY environment variables
  */
 
 import { createClient } from '@supabase/supabase-js';
