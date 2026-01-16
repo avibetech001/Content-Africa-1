@@ -551,4 +551,70 @@ export function registerAdminRoutes(app: Express): void {
       res.status(500).json({ message: "Failed to delete course" });
     }
   });
+
+  app.post("/api/admin/courses/:id/approve", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const [course] = await db.update(courses)
+        .set({
+          status: "approved",
+          reviewedById: req.adminProfile.id,
+          reviewedAt: new Date(),
+          rejectionReason: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(courses.id, req.params.id))
+        .returning();
+      
+      if (!course) {
+        return res.status(404).json({ message: "Course not found" });
+      }
+      
+      await logAdminAction(req.adminProfile.id, "APPROVE_COURSE", "course", req.params.id, { title: course.title });
+      
+      res.json(course);
+    } catch (error) {
+      console.error("Error approving course:", error);
+      res.status(500).json({ message: "Failed to approve course" });
+    }
+  });
+
+  app.post("/api/admin/courses/:id/reject", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { reason } = req.body;
+      
+      const [course] = await db.update(courses)
+        .set({
+          status: "rejected",
+          reviewedById: req.adminProfile.id,
+          reviewedAt: new Date(),
+          rejectionReason: reason || "No reason provided",
+          updatedAt: new Date(),
+        })
+        .where(eq(courses.id, req.params.id))
+        .returning();
+      
+      if (!course) {
+        return res.status(404).json({ message: "Course not found" });
+      }
+      
+      await logAdminAction(req.adminProfile.id, "REJECT_COURSE", "course", req.params.id, { title: course.title, reason });
+      
+      res.json(course);
+    } catch (error) {
+      console.error("Error rejecting course:", error);
+      res.status(500).json({ message: "Failed to reject course" });
+    }
+  });
+
+  app.get("/api/admin/courses/pending", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const pendingCourses = await db.select().from(courses)
+        .where(eq(courses.status, "pending"))
+        .orderBy(desc(courses.createdAt));
+      res.json(pendingCourses);
+    } catch (error) {
+      console.error("Error fetching pending courses:", error);
+      res.status(500).json({ message: "Failed to fetch pending courses" });
+    }
+  });
 }

@@ -161,6 +161,11 @@ export const courses = pgTable("courses", {
   instructor: varchar("instructor"),
   lessons: decimal("lessons", { precision: 5, scale: 0 }).default("0"),
   isPublished: boolean("is_published").default(false),
+  status: varchar("status", { enum: ["pending", "approved", "rejected"] }).default("pending"),
+  createdById: varchar("created_by_id"),
+  reviewedById: varchar("reviewed_by_id"),
+  reviewedAt: timestamp("reviewed_at"),
+  rejectionReason: text("rejection_reason"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
