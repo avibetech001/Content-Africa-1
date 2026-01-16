@@ -13,6 +13,16 @@ Key features include:
 
 ## Recent Changes
 
+**January 16, 2026 - Light Mode Theme Fix**
+- Fixed global theme toggle to properly switch between light and dark modes across all sections
+- Removed hardcoded 'dark' class from index.html, allowing React theme controller to manage theme state
+- Added .glass CSS class with proper light mode styling (dark borders on light backgrounds)
+- Updated .glass-card and .glass-panel classes to use rgba(0,0,0,0.08) borders in light mode
+- Fixed Features section toggle buttons to have proper light mode hover states (hover:text-slate-900)
+- Updated Navbar and mobile menu drawer with visible borders in light mode
+- Fixed StatsSection, FinalCTA, CampaignIdeatorAI, and CreatorSearchAI borders for light mode visibility
+- All components now properly respond to theme toggle with appropriate contrast and visibility
+
 **January 16, 2026 - Tailwind CSS Production Build Migration**
 - Migrated from Tailwind CSS CDN (development-only) to build-time processing using @tailwindcss/vite plugin
 - Updated vite.config.ts to include tailwindcss() plugin for proper CSS bundling
