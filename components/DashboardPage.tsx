@@ -953,6 +953,119 @@ export const DashboardPage: React.FC = () => {
     }
 
     if (dashboardTab === 'campaigns') {
+      // Brand Campaign Management View
+      if (isBrand) {
+        return (
+          <div className="space-y-6 animate-fade-in text-left">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <div>
+                <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Campaign <span className="text-primary">Management</span></h2>
+                <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Create and manage your influencer marketing campaigns</p>
+              </div>
+              <button 
+                onClick={() => setShowCreateCampaign(true)}
+                className="flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-burgundy to-dark-maroon text-champagne font-bold text-sm hover:from-dark-maroon hover:to-deep-wine transition-all"
+              >
+                <span className="material-symbols-outlined text-lg">add</span>
+                Create Campaign
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+              <StatCard label="Total Campaigns" value={myCampaigns.length.toString()} icon="campaign" color="primary" />
+              <StatCard label="Active" value={myCampaigns.filter(c => c.status === 'active').length.toString()} icon="play_circle" color="purple" />
+              <StatCard label="Applications" value={myCampaigns.reduce((acc, c) => acc + (c.applicationsCount || 0), 0).toString()} icon="groups" color="orange" />
+              <StatCard label="Total Budget" value={`$${formatNumber(myCampaigns.reduce((acc, c) => acc + (parseFloat(c.budget) || 0), 0))}`} icon="payments" color="rose" />
+            </div>
+
+            {loadingCampaigns ? (
+              <div className="flex items-center justify-center py-20">
+                <div className="w-10 h-10 border-4 border-slate-200 dark:border-white/10 border-t-primary rounded-full animate-spin"></div>
+              </div>
+            ) : myCampaigns.length === 0 ? (
+              <div className="bg-white dark:bg-surface-card rounded-2xl border border-slate-200 dark:border-white/5 p-12 text-center">
+                <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-700 mb-4 block">campaign</span>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No Campaigns Yet</h3>
+                <p className="text-slate-500 dark:text-zinc-400 text-sm max-w-md mx-auto mb-6">
+                  Create your first campaign to start connecting with talented creators across Africa.
+                </p>
+                <button 
+                  onClick={() => setShowCreateCampaign(true)}
+                  className="px-6 py-3 bg-primary text-white rounded-xl font-bold text-sm hover:bg-primary/90 transition-all"
+                >
+                  Create Your First Campaign
+                </button>
+              </div>
+            ) : (
+              <div className="glass-card rounded-2xl overflow-hidden bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/10">
+                <div className="p-6 border-b border-slate-100 dark:border-white/5 flex justify-between items-center">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">Your Campaigns</h3>
+                  <div className="flex gap-2">
+                    <button className="px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold">All</button>
+                    <button className="px-3 py-1.5 rounded-lg text-slate-500 dark:text-zinc-400 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5">Active</button>
+                    <button className="px-3 py-1.5 rounded-lg text-slate-500 dark:text-zinc-400 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5">Completed</button>
+                  </div>
+                </div>
+                <div className="divide-y divide-slate-100 dark:divide-white/5">
+                  {myCampaigns.map((campaign: any) => (
+                    <div key={campaign.id} className="p-6 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
+                      <div className="flex flex-col lg:flex-row justify-between gap-4">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <h4 className="text-lg font-bold text-slate-900 dark:text-white">{campaign.title}</h4>
+                            <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                              campaign.status === 'active' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' :
+                              campaign.status === 'completed' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' :
+                              campaign.status === 'draft' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' :
+                              'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400'
+                            }`}>
+                              {campaign.status}
+                            </span>
+                          </div>
+                          <p className="text-slate-600 dark:text-zinc-400 text-sm mb-3 line-clamp-2">{campaign.description}</p>
+                          <div className="flex flex-wrap gap-4 text-xs text-slate-500 dark:text-zinc-500">
+                            <span className="flex items-center gap-1">
+                              <span className="material-symbols-outlined text-sm">payments</span>
+                              ${parseFloat(campaign.budget || 0).toLocaleString()} budget
+                            </span>
+                            {campaign.niche && (
+                              <span className="flex items-center gap-1">
+                                <span className="material-symbols-outlined text-sm">category</span>
+                                {campaign.niche}
+                              </span>
+                            )}
+                            <span className="flex items-center gap-1">
+                              <span className="material-symbols-outlined text-sm">calendar_today</span>
+                              Created {new Date(campaign.createdAt || campaign.created_at).toLocaleDateString()}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <span className="material-symbols-outlined text-sm">group</span>
+                              {campaign.applicationsCount || 0} applications
+                            </span>
+                          </div>
+                        </div>
+                        <div className="shrink-0 flex items-center gap-2">
+                          <button className="p-2 rounded-lg text-slate-500 dark:text-zinc-400 hover:text-primary hover:bg-primary/10 transition-all" title="View Applications">
+                            <span className="material-symbols-outlined">visibility</span>
+                          </button>
+                          <button className="p-2 rounded-lg text-slate-500 dark:text-zinc-400 hover:text-primary hover:bg-primary/10 transition-all" title="Edit">
+                            <span className="material-symbols-outlined">edit</span>
+                          </button>
+                          <button className="p-2 rounded-lg text-slate-500 dark:text-zinc-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all" title="Delete">
+                            <span className="material-symbols-outlined">delete</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      }
+      
+      // Creator Campaigns View
       return (
         <div className="space-y-6 animate-fade-in text-left">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -1734,6 +1847,449 @@ export const DashboardPage: React.FC = () => {
       );
     }
 
+    // Brand-specific tabs
+    if (isBrand && dashboardTab === 'influencer_search') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Influencer <span className="text-primary">Search</span>
+              </h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Discover and connect with the perfect creators for your campaigns</p>
+            </div>
+            <button 
+              onClick={() => setView('discovery')}
+              className="flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-burgundy to-dark-maroon text-champagne font-bold text-sm hover:from-dark-maroon hover:to-deep-wine transition-all"
+            >
+              <span className="material-symbols-outlined text-lg">search</span>
+              Browse All Creators
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="glass-card p-6 rounded-2xl bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-primary/30 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <span className="material-symbols-outlined text-primary text-2xl">groups</span>
+              </div>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{myCampaigns.reduce((acc, c) => acc + (c.applicationsCount || 0), 0)}</h3>
+              <p className="text-slate-500 dark:text-zinc-500 text-sm">Interested Creators</p>
+            </div>
+            <div className="glass-card p-6 rounded-2xl bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-emerald-500/30 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-4">
+                <span className="material-symbols-outlined text-emerald-500 text-2xl">handshake</span>
+              </div>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{proposals.filter(p => p.status === 'accepted').length}</h3>
+              <p className="text-slate-500 dark:text-zinc-500 text-sm">Active Collaborations</p>
+            </div>
+            <div className="glass-card p-6 rounded-2xl bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-orange-500/30 text-center">
+              <div className="w-14 h-14 rounded-2xl bg-orange-500/10 flex items-center justify-center mx-auto mb-4">
+                <span className="material-symbols-outlined text-orange-500 text-2xl">bookmarks</span>
+              </div>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{proposals.length}</h3>
+              <p className="text-slate-500 dark:text-zinc-500 text-sm">Proposals Sent</p>
+            </div>
+          </div>
+
+          <div className="glass-card rounded-2xl p-6 bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/10">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Quick Search</h3>
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="flex-1 relative">
+                <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500">search</span>
+                <input 
+                  type="text" 
+                  placeholder="Search by name, niche, or location..."
+                  className="w-full pl-12 pr-4 py-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-primary"
+                />
+              </div>
+              <select className="px-4 py-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-primary">
+                <option value="">All Niches</option>
+                <option value="fashion">Fashion & Beauty</option>
+                <option value="tech">Technology</option>
+                <option value="lifestyle">Lifestyle</option>
+                <option value="food">Food & Beverage</option>
+                <option value="travel">Travel</option>
+              </select>
+              <button 
+                onClick={() => setView('discovery')}
+                className="px-6 py-3 bg-primary text-white rounded-xl font-bold text-sm hover:bg-primary/90 transition-all"
+              >
+                Search
+              </button>
+            </div>
+          </div>
+
+          <div className="glass-card rounded-2xl overflow-hidden bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/10">
+            <div className="p-6 border-b border-slate-100 dark:border-white/5 flex justify-between items-center">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Recently Viewed Creators</h3>
+              <button onClick={() => setView('discovery')} className="text-primary text-sm font-medium hover:underline">View All</button>
+            </div>
+            <div className="p-8 text-center">
+              <span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-700 mb-3 block">person_search</span>
+              <p className="text-slate-500 dark:text-zinc-500 text-sm">No recently viewed creators</p>
+              <button onClick={() => setView('discovery')} className="mt-4 px-6 py-2 bg-primary/10 text-primary rounded-lg font-medium text-sm hover:bg-primary/20 transition-all">
+                Discover Creators
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (isBrand && dashboardTab === 'budget') {
+      const totalBudget = myCampaigns.reduce((acc, c) => acc + (parseFloat(c.budget) || 0), 0);
+      const spentBudget = myCampaigns.filter(c => c.status === 'completed').reduce((acc, c) => acc + (parseFloat(c.budget) || 0), 0);
+      const activeBudget = myCampaigns.filter(c => c.status === 'active').reduce((acc, c) => acc + (parseFloat(c.budget) || 0), 0);
+      const remainingBudget = totalBudget - spentBudget;
+      
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Budget <span className="text-primary">Management</span>
+              </h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Track campaign spending and manage your marketing budget</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+            <StatCard label="Total Budget" value={`$${formatNumber(totalBudget)}`} icon="account_balance" color="primary" />
+            <StatCard label="Active Budget" value={`$${formatNumber(activeBudget)}`} icon="trending_up" color="orange" />
+            <StatCard label="Spent" value={`$${formatNumber(spentBudget)}`} icon="receipt" color="rose" />
+            <StatCard label="Remaining" value={`$${formatNumber(remainingBudget)}`} icon="savings" color="purple" />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="glass-card rounded-2xl overflow-hidden bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/10">
+              <div className="p-6 border-b border-slate-100 dark:border-white/5">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Budget Allocation by Campaign</h3>
+              </div>
+              {myCampaigns.length === 0 ? (
+                <div className="p-8 text-center">
+                  <span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-700 mb-3 block">pie_chart</span>
+                  <p className="text-slate-500 dark:text-zinc-500 text-sm">No campaigns to show</p>
+                </div>
+              ) : (
+                <div className="p-6 space-y-4">
+                  {myCampaigns.slice(0, 5).map((campaign: any) => (
+                    <div key={campaign.id} className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-3 h-3 rounded-full bg-primary"></div>
+                        <span className="text-slate-900 dark:text-white text-sm font-medium truncate max-w-[200px]">{campaign.title}</span>
+                      </div>
+                      <span className="text-slate-600 dark:text-zinc-400 text-sm font-bold">${parseFloat(campaign.budget || 0).toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="glass-card rounded-2xl overflow-hidden bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/10">
+              <div className="p-6 border-b border-slate-100 dark:border-white/5">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Monthly Spending</h3>
+              </div>
+              <div className="p-6">
+                {(() => {
+                  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+                  const monthlyData = months.map((month, i) => {
+                    const monthCampaigns = myCampaigns.filter(c => {
+                      const date = new Date(c.createdAt || c.created_at);
+                      return date.getMonth() === i;
+                    });
+                    return monthCampaigns.reduce((acc, c) => acc + (parseFloat(c.budget) || 0), 0);
+                  });
+                  const maxSpend = Math.max(...monthlyData, 1);
+                  
+                  return (
+                    <div className="h-48 flex items-end justify-between gap-2">
+                      {months.map((month, i) => (
+                        <div key={month} className="flex-1 flex flex-col items-center gap-2">
+                          <span className="text-[10px] text-slate-600 dark:text-zinc-400 font-bold">
+                            {monthlyData[i] > 0 ? `$${formatNumber(monthlyData[i])}` : '-'}
+                          </span>
+                          <div 
+                            className="w-full bg-gradient-to-t from-primary to-primary/60 rounded-t-lg transition-all hover:from-primary/90" 
+                            style={{ height: monthlyData[i] > 0 ? `${(monthlyData[i] / maxSpend) * 100}%` : '4px', minHeight: '4px' }}
+                          ></div>
+                          <span className="text-[10px] text-slate-500 dark:text-zinc-500 font-medium">{month}</span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+          </div>
+
+          <div className="glass-card rounded-2xl overflow-hidden bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/10">
+            <div className="p-6 border-b border-slate-100 dark:border-white/5 flex justify-between items-center">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Campaign Budgets</h3>
+              <button onClick={() => setShowCreateCampaign(true)} className="text-primary text-sm font-medium hover:underline flex items-center gap-1">
+                <span className="material-symbols-outlined text-sm">add</span>
+                Add Campaign
+              </button>
+            </div>
+            {myCampaigns.length === 0 ? (
+              <div className="p-8 text-center">
+                <span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-700 mb-3 block">account_balance_wallet</span>
+                <p className="text-slate-500 dark:text-zinc-500 text-sm">No campaigns created yet</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-slate-100 dark:border-white/5">
+                      <th className="text-left p-4 text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Campaign</th>
+                      <th className="text-left p-4 text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Budget</th>
+                      <th className="text-left p-4 text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Status</th>
+                      <th className="text-left p-4 text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Created</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {myCampaigns.map((campaign: any) => (
+                      <tr key={campaign.id} className="border-b border-slate-50 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5">
+                        <td className="p-4">
+                          <span className="text-slate-900 dark:text-white font-medium">{campaign.title}</span>
+                        </td>
+                        <td className="p-4">
+                          <span className="text-slate-900 dark:text-white font-bold">${parseFloat(campaign.budget || 0).toLocaleString()}</span>
+                        </td>
+                        <td className="p-4">
+                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            campaign.status === 'active' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' :
+                            campaign.status === 'completed' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' :
+                            'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400'
+                          }`}>
+                            {campaign.status}
+                          </span>
+                        </td>
+                        <td className="p-4 text-slate-500 dark:text-zinc-500 text-sm">
+                          {new Date(campaign.createdAt || campaign.created_at).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    if (isBrand && dashboardTab === 'payments') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Payment <span className="text-primary">Management</span>
+              </h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Manage payments to creators and track transaction history</p>
+            </div>
+            <button className="flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-burgundy to-dark-maroon text-champagne font-bold text-sm hover:from-dark-maroon hover:to-deep-wine transition-all">
+              <span className="material-symbols-outlined text-lg">add_card</span>
+              Add Payment Method
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+            <StatCard label="Total Paid" value={`$${formatNumber(myCampaigns.filter(c => c.status === 'completed').reduce((acc, c) => acc + (parseFloat(c.budget) || 0), 0))}`} icon="payments" color="primary" />
+            <StatCard label="Pending Payments" value={`$${formatNumber(myCampaigns.filter(c => c.status === 'active').reduce((acc, c) => acc + (parseFloat(c.budget) || 0), 0))}`} icon="schedule" color="orange" />
+            <StatCard label="This Month" value={`$${formatNumber(0)}`} icon="calendar_today" color="purple" />
+            <StatCard label="Creators Paid" value={proposals.filter(p => p.status === 'accepted').length.toString()} icon="group" color="rose" />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 glass-card rounded-2xl overflow-hidden bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/10">
+              <div className="p-6 border-b border-slate-100 dark:border-white/5 flex justify-between items-center">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Recent Transactions</h3>
+                <div className="flex gap-2">
+                  <button className="px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold">All</button>
+                  <button className="px-3 py-1.5 rounded-lg text-slate-500 dark:text-zinc-400 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5">Completed</button>
+                  <button className="px-3 py-1.5 rounded-lg text-slate-500 dark:text-zinc-400 text-xs font-medium hover:bg-slate-100 dark:hover:bg-white/5">Pending</button>
+                </div>
+              </div>
+              <div className="p-8 text-center">
+                <span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-700 mb-3 block">receipt_long</span>
+                <p className="text-slate-500 dark:text-zinc-500 text-sm">No transactions yet</p>
+                <p className="text-slate-400 dark:text-zinc-600 text-xs mt-1">Payments to creators will appear here</p>
+              </div>
+            </div>
+
+            <div className="glass-card rounded-2xl overflow-hidden bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/10">
+              <div className="p-6 border-b border-slate-100 dark:border-white/5">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Payment Methods</h3>
+              </div>
+              <div className="p-6 space-y-4">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 flex items-center gap-4">
+                  <div className="w-12 h-8 rounded bg-gradient-to-r from-blue-600 to-blue-400 flex items-center justify-center">
+                    <span className="text-white font-bold text-xs">VISA</span>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-slate-900 dark:text-white text-sm font-medium">•••• 4242</p>
+                    <p className="text-slate-500 dark:text-zinc-500 text-xs">Expires 12/25</p>
+                  </div>
+                  <span className="text-emerald-500 text-xs font-bold">Default</span>
+                </div>
+                <button className="w-full p-4 rounded-xl border-2 border-dashed border-slate-200 dark:border-white/10 text-slate-500 dark:text-zinc-500 text-sm font-medium hover:border-primary hover:text-primary transition-all flex items-center justify-center gap-2">
+                  <span className="material-symbols-outlined text-lg">add</span>
+                  Add New Card
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="glass-card rounded-2xl overflow-hidden bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/10">
+            <div className="p-6 border-b border-slate-100 dark:border-white/5">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Pending Creator Payments</h3>
+            </div>
+            {proposals.filter(p => p.status === 'accepted').length === 0 ? (
+              <div className="p-8 text-center">
+                <span className="material-symbols-outlined text-4xl text-slate-300 dark:text-zinc-700 mb-3 block">pending_actions</span>
+                <p className="text-slate-500 dark:text-zinc-500 text-sm">No pending payments</p>
+              </div>
+            ) : (
+              <div className="p-6 space-y-4">
+                {proposals.filter(p => p.status === 'accepted').map((proposal: any) => (
+                  <div key={proposal.id} className="flex items-center justify-between p-4 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-burgundy to-dark-maroon flex items-center justify-center text-champagne font-bold">
+                        {proposal.creatorName?.charAt(0) || 'C'}
+                      </div>
+                      <div>
+                        <p className="text-slate-900 dark:text-white font-medium">{proposal.creatorName || 'Creator'}</p>
+                        <p className="text-slate-500 dark:text-zinc-500 text-xs">{proposal.title}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span className="text-slate-900 dark:text-white font-bold">${proposal.budget}</span>
+                      <button className="px-4 py-2 bg-primary text-white rounded-lg text-xs font-bold hover:bg-primary/90 transition-all">
+                        Pay Now
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    if (isBrand && dashboardTab === 'invoices') {
+      return (
+        <div className="space-y-6 animate-fade-in text-left">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Invoice <span className="text-primary">Management</span>
+              </h2>
+              <p className="text-slate-500 dark:text-text-secondary text-sm mt-1">Generate, view, and manage invoices for your campaigns</p>
+            </div>
+            <button className="flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-burgundy to-dark-maroon text-champagne font-bold text-sm hover:from-dark-maroon hover:to-deep-wine transition-all">
+              <span className="material-symbols-outlined text-lg">add</span>
+              Create Invoice
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+            <StatCard label="Total Invoiced" value={`$${formatNumber(myCampaigns.reduce((acc, c) => acc + (parseFloat(c.budget) || 0), 0))}`} icon="description" color="primary" />
+            <StatCard label="Paid Invoices" value={myCampaigns.filter(c => c.status === 'completed').length.toString()} icon="check_circle" color="purple" />
+            <StatCard label="Pending" value={myCampaigns.filter(c => c.status === 'active').length.toString()} icon="pending" color="orange" />
+            <StatCard label="Overdue" value="0" icon="warning" color="rose" />
+          </div>
+
+          <div className="glass-card rounded-2xl overflow-hidden bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/10">
+            <div className="p-6 border-b border-slate-100 dark:border-white/5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">All Invoices</h3>
+              <div className="flex gap-3 w-full md:w-auto">
+                <div className="relative flex-1 md:w-64">
+                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500 text-[18px]">search</span>
+                  <input 
+                    type="text"
+                    value={invoiceSearch}
+                    onChange={(e) => setInvoiceSearch(e.target.value)}
+                    placeholder="Search invoices..."
+                    className="w-full pl-10 pr-4 py-2 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-primary"
+                  />
+                </div>
+                <select className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-sm">
+                  <option value="all">All Status</option>
+                  <option value="paid">Paid</option>
+                  <option value="pending">Pending</option>
+                  <option value="overdue">Overdue</option>
+                </select>
+              </div>
+            </div>
+            
+            {myCampaigns.length === 0 ? (
+              <div className="p-12 text-center">
+                <span className="material-symbols-outlined text-5xl text-slate-300 dark:text-zinc-700 mb-4 block">receipt_long</span>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No Invoices Yet</h3>
+                <p className="text-slate-500 dark:text-zinc-400 text-sm max-w-md mx-auto">
+                  Invoices will be automatically generated when you complete campaign payments with creators.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-slate-100 dark:border-white/5">
+                      <th className="text-left p-4 text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Invoice ID</th>
+                      <th className="text-left p-4 text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Campaign</th>
+                      <th className="text-left p-4 text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Amount</th>
+                      <th className="text-left p-4 text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Status</th>
+                      <th className="text-left p-4 text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Date</th>
+                      <th className="text-left p-4 text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {myCampaigns.filter(c => !invoiceSearch || c.title.toLowerCase().includes(invoiceSearch.toLowerCase())).map((campaign: any, index: number) => (
+                      <tr key={campaign.id} className="border-b border-slate-50 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5">
+                        <td className="p-4">
+                          <span className="text-primary font-mono text-sm">INV-{String(index + 1).padStart(4, '0')}</span>
+                        </td>
+                        <td className="p-4">
+                          <span className="text-slate-900 dark:text-white font-medium">{campaign.title}</span>
+                        </td>
+                        <td className="p-4">
+                          <span className="text-slate-900 dark:text-white font-bold">${parseFloat(campaign.budget || 0).toLocaleString()}</span>
+                        </td>
+                        <td className="p-4">
+                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            campaign.status === 'completed' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' :
+                            campaign.status === 'active' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' :
+                            'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400'
+                          }`}>
+                            {campaign.status === 'completed' ? 'Paid' : campaign.status === 'active' ? 'Pending' : campaign.status}
+                          </span>
+                        </td>
+                        <td className="p-4 text-slate-500 dark:text-zinc-500 text-sm">
+                          {new Date(campaign.createdAt || campaign.created_at).toLocaleDateString()}
+                        </td>
+                        <td className="p-4">
+                          <div className="flex items-center gap-2">
+                            <button className="p-2 rounded-lg text-slate-500 dark:text-zinc-400 hover:text-primary hover:bg-primary/10 transition-all" title="View">
+                              <span className="material-symbols-outlined text-[18px]">visibility</span>
+                            </button>
+                            <button className="p-2 rounded-lg text-slate-500 dark:text-zinc-400 hover:text-primary hover:bg-primary/10 transition-all" title="Download">
+                              <span className="material-symbols-outlined text-[18px]">download</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     if (dashboardTab === 'settings') {
       return (
         <div className="bg-white dark:bg-[#1E1E1E] rounded-xl border border-slate-200 dark:border-[#333] p-8 text-left max-w-4xl mx-auto space-y-10 shadow-lg animate-fade-in transition-colors">
@@ -2028,8 +2584,9 @@ export const DashboardPage: React.FC = () => {
           <NavItem icon="space_dashboard" label="Dashboard" active={dashboardTab === 'dashboard'} onClick={() => { setDashboardTab('dashboard'); setIsSidebarOpen(false); }} />
           {isBrand ? (
             <>
-              <NavItem icon="groups" label="Influencer Search" active={dashboardTab === 'analytics'} onClick={() => { setDashboardTab('analytics'); setIsSidebarOpen(false); }} />
+              <NavItem icon="groups" label="Influencer Search" active={dashboardTab === 'influencer_search'} onClick={() => { setDashboardTab('influencer_search'); setIsSidebarOpen(false); }} />
               <NavItem icon="rocket_launch" label="Campaign Management" active={dashboardTab === 'campaigns'} onClick={() => { setDashboardTab('campaigns'); setIsSidebarOpen(false); }} />
+              <NavItem icon="monitoring" label="Analytics" active={dashboardTab === 'analytics'} onClick={() => { setDashboardTab('analytics'); setIsSidebarOpen(false); }} />
             </>
           ) : (
             <>
@@ -2047,9 +2604,9 @@ export const DashboardPage: React.FC = () => {
           <p className="px-4 text-[10px] font-semibold text-slate-400 dark:text-gray-500 uppercase tracking-wider mb-2 mt-6">{isBrand ? 'Finances' : 'Monetization'}</p>
           {isBrand ? (
             <>
-              <NavItem icon="account_balance" label="Budget" active={false} onClick={() => {}} />
-              <NavItem icon="credit_card" label="Payments" active={false} onClick={() => {}} />
-              <NavItem icon="receipt_long" label="Invoices" active={false} onClick={() => {}} />
+              <NavItem icon="account_balance" label="Budget" active={dashboardTab === 'budget'} onClick={() => { setDashboardTab('budget'); setIsSidebarOpen(false); }} />
+              <NavItem icon="credit_card" label="Payments" active={dashboardTab === 'payments'} onClick={() => { setDashboardTab('payments'); setIsSidebarOpen(false); }} />
+              <NavItem icon="receipt_long" label="Invoices" active={dashboardTab === 'invoices'} onClick={() => { setDashboardTab('invoices'); setIsSidebarOpen(false); }} />
             </>
           ) : (
             <>
