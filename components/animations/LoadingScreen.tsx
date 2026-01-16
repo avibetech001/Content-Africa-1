@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import gsap from 'gsap';
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
+import type { DotLottie } from '@lottiefiles/dotlottie-react';
 
 interface LoadingScreenProps {
   onComplete: () => void;
@@ -12,17 +13,42 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
   const textRef = useRef<HTMLDivElement>(null);
   const taglineRef = useRef<HTMLParagraphElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
+  const [dotLottie, setDotLottie] = useState<DotLottie | null>(null);
+  
+  const lottieCompleteRef = useRef(false);
+  const gsapCompleteRef = useRef(false);
+  const hasExitedRef = useRef(false);
+
+  const checkAndExit = useCallback(() => {
+    if (lottieCompleteRef.current && gsapCompleteRef.current && !hasExitedRef.current) {
+      hasExitedRef.current = true;
+      gsap.to(containerRef.current, {
+        opacity: 0,
+        duration: 0.5,
+        ease: 'power2.inOut',
+        onComplete
+      });
+    }
+  }, [onComplete]);
+
+  useEffect(() => {
+    if (!dotLottie) return;
+
+    const onLottieComplete = () => {
+      lottieCompleteRef.current = true;
+      checkAndExit();
+    };
+
+    dotLottie.addEventListener('complete', onLottieComplete);
+    return () => dotLottie.removeEventListener('complete', onLottieComplete);
+  }, [dotLottie, checkAndExit]);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({
         onComplete: () => {
-          gsap.to(containerRef.current, {
-            opacity: 0,
-            duration: 0.5,
-            ease: 'power2.inOut',
-            onComplete
-          });
+          gsapCompleteRef.current = true;
+          checkAndExit();
         }
       });
 
@@ -48,7 +74,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
     });
 
     return () => ctx.revert();
-  }, [onComplete]);
+  }, [checkAndExit]);
 
   return (
     <div
@@ -63,8 +89,8 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
       <div ref={lottieRef} className="relative mb-6 w-32 h-32 md:w-40 md:h-40">
         <DotLottieReact
           src="/attached_assets/Map_Africa_(1)_1768547562721.lottie"
-          loop
           autoplay
+          dotLottieRefCallback={setDotLottie}
           style={{ width: '100%', height: '100%' }}
         />
       </div>
