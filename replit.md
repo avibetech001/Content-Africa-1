@@ -13,6 +13,11 @@ Key features include:
 
 ## Recent Changes
 
+**January 16, 2026 - Light Mode & Auth Page Updates**
+- Fixed glass-panel CSS class to have proper light mode styling (white translucent background)
+- Added dark mode variant for glass-panel to maintain dark theme appearance
+- Updated sign-in/login page with new background image featuring African content creator
+
 **January 16, 2026 - Tailwind CSS Production Build Migration**
 - Migrated from Tailwind CSS CDN (development-only) to build-time processing using @tailwindcss/vite plugin
 - Updated vite.config.ts to include tailwindcss() plugin for proper CSS bundling
