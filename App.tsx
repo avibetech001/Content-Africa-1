@@ -16,8 +16,6 @@ import { DashboardPage } from './components/DashboardPage';
 import { AdminDashboard } from './components/AdminDashboard';
 import { OnboardingPage } from './components/OnboardingPage';
 import { CreatorProfileView } from './components/CreatorProfileView';
-import { DotGrid } from './components/DotGrid';
-import { SparkleManager } from './components/SparkleManager';
 import { WorkflowSection } from './components/WorkflowSection';
 import { ForCreatorsPage } from './components/ForCreatorsPage';
 import { CreatorAcademy } from './components/CreatorAcademy';
@@ -291,15 +289,7 @@ const App: React.FC = () => {
       <div 
         className={`min-h-screen relative flex flex-col bg-slate-50 dark:bg-black text-slate-900 dark:text-white selection:bg-maroon-900 selection:text-white transition-colors duration-500 overflow-x-hidden`}
       >
-        {view !== 'admin' && (
-          <DotGrid 
-            className="opacity-[0.05] md:opacity-[0.1]" 
-            baseColor={'#333333'} 
-            activeColor={branding.primaryColor} 
-          />
-        )}
-        <SparkleManager />
-        <div className="relative z-20 flex flex-col min-h-screen">
+                <div className="relative z-20 flex flex-col min-h-screen">
           {view === 'landing' && (
             <>
               <Navbar />
