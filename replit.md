@@ -13,6 +13,14 @@ Key features include:
 
 ## Recent Changes
 
+**January 16, 2026 - Tailwind CSS Production Build Migration**
+- Migrated from Tailwind CSS CDN (development-only) to build-time processing using @tailwindcss/vite plugin
+- Updated vite.config.ts to include tailwindcss() plugin for proper CSS bundling
+- Created src/index.css with Tailwind v4 @import and @theme directives for custom design tokens
+- Updated tailwind.config.js to use ESM imports instead of CommonJS require()
+- Production builds now generate proper CSS bundles with all styles included
+- Removed CDN script from index.html for cleaner production deployment
+
 **January 16, 2026 - Security Hardening**
 - Added Helmet middleware for secure HTTP headers (XSS protection, clickjacking prevention, MIME sniffing protection)
 - Implemented rate limiting: 100 requests/15 min for general API, 10 requests/15 min for auth endpoints
