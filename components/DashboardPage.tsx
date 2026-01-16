@@ -2567,8 +2567,8 @@ export const DashboardPage: React.FC = () => {
       `}>
         <div className="h-24 px-8 flex items-center justify-between border-b border-slate-100 dark:border-border-subtle/50 shrink-0">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => setView('landing')}>
-            <div className="relative flex items-center justify-center size-10 rounded-xl bg-gradient-to-br from-primary to-[#5a0c1a] shadow-[0_0_20px_rgba(158,28,49,0.3)]">
-              <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.14v14.72a1 1 0 001.5.87l12-7.36a1 1 0 000-1.74l-12-7.36a1 1 0 00-1.5.87z"></path></svg>
+            <div className="relative flex items-center justify-center size-10 rounded-xl overflow-hidden">
+              <img src="/logo.png" alt="Content Africa" className="w-full h-full object-contain" />
             </div>
             <div className="flex flex-col text-left">
               <h1 className="text-slate-900 dark:text-white text-lg font-bold tracking-tight leading-none mb-1">Content Africa</h1>
