@@ -7,10 +7,8 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_PROJECT_ID = 'vyluwklypswgtkositpm';
-const SUPABASE_URL = `https://${SUPABASE_PROJECT_ID}.supabase.co`;
-// Note: In a real-world production environment, you would use environment variables.
-const SUPABASE_ANON_KEY = (typeof process !== 'undefined' && process.env.SUPABASE_ANON_KEY) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5bHV3a2x5cHN3Z3Rrb3NpdHBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MTU0NTE2MDAsImV4cCI6MjAzMTAyNzYwMH0.STABLE_LOCAL_BYPASS';
+const SUPABASE_URL = process.env.SUPABASE_URL || '';
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
 
 const DB_MODE = {
   USE_REMOTE: false, // Set to true when an authenticated session/key is available
