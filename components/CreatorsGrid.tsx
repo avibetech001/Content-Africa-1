@@ -2,6 +2,7 @@
 import React, { useContext, useEffect, useState, useRef } from 'react';
 import { ThemeContext } from '../App';
 import gsap from 'gsap';
+import { ImageWithFallback } from './ImageWithFallback';
 
 interface CreatorSlide {
   id: string;
@@ -168,10 +169,11 @@ export const CreatorsGrid: React.FC = () => {
               onClick={() => handleViewProfile(creator.id)}
               className="relative aspect-square w-[280px] md:w-[450px] mx-3 md:mx-4 rounded-[2rem] md:rounded-[3rem] overflow-hidden group/card cursor-pointer border border-slate-200 dark:border-white/5 transition-all hover:border-maroon-900/40 hover:shadow-[0_0_80px_rgba(139,30,47,0.15)] shrink-0"
             >
-              <img 
+              <ImageWithFallback 
                 src={creator.image} 
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-[2.5s] group-hover/card:scale-110" 
-                alt={creator.name} 
+                alt={creator.name}
+                fallbackText={creator.name}
               />
               
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent opacity-70 group-hover/card:opacity-90 transition-opacity"></div>

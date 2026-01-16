@@ -2428,8 +2428,8 @@ export const DashboardPage: React.FC = () => {
                     </td>
                     <td className="px-6 py-5">
                       <div className="flex -space-x-3">
-                        <div className="size-8 rounded-full ring-2 ring-white dark:ring-[#161B21] bg-cover bg-center" style={{backgroundImage: `url('https://picsum.photos/seed/c1/100')`}}></div>
-                        <div className="size-8 rounded-full ring-2 ring-white dark:ring-[#161B21] bg-cover bg-center" style={{backgroundImage: `url('https://picsum.photos/seed/c2/100')`}}></div>
+                        <div className="size-8 rounded-full ring-2 ring-white dark:ring-[#161B21] bg-cover bg-center" style={{backgroundImage: `url('https://ui-avatars.com/api/?name=Creator+1&background=7e1122&color=fff&size=100')`}}></div>
+                        <div className="size-8 rounded-full ring-2 ring-white dark:ring-[#161B21] bg-cover bg-center" style={{backgroundImage: `url('https://ui-avatars.com/api/?name=Creator+2&background=560B18&color=F2E5C6&size=100')`}}></div>
                         <div className="size-8 rounded-full ring-2 ring-white dark:ring-[#161B21] bg-slate-100 dark:bg-surface-dark flex items-center justify-center text-[10px] font-bold text-slate-900 dark:text-white border border-slate-200 dark:border-white/10">+4</div>
                       </div>
                     </td>
@@ -2869,7 +2869,7 @@ const StatCard = ({ label, value, trend, trendUp, icon, color = 'primary' }: any
 
 const ProposalItem = ({ name, bid, campaign, time, seed }: any) => (
   <div className="flex gap-4 items-center group p-3 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-white/10 transition-all cursor-pointer">
-    <img src={`https://picsum.photos/seed/${seed}/100`} className="size-10 rounded-full border border-slate-200 dark:border-white/10 shrink-0 object-cover" alt={name} />
+    <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(name || seed)}&background=7e1122&color=fff&size=100`} className="size-10 rounded-full border border-slate-200 dark:border-white/10 shrink-0 object-cover" alt={name} />
     <div className="overflow-hidden">
       <p className="text-sm text-slate-900 dark:text-white font-bold leading-snug truncate">{name} <span className="text-primary font-medium text-xs ml-1">{bid} bid</span></p>
       <p className="text-[11px] text-slate-500 dark:text-text-secondary mt-0.5 truncate font-medium">{campaign}</p>
@@ -2893,7 +2893,7 @@ const ActivityItem = ({ icon, title, time, color }: any) => (
 const RecommendationCard = ({ name, loc, score, tags, seed }: any) => (
   <div className="glass-card rounded-2xl p-6 hover:border-primary/40 transition-all group flex flex-col items-center text-center relative cursor-pointer bg-white dark:bg-surface-card/40 border border-slate-200 dark:border-white/5 shadow-sm">
     <div className="relative mb-4">
-      <img src={`https://picsum.photos/seed/${seed}/200`} className="size-20 rounded-full border-2 border-white dark:border-surface-card shadow-lg ring-2 ring-transparent group-hover:ring-primary/50 transition-all object-cover" alt={name} />
+      <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(name || seed)}&background=560B18&color=F2E5C6&size=200&bold=true`} className="size-20 rounded-full border-2 border-white dark:border-surface-card shadow-lg ring-2 ring-transparent group-hover:ring-primary/50 transition-all object-cover" alt={name} />
       <div className="absolute bottom-0 right-0 bg-primary text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-white dark:border-surface-card shadow-md">{score}</div>
     </div>
     <h4 className="text-slate-900 dark:text-white font-bold text-lg">{name}</h4>

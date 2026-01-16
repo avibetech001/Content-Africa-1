@@ -929,7 +929,7 @@ const ReviewCard = ({ name, role, rating, content, date, helpful, avatar, brandC
         <div className="flex items-center gap-4 md:gap-5 text-left">
           <div className={`size-12 md:size-14 rounded-full border-2 border-white/10 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-xl`}>
              {avatar ? (
-                <img src={`https://picsum.photos/seed/${avatar}/100`} className="size-full object-cover" alt={name} />
+                <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(name || avatar)}&background=7e1122&color=fff&size=100`} className="size-full object-cover" alt={name} />
              ) : (
                 <div className={`size-8 md:size-10 rounded-full ${brandColor} shadow-xl`}></div>
              )}
@@ -981,7 +981,7 @@ const PortfolioPlatformBtn = ({ active, icon, onClick }: any) => (
 
 const PortfolioItem = ({ title, platform, type, stats, tags, seed, aspect, rowSpan = "", duration }: any) => (
   <div className={`group relative ${aspect} ${rowSpan} rounded-xl md:rounded-2xl overflow-hidden cursor-pointer border border-white/5 bg-[#141414] shadow-lg`}>
-    <div className="absolute inset-0 bg-center bg-cover transition-transform duration-[1.5s] group-hover:scale-105" style={{ backgroundImage: `url('https://picsum.photos/seed/${seed}/800')` }}></div>
+    <div className="absolute inset-0 bg-center bg-cover transition-transform duration-[1.5s] group-hover:scale-105 bg-gradient-to-br from-burgundy/30 to-dark-maroon/50" style={{ backgroundImage: `url('https://ui-avatars.com/api/?name=${encodeURIComponent(title || seed)}&background=560B18&color=F2E5C6&size=800&bold=true')` }}></div>
     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent opacity-80 group-hover:opacity-95 transition-opacity"></div>
     <div className="absolute top-3 left-3 md:top-4 md:left-4 z-10"><span className="bg-[#9e1c31] text-white text-[7px] md:text-[8px] font-black px-2 md:px-2.5 py-1 rounded md:rounded-md tracking-widest uppercase">{platform}</span></div>
     {duration && <div className="absolute bottom-3 right-3 md:bottom-4 md:right-4 z-10"><span className="bg-black/60 backdrop-blur-md text-white text-[8px] md:text-[9px] font-bold px-1.5 md:px-2 py-0.5 rounded md:rounded-md">{duration}</span></div>}
@@ -1018,7 +1018,7 @@ const ProfileStatCard = ({ label, value, highlight = false }: any) => (
 
 const FeaturedContentCard = ({ title, stats, type, seed }: any) => (
   <div className="group relative aspect-[4/5] rounded-[1.2rem] md:rounded-[1.5rem] overflow-hidden cursor-pointer border border-white/5 shadow-md">
-    <div className="absolute inset-0 bg-center bg-cover transition-transform duration-700 group-hover:scale-110" style={{ backgroundImage: `url('https://picsum.photos/seed/${seed}/600')` }}></div>
+    <div className="absolute inset-0 bg-center bg-cover transition-transform duration-700 group-hover:scale-110 bg-gradient-to-br from-burgundy/30 to-dark-maroon/50" style={{ backgroundImage: `url('https://ui-avatars.com/api/?name=${encodeURIComponent(title || seed)}&background=560B18&color=F2E5C6&size=600&bold=true')` }}></div>
     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-70 group-hover:opacity-85 transition-opacity"></div>
     <div className="absolute bottom-4 left-4 right-4 md:bottom-6 md:left-6 md:right-6 space-y-2 text-left">
       <div className="flex items-center gap-2 text-white/80 text-[8px] md:text-[10px] font-black uppercase tracking-widest">
