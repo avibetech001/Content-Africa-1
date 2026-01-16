@@ -13,6 +13,11 @@ Key features include:
 
 ## Recent Changes
 
+**January 16, 2026 - Logo Branding Update**
+- Updated entire website to use new Content Africa logo (play button with Africa continent map cutout)
+- Logo now appears consistently in: Navbar, Footer, Dashboard sidebar, Admin Dashboard sidebar
+- Updated favicon to match new branding
+
 **January 16, 2026 - Navigation & Messaging Improvements**
 - Replaced "Pricing" page with "Creator Academy" - a courses page for creators with 8 curated courses
 - Creator Academy features: course cards with categories (Beginner/Intermediate/Advanced), duration, lessons, instructor info, ratings
