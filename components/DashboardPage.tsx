@@ -2975,12 +2975,12 @@ export const DashboardPage: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col h-full relative overflow-hidden bg-slate-50 dark:bg-background-dark transition-colors duration-500">
-        <header className="h-24 flex items-center justify-between px-6 lg:px-10 z-10 shrink-0 border-b border-slate-200/50 dark:border-none">
+        <header className="h-20 lg:h-24 flex items-center justify-between px-4 sm:px-6 lg:px-10 z-10 shrink-0 border-b border-slate-200/50 dark:border-white/5 bg-white/80 dark:bg-surface-card/50 backdrop-blur-md">
           <button 
             onClick={() => setIsSidebarOpen(true)}
-            className="lg:hidden p-2 text-slate-700 dark:text-white mr-4 rounded-lg bg-white dark:bg-surface-card border border-slate-200 dark:border-white/10 shadow-sm"
+            className="lg:hidden flex items-center justify-center w-10 h-10 text-slate-700 dark:text-white mr-2 sm:mr-4 rounded-xl bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/10 shadow-sm hover:bg-slate-200 dark:hover:bg-white/20 transition-all active:scale-95"
           >
-            <span className="material-symbols-outlined">menu</span>
+            <span className="material-symbols-outlined text-2xl">menu</span>
           </button>
           <div className="hidden md:flex flex-1 max-w-lg h-12">
             <div className="glass-search-input flex w-full items-center rounded-full px-5 h-full relative overflow-hidden group">
