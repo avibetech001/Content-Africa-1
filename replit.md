@@ -13,6 +13,16 @@ Key features include:
 
 ## Recent Changes
 
+**January 16, 2026 - Brand Dashboard Enhancement**
+- Brand dashboard now has 7 functional tabs: Dashboard, Influencer Search, Campaign Management, Analytics, Budget, Payments, Invoices
+- Separated Influencer Search from Analytics into its own tab with creator search and AI discovery functionality
+- Campaign Management tab for brands shows: stats cards (total/active campaigns, applications, total budget), campaign list with status/budget/niche, create/edit/delete actions
+- Budget tab shows: budget summary stats, budget allocation by campaign, monthly spending chart (calculated from real campaign data), campaign budgets table
+- Payments tab shows: payment stats, recent transactions, payment methods management, pending creator payments with Pay Now functionality
+- Invoices tab shows: invoice stats, searchable invoice table with status filtering, view/download actions
+- All tabs use real data from myCampaigns and proposals state instead of placeholder data
+- Monthly spending chart now calculates bars based on actual campaign creation dates and budgets
+
 **January 16, 2026 - Brand Features & Messaging**
 - Added full campaign creation modal for brands with fields: title, description, budget, niche, deadline, deliverables, target audience, requirements
 - Header "Create Campaign" button opens modal for brands, navigates to marketplace for creators
