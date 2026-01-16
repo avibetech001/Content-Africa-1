@@ -13,6 +13,11 @@ Key features include:
 
 ## Recent Changes
 
+**January 16, 2026 - Tailwind v4 Dark Mode Fix**
+- Added `@custom-variant dark` directive to enable class-based dark mode in Tailwind v4
+- Changed default theme to light mode (app now loads in light mode by default)
+- This fixes the issue where Tailwind's `dark:` variants weren't responding to the `.dark` class toggle
+
 **January 16, 2026 - Layout & Theme Improvements**
 - Fixed light mode to work across entire website by moving theme styles to html element instead of body
 - Added `.glass` utility class with proper light/dark mode variants
