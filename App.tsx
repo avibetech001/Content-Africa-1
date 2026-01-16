@@ -21,7 +21,6 @@ import { ForCreatorsPage } from './components/ForCreatorsPage';
 import { CreatorAcademy } from './components/CreatorAcademy';
 import { AdminLoginPage } from './components/AdminLoginPage';
 import { PageTransition } from './components/animations/PageTransition';
-import { LoadingScreen } from './components/animations/LoadingScreen';
 import { ParallaxBackground } from './components/animations/ParallaxContainer';
 
 interface AuthUser {
@@ -117,12 +116,6 @@ const App: React.FC = () => {
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [profileExt, setProfileExt] = useState<any>({});
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
-  const [showLoadingScreen, setShowLoadingScreen] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return !localStorage.getItem('contentafrica_seen_loading');
-    }
-    return true;
-  });
   
   const [branding, setBranding] = useState<BrandingConfig>({
     primaryColor: '#75162D',
@@ -294,12 +287,6 @@ const App: React.FC = () => {
 
   return (
     <ThemeContext.Provider value={contextValue}>
-      {showLoadingScreen && (
-        <LoadingScreen onComplete={() => {
-          localStorage.setItem('contentafrica_seen_loading', 'true');
-          setShowLoadingScreen(false);
-        }} />
-      )}
       <div 
         className={`min-h-screen relative flex flex-col bg-slate-50 dark:bg-black text-slate-900 dark:text-white selection:bg-maroon-900 selection:text-white transition-colors duration-500 overflow-x-hidden`}
       >
