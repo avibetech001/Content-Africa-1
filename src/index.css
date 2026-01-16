@@ -66,6 +66,7 @@ html {
   background-color: #FDF9F3;
   color: #3B010B;
   overflow-x: hidden;
+  scroll-behavior: smooth;
   transition: background-color 0.5s, color 0.5s;
   background-image: 
     radial-gradient(at 0% 0%, rgba(117, 22, 45, 0.06) 0px, transparent 50%),
