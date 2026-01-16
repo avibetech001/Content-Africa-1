@@ -13,6 +13,14 @@ Key features include:
 
 ## Recent Changes
 
+**January 16, 2026 - Layout & Theme Improvements**
+- Fixed light mode to work across entire website by moving theme styles to html element instead of body
+- Added `.glass` utility class with proper light/dark mode variants
+- Updated all CSS dark mode selectors to use `html.dark` prefix for consistency
+- Changed stats section to 2-column grid on mobile (grid-cols-2) for better readability
+- Reduced dashboard preview height from 720px to 480px/560px for a more compact layout
+- Made AI Creator Discovery section more compact with reduced padding and smaller typography
+
 **January 16, 2026 - Light Mode & Auth Page Updates**
 - Fixed glass-panel CSS class to have proper light mode styling (white translucent background)
 - Added dark mode variant for glass-panel to maintain dark theme appearance
