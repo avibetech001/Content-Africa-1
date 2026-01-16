@@ -18,7 +18,7 @@ interface LessonViewerProps {
 }
 
 export const LessonViewer: React.FC<LessonViewerProps> = ({ lessonId, courseId }) => {
-  const { setView, setSelectedCourse, authUser } = useContext(ThemeContext);
+  const { setView, setSelectedCourse, setSelectedLesson, authUser } = useContext(ThemeContext);
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [allLessons, setAllLessons] = useState<Lesson[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,17 +86,8 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({ lessonId, courseId }
   };
 
   const navigateToLesson = (id: string) => {
-    setLoading(true);
-    window.history.pushState({}, '', `#lesson-${id}`);
-    
-    fetch(`/api/lessons/${id}`)
-      .then(res => res.json())
-      .then(data => {
-        setLesson(data);
-        setIsCompleted(completedLessons.includes(id));
-        setShowSidebar(false);
-      })
-      .finally(() => setLoading(false));
+    setSelectedLesson(id);
+    setShowSidebar(false);
   };
 
   const currentIndex = allLessons.findIndex(l => l.id === lessonId);
