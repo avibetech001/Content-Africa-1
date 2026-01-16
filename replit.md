@@ -13,6 +13,13 @@ Key features include:
 
 ## Recent Changes
 
+**January 16, 2026 - Security Hardening**
+- Added Helmet middleware for secure HTTP headers (XSS protection, clickjacking prevention, MIME sniffing protection)
+- Implemented rate limiting: 100 requests/15 min for general API, 10 requests/15 min for auth endpoints
+- Added HPP (HTTP Parameter Pollution) protection
+- Removed hardcoded Supabase JWT token from source code, now uses environment variables
+- Proper middleware ordering: CORS → Helmet → HPP → Rate Limiting
+
 **January 14, 2026 - Discovery Page Redesign**
 - Redesigned Discovery page layout to match new reference design
 - New header with "Influencers & UGC Creators" title and descriptive subtitle
