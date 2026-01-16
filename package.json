@@ -40,7 +40,6 @@
     "memoizee": "^0.4.17",
     "openid-client": "^6.8.1",
     "passport": "^0.7.0",
-    "paystack": "^2.0.1",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "three": "0.174.0",
