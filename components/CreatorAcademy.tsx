@@ -23,7 +23,7 @@ const categoryColors: Record<string, string> = {
 };
 
 export const CreatorAcademy: React.FC = () => {
-  const { setView, setAuthMode, authUser } = useContext(ThemeContext);
+  const { setView, setAuthMode, authUser, setSelectedCourse } = useContext(ThemeContext);
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>('all');
@@ -111,7 +111,8 @@ export const CreatorAcademy: React.FC = () => {
               {filteredCourses.map((course) => (
                 <div 
                   key={course.id} 
-                  className="group bg-white dark:bg-surface-card/50 rounded-2xl overflow-hidden border border-slate-200 dark:border-white/5 hover:border-primary/30 dark:hover:border-primary/30 transition-all hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1"
+                  onClick={() => { setSelectedCourse(course.id); setView('course-detail'); }}
+                  className="group bg-white dark:bg-surface-card/50 rounded-2xl overflow-hidden border border-slate-200 dark:border-white/5 hover:border-primary/30 dark:hover:border-primary/30 transition-all hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1 cursor-pointer"
                 >
                   <div className="aspect-[4/3] relative overflow-hidden">
                     <ImageWithFallback 

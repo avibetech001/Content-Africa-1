@@ -20,6 +20,8 @@ import { WorkflowSection } from './components/WorkflowSection';
 import { ForCreatorsPage } from './components/ForCreatorsPage';
 import { CreatorAcademy } from './components/CreatorAcademy';
 import { AdminLoginPage } from './components/AdminLoginPage';
+import { CourseDetail } from './components/CourseDetail';
+import { LessonViewer } from './components/LessonViewer';
 import { PageTransition } from './components/animations/PageTransition';
 import { ParallaxBackground } from './components/animations/ParallaxContainer';
 
@@ -31,7 +33,7 @@ interface AuthUser {
   profileImageUrl: string | null;
 }
 
-export type ViewType = 'landing' | 'auth' | 'discovery' | 'dashboard' | 'profile' | 'onboarding' | 'admin' | 'creators' | 'adminLogin' | 'academy';
+export type ViewType = 'landing' | 'auth' | 'discovery' | 'dashboard' | 'profile' | 'onboarding' | 'admin' | 'creators' | 'adminLogin' | 'academy' | 'course-detail' | 'lesson';
 export type DashboardTab = 'dashboard' | 'campaigns' | 'analytics' | 'messages' | 'payments' | 'settings' | 'proposals' | 'portfolio' | 'marketplace' | 'learning' | 'influencer_search' | 'budget' | 'invoices' | 'my_courses';
 
 interface BrandingConfig {
@@ -116,6 +118,8 @@ const App: React.FC = () => {
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [profileExt, setProfileExt] = useState<any>({});
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
+  const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
+  const [selectedLesson, setSelectedLesson] = useState<string | null>(null);
   
   const [branding, setBranding] = useState<BrandingConfig>({
     primaryColor: '#75162D',
@@ -272,6 +276,10 @@ const App: React.FC = () => {
     logout,
     selectedProfileId,
     setSelectedProfileId,
+    selectedCourse,
+    setSelectedCourse,
+    selectedLesson,
+    setSelectedLesson,
     branding,
     updateBranding,
     siteContent,
@@ -281,7 +289,7 @@ const App: React.FC = () => {
     isAuthenticated: !!authUser
   }), [
     isDark, toggleTheme, view, userName, userAvatar, userRole, dashboardTab, 
-    profileExt, logout, selectedProfileId, branding, updateBranding, 
+    profileExt, logout, selectedProfileId, selectedCourse, selectedLesson, branding, updateBranding, 
     siteContent, updateSiteContent, authUser, authLoading
   ]);
 
@@ -332,6 +340,8 @@ const App: React.FC = () => {
           {view === 'auth' && <PageTransition key="auth"><AuthPage /></PageTransition>}
           {view === 'discovery' && <PageTransition key="discovery"><DiscoveryPage /></PageTransition>}
           {view === 'profile' && <PageTransition key="profile"><CreatorProfileView /></PageTransition>}
+          {view === 'course-detail' && selectedCourse && <PageTransition key="course-detail"><CourseDetail courseId={selectedCourse} /></PageTransition>}
+          {view === 'lesson' && selectedLesson && selectedCourse && <PageTransition key="lesson"><LessonViewer lessonId={selectedLesson} courseId={selectedCourse} /></PageTransition>}
         </div>
       </div>
     </ThemeContext.Provider>
