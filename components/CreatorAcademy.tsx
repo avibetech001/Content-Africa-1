@@ -11,7 +11,7 @@ const courses = [
     category: "Beginner",
     duration: "4 hours",
     lessons: 12,
-    image: "https://images.unsplash.com/photo-1611162616305-c69b3fa7fbe0?w=400&h=300&fit=crop",
+    image: "/attached_assets/generated_images/content_creation_fundamentals_studio.png",
     instructor: "Amara Okafor",
     rating: 4.9
   },
@@ -22,7 +22,7 @@ const courses = [
     category: "Intermediate",
     duration: "6 hours",
     lessons: 18,
-    image: "https://images.unsplash.com/photo-1611162618071-b39a2ec055fb?w=400&h=300&fit=crop",
+    image: "/attached_assets/generated_images/social_media_growth_concept.png",
     instructor: "Kofi Mensah",
     rating: 4.8
   },
@@ -33,7 +33,7 @@ const courses = [
     category: "Advanced",
     duration: "3 hours",
     lessons: 8,
-    image: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=400&h=300&fit=crop",
+    image: "/attached_assets/generated_images/brand_deal_negotiation_meeting.png",
     instructor: "Zainab Aliyu",
     rating: 4.9
   },
@@ -44,7 +44,7 @@ const courses = [
     category: "Intermediate",
     duration: "8 hours",
     lessons: 24,
-    image: "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=400&h=300&fit=crop",
+    image: "/attached_assets/generated_images/video_editing_masterclass_workspace.png",
     instructor: "David Asante",
     rating: 4.7
   },
@@ -55,7 +55,7 @@ const courses = [
     category: "Beginner",
     duration: "5 hours",
     lessons: 15,
-    image: "https://images.unsplash.com/photo-1493612276216-ee3925520721?w=400&h=300&fit=crop",
+    image: "/attached_assets/generated_images/personal_brand_building_photoshoot.png",
     instructor: "Nala Styles",
     rating: 4.8
   },
@@ -66,7 +66,7 @@ const courses = [
     category: "Beginner",
     duration: "4 hours",
     lessons: 10,
-    image: "https://images.unsplash.com/photo-1452587925148-ce544e77e70d?w=400&h=300&fit=crop",
+    image: "/attached_assets/generated_images/photography_for_creators_setup.png",
     instructor: "Amara Okafor",
     rating: 4.6
   },
@@ -77,7 +77,7 @@ const courses = [
     category: "Intermediate",
     duration: "3 hours",
     lessons: 9,
-    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=300&fit=crop",
+    image: "/attached_assets/generated_images/analytics_and_metrics_dashboard.png",
     instructor: "Kofi Mensah",
     rating: 4.7
   },
@@ -88,7 +88,7 @@ const courses = [
     category: "Advanced",
     duration: "5 hours",
     lessons: 14,
-    image: "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=400&h=300&fit=crop",
+    image: "/attached_assets/generated_images/monetization_strategies_success.png",
     instructor: "Zainab Aliyu",
     rating: 4.9
   }
