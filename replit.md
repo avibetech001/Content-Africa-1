@@ -60,3 +60,10 @@ Paystack is integrated for processing African payments (NGN, GHS, ZAR, USD), han
   - Full modal with tabs: Overview, Campaigns, Payments
   - Edit functionality for bio, location, website
 - **Database-backed Courses**: Full CRUD operations with audit logging for creator education courses
+
+### January 2026 - Learning Management System (LMS)
+- **Course Detail Page**: Full course overview with lesson list, enrollment button, and progress tracking
+- **Lesson Viewer**: Content display with markdown-style formatting, video player support, and lesson navigation
+- **Progress Tracking**: Per-lesson completion tracking with overall course progress percentage
+- **Welcome Course**: Auto-seeded "Welcome to Content Africa" course with 5 comprehensive lessons covering platform onboarding, partnerships, profile optimization, campaign management, and monetization strategies
+- **Navigation Flow**: Creator Academy → Course Detail → Lesson Viewer with proper state management via ThemeContext
