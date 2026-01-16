@@ -170,6 +170,49 @@ export const courses = pgTable("courses", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const courseLessons = pgTable("course_lessons", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  courseId: varchar("course_id").references(() => courses.id).notNull(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  content: text("content"),
+  videoUrl: varchar("video_url"),
+  duration: varchar("duration"),
+  orderIndex: decimal("order_index", { precision: 5, scale: 0 }).default("0"),
+  isPublished: boolean("is_published").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_lessons_course").on(table.courseId),
+]);
+
+export const courseProgress = pgTable("course_progress", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => profiles.id).notNull(),
+  courseId: varchar("course_id").references(() => courses.id).notNull(),
+  lessonId: varchar("lesson_id").references(() => courseLessons.id),
+  completed: boolean("completed").default(false),
+  progressPercent: decimal("progress_percent", { precision: 5, scale: 2 }).default("0"),
+  lastAccessedAt: timestamp("last_accessed_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_progress_user").on(table.userId),
+  index("idx_progress_course").on(table.courseId),
+]);
+
+export const lessonProgress = pgTable("lesson_progress", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => profiles.id).notNull(),
+  lessonId: varchar("lesson_id").references(() => courseLessons.id).notNull(),
+  completed: boolean("completed").default(false),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_lesson_progress_user").on(table.userId),
+  index("idx_lesson_progress_lesson").on(table.lessonId),
+]);
+
 import { users } from "./models/auth";
 
 export type Profile = typeof profiles.$inferSelect;
@@ -186,3 +229,7 @@ export type Proposal = typeof proposals.$inferSelect;
 export type InsertProposal = typeof proposals.$inferInsert;
 export type Course = typeof courses.$inferSelect;
 export type InsertCourse = typeof courses.$inferInsert;
+export type CourseLesson = typeof courseLessons.$inferSelect;
+export type InsertCourseLesson = typeof courseLessons.$inferInsert;
+export type CourseProgress = typeof courseProgress.$inferSelect;
+export type LessonProgress = typeof lessonProgress.$inferSelect;
