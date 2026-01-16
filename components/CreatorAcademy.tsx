@@ -15,52 +15,6 @@ interface Course {
   lessons: number;
 }
 
-const fallbackCourses = [
-  {
-    id: 'fallback-1',
-    title: "Content Creation Fundamentals",
-    description: "Master the basics of creating engaging content that resonates with your audience and attracts brand partnerships.",
-    category: "Content",
-    level: "Beginner",
-    duration: "4 hours",
-    lessons: 12,
-    image: "/attached_assets/generated_images/content_creation_fundamentals_studio.png",
-    instructor: "Amara Okafor"
-  },
-  {
-    id: 'fallback-2',
-    title: "Growing Your Social Media Presence",
-    description: "Learn proven strategies to grow your following organically on Instagram, TikTok, YouTube and more.",
-    category: "Growth",
-    level: "Intermediate",
-    duration: "6 hours",
-    lessons: 18,
-    image: "/attached_assets/generated_images/social_media_growth_concept.png",
-    instructor: "Kofi Mensah"
-  },
-  {
-    id: 'fallback-3',
-    title: "Negotiating Brand Deals",
-    description: "Understand your worth and learn how to negotiate fair compensation with brands for sponsored content.",
-    category: "Business",
-    level: "Advanced",
-    duration: "3 hours",
-    lessons: 8,
-    image: "/attached_assets/generated_images/brand_deal_negotiation_meeting.png",
-    instructor: "Zainab Aliyu"
-  },
-  {
-    id: 'fallback-4',
-    title: "Video Editing Masterclass",
-    description: "Transform your raw footage into polished, professional videos that captivate your audience.",
-    category: "Production",
-    level: "Intermediate",
-    duration: "8 hours",
-    lessons: 24,
-    image: "/attached_assets/generated_images/video_editing_masterclass_workspace.png",
-    instructor: "David Asante"
-  }
-];
 
 const categoryColors: Record<string, string> = {
   'Beginner': 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400',
@@ -80,17 +34,13 @@ export const CreatorAcademy: React.FC = () => {
         const response = await fetch('/api/courses');
         if (response.ok) {
           const data = await response.json();
-          if (data.length > 0) {
-            setCourses(data);
-          } else {
-            setCourses(fallbackCourses);
-          }
+          setCourses(data);
         } else {
-          setCourses(fallbackCourses);
+          setCourses([]);
         }
       } catch (error) {
         console.error('Failed to fetch courses:', error);
-        setCourses(fallbackCourses);
+        setCourses([]);
       } finally {
         setLoading(false);
       }
