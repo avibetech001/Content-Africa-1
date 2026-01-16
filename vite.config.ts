@@ -6,6 +6,11 @@ export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
     return {
       appType: 'spa',
+      publicDir: 'public',
+      build: {
+        outDir: 'dist',
+        emptyDirBeforeWrite: true,
+      },
       server: {
         port: 5000,
         host: '0.0.0.0',
@@ -26,6 +31,7 @@ export default defineConfig(({ mode }) => {
         alias: {
           '@': path.resolve(__dirname, './'),
           '@shared': path.resolve(__dirname, './shared'),
+          '@assets': path.resolve(__dirname, './attached_assets'),
         }
       }
     };
