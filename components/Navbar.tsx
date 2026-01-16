@@ -12,24 +12,24 @@ export const Navbar: React.FC = () => {
   return (
     <div className="fixed top-0 left-0 right-0 z-50 flex flex-col items-center pt-3 md:pt-4 px-3 md:px-4 transition-all duration-300">
       <nav className="menu-header-blur rounded-2xl md:rounded-full px-4 md:px-7 py-3 md:py-2.5 w-full max-w-5xl flex items-center justify-between shadow-lg relative overflow-hidden group border border-white/10">
-        {/* Subtle Maroon Shine */}
-        <div className="absolute inset-0 bg-maroon-900/[0.02] dark:bg-maroon-900/[0.05] pointer-events-none"></div>
+        {/* Subtle Premium Shine */}
+        <div className="absolute inset-0 bg-burgundy/[0.02] dark:bg-burgundy/[0.05] pointer-events-none"></div>
         
         <div className="z-10 cursor-pointer flex items-center gap-2.5" onClick={() => setView('landing')}>
           <Logo iconOnly className="w-[50px] h-[50px]" />
-          <span className="text-slate-900 dark:text-white font-bold text-base tracking-tight">Content Africa</span>
+          <span className="text-slate-900 dark:text-champagne font-bold text-base tracking-tight">Content Africa</span>
         </div>
 
         {/* Desktop Links */}
-        <div className="hidden md:flex items-center gap-8 text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-300 z-10">
-          <a href="#" className="hover:text-maroon-900 dark:hover:text-white transition-all">For Brands</a>
+        <div className="hidden md:flex items-center gap-8 text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-champagne/80 z-10">
+          <a href="#" className="hover:text-burgundy dark:hover:text-sand-gold transition-all">For Brands</a>
           <button 
             onClick={() => setView('creators')} 
-            className="hover:text-maroon-900 dark:hover:text-white transition-all text-sm font-bold uppercase tracking-wider"
+            className="hover:text-burgundy dark:hover:text-sand-gold transition-all text-sm font-bold uppercase tracking-wider"
           >
             For Creators
           </button>
-          <a href="#" className="hover:text-maroon-900 dark:hover:text-white transition-all">Pricing</a>
+          <a href="#" className="hover:text-burgundy dark:hover:text-sand-gold transition-all">Pricing</a>
         </div>
 
         <div className="flex items-center gap-3 md:gap-5 z-10">
@@ -39,11 +39,11 @@ export const Navbar: React.FC = () => {
             title="Toggle Theme"
           >
             {isDark ? (
-              <svg className="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 text-sand-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 5a7 7 0 100 14 7 7 0 000-14z" />
               </svg>
             ) : (
-              <svg className="w-5 h-5 text-maroon-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 text-burgundy" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
               </svg>
             )}
@@ -53,7 +53,7 @@ export const Navbar: React.FC = () => {
             {isLoggedIn ? (
               <button 
                 onClick={() => setView('dashboard')}
-                className="bg-maroon-900 hover:bg-maroon-800 text-white px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 group shadow-md shadow-maroon-900/20 hover:scale-105 active:scale-95 uppercase tracking-widest"
+                className="bg-gradient-to-r from-burgundy to-dark-maroon hover:from-dark-maroon hover:to-deep-wine text-champagne px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 group shadow-md shadow-burgundy/30 hover:scale-105 active:scale-95 uppercase tracking-widest border border-champagne/10"
               >
                 Dashboard
                 <span className="material-symbols-outlined text-sm">space_dashboard</span>
@@ -62,13 +62,13 @@ export const Navbar: React.FC = () => {
               <>
                 <button 
                   onClick={() => setView('auth')}
-                  className="text-xs font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400 hover:text-maroon-900 dark:hover:text-white transition-colors"
+                  className="text-xs font-bold uppercase tracking-widest text-slate-600 dark:text-champagne/70 hover:text-burgundy dark:hover:text-sand-gold transition-colors"
                 >
                   Login
                 </button>
                 <button 
                   onClick={() => setView('auth')}
-                  className="bg-maroon-900 hover:bg-maroon-800 text-white px-5 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 group shadow-md shadow-maroon-900/20 hover:scale-105 active:scale-95 uppercase tracking-tight"
+                  className="bg-gradient-to-r from-burgundy to-dark-maroon hover:from-dark-maroon hover:to-deep-wine text-champagne px-5 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 group shadow-md shadow-burgundy/30 hover:scale-105 active:scale-95 uppercase tracking-tight border border-champagne/10"
                 >
                   Sign In
                   <svg className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">

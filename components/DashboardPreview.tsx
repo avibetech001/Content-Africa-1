@@ -9,7 +9,7 @@ export const DashboardPreview: React.FC = () => {
       
       {/* Mobile "Image" View - Compact */}
       <div className="block md:hidden px-4">
-        <div className="relative group overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-[0_16px_32px_-8px_rgba(0,0,0,0.6)] bg-white dark:bg-[#0A0B0D]/90 p-4 flex flex-col gap-3 backdrop-blur-[120px] transition-colors duration-500">
+        <div className="relative group overflow-hidden rounded-2xl border border-slate-200 dark:border-champagne/10 shadow-lg dark:shadow-[0_16px_32px_-8px_rgba(0,0,0,0.6)] bg-white dark:bg-deep-wine/90 p-4 flex flex-col gap-3 backdrop-blur-[120px] transition-colors duration-500">
           {/* Mock Header */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -50,10 +50,10 @@ export const DashboardPreview: React.FC = () => {
       </div>
 
       {/* Desktop View - Full Dashboard */}
-      <div className="hidden md:flex w-full max-w-5xl mx-auto rounded-[2.5rem] overflow-hidden bg-white dark:bg-[#0A0B0D]/80 border border-slate-200 dark:border-white/5 relative shadow-soft-elevation dark:shadow-[0_32px_64px_-16px_rgba(0,0,0,0.8)] flex-row h-[480px] lg:h-[560px] transition-all duration-500 text-left font-sans backdrop-blur-[120px]">
+      <div className="hidden md:flex w-full max-w-5xl mx-auto rounded-[2.5rem] overflow-hidden bg-white dark:bg-deep-wine/80 border border-slate-200 dark:border-champagne/8 relative shadow-soft-elevation dark:shadow-[0_32px_64px_-16px_rgba(59,1,11,0.8)] flex-row h-[480px] lg:h-[560px] transition-all duration-500 text-left font-sans backdrop-blur-[120px]">
         
         {/* Sidebar */}
-        <aside className="w-64 flex flex-col bg-slate-50 dark:bg-[#060709]/60 backdrop-blur-[140px] border-r border-slate-200 dark:border-white/5 h-full shrink-0 z-20 overflow-hidden transition-colors">
+        <aside className="w-64 flex flex-col bg-slate-50 dark:bg-dark-maroon/60 backdrop-blur-[140px] border-r border-slate-200 dark:border-champagne/5 h-full shrink-0 z-20 overflow-hidden transition-colors">
           <div className="flex flex-col h-full w-full">
             <div className="p-6">
               <div className="flex items-center gap-3">

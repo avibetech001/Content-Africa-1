@@ -4,27 +4,38 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-primary: #9e1c31;
-  --color-primary-hover: #b92b42;
-  --color-primary-glow: rgba(158, 28, 49, 0.6);
-  --color-background-dark: #0B0F13;
-  --color-surface-dark: #161B21;
-  --color-surface-card: #1C232B;
-  --color-border-subtle: rgba(255, 255, 255, 0.08);
-  --color-text-secondary: #9CA3AF;
-  --color-accent-glow: rgba(255, 255, 255, 0.03);
+  /* Premium Color Palette */
+  --color-champagne: #F2E5C6;
+  --color-sand-gold: #F2D900;
+  --color-burgundy: #75162D;
+  --color-dark-maroon: #560B18;
+  --color-deep-wine: #3B010B;
   
-  --color-maroon-50: #fdf2f3;
-  --color-maroon-100: #fbe4e7;
-  --color-maroon-200: #f8cbd2;
-  --color-maroon-300: #f2a6b2;
-  --color-maroon-400: #e87487;
-  --color-maroon-500: #d9445e;
-  --color-maroon-600: #c22b46;
-  --color-maroon-700: #a31f37;
-  --color-maroon-800: #871c30;
-  --color-maroon-900: #7e1122;
-  --color-maroon-950: #40050d;
+  /* Primary colors using burgundy */
+  --color-primary: #75162D;
+  --color-primary-hover: #560B18;
+  --color-primary-glow: rgba(117, 22, 45, 0.6);
+  
+  /* Dark theme backgrounds */
+  --color-background-dark: #0A0608;
+  --color-surface-dark: #150A0D;
+  --color-surface-card: #1E0F13;
+  --color-border-subtle: rgba(242, 229, 198, 0.08);
+  --color-text-secondary: #C9B896;
+  --color-accent-glow: rgba(242, 217, 0, 0.03);
+  
+  /* Maroon/Wine gradient palette */
+  --color-maroon-50: #fdf2f4;
+  --color-maroon-100: #F2E5C6;
+  --color-maroon-200: #E8D4A8;
+  --color-maroon-300: #D4B88A;
+  --color-maroon-400: #C9A06E;
+  --color-maroon-500: #F2D900;
+  --color-maroon-600: #75162D;
+  --color-maroon-700: #560B18;
+  --color-maroon-800: #3B010B;
+  --color-maroon-900: #2A0008;
+  --color-maroon-950: #1A0005;
 
   --font-sans: 'Plus Jakarta Sans', sans-serif;
   --font-display: 'Plus Jakarta Sans', sans-serif;
@@ -63,10 +74,11 @@ html {
 
 html.dark {
   background-color: var(--color-background-dark);
-  color: #ffffff;
+  color: #F2E5C6;
   background-image: 
-    radial-gradient(at 0% 0%, rgba(158, 28, 49, 0.08) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(30, 41, 59, 0.3) 0px, transparent 50%);
+    radial-gradient(at 0% 0%, rgba(117, 22, 45, 0.15) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(59, 1, 11, 0.4) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(86, 11, 24, 0.1) 0px, transparent 50%);
 }
 
 body {
@@ -84,8 +96,9 @@ body {
 }
 
 html.dark .menu-header-blur {
-  background-color: rgba(11, 15, 19, 0.8);
-  border-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(10, 6, 8, 0.9);
+  border-color: rgba(242, 229, 198, 0.1);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 }
 
 .glass-panel {
@@ -97,8 +110,9 @@ html.dark .menu-header-blur {
 }
 
 html.dark .glass-panel {
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  background: rgba(22, 27, 33, 0.6);
+  border: 1px solid rgba(242, 229, 198, 0.08);
+  background: linear-gradient(135deg, rgba(21, 10, 13, 0.8) 0%, rgba(30, 15, 19, 0.6) 100%);
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(242, 229, 198, 0.05);
 }
 
 /* Glass utility class used in multiple components */
@@ -110,8 +124,9 @@ html.dark .glass-panel {
 }
 
 html.dark .glass {
-  background: rgba(22, 27, 33, 0.7);
-  border-color: rgba(255, 255, 255, 0.05);
+  background: linear-gradient(135deg, rgba(21, 10, 13, 0.85) 0%, rgba(30, 15, 19, 0.7) 100%);
+  border-color: rgba(242, 229, 198, 0.1);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(242, 229, 198, 0.05);
 }
 
 .glass-card {
@@ -122,8 +137,9 @@ html.dark .glass {
 }
 
 html.dark .glass-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
-  border-color: rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, rgba(242, 229, 198, 0.04) 0%, rgba(117, 22, 45, 0.02) 100%);
+  border-color: rgba(242, 229, 198, 0.08);
+  box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.4);
 }
 
 .glass-search-input {
@@ -137,11 +153,11 @@ html.dark .glass-card {
 }
 
 html.dark .glass-search-input {
-  background: rgba(255, 255, 255, 0.03);
-  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(21, 10, 13, 0.6);
+  border-color: rgba(242, 229, 198, 0.1);
   box-shadow: 
-    0 4px 20px -1px rgba(0, 0, 0, 0.2), 
-    inset 0 1px 1px rgba(255, 255, 255, 0.15);
+    0 4px 20px -1px rgba(0, 0, 0, 0.3), 
+    inset 0 1px 1px rgba(242, 229, 198, 0.08);
 }
 
 .glass-search-input:focus-within {
@@ -157,7 +173,7 @@ html.dark .glass-search-input {
 }
 
 html.dark .text-gradient {
-  background-image: linear-gradient(to right, #ffffff, #f2a6b2, #c22b46);
+  background-image: linear-gradient(135deg, #F2E5C6 0%, #F2D900 50%, #75162D 100%);
 }
 
 /* Scrollbar styling */

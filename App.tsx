@@ -107,7 +107,7 @@ export const ThemeContext = React.createContext<any>(null);
 
 const App: React.FC = () => {
   const [view, setView] = useState<ViewType>('landing');
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(true);
   const [userName, setUserName] = useState('');
   const [userAvatar, setUserAvatar] = useState('');
   const [userRole, setUserRole] = useState<'creator' | 'brand' | 'admin'>('creator');
@@ -116,9 +116,9 @@ const App: React.FC = () => {
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   
   const [branding, setBranding] = useState<BrandingConfig>({
-    primaryColor: '#7e1122',
-    bgDark: '#000000',
-    accentColor: '#F59E0B'
+    primaryColor: '#75162D',
+    bgDark: '#0A0608',
+    accentColor: '#F2D900'
   });
   
   const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_CONTENT);

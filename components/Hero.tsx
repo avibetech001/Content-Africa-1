@@ -11,40 +11,40 @@ export const Hero: React.FC = () => {
 
   return (
     <section className="pt-24 md:pt-48 pb-8 md:pb-12 px-4 md:px-6 flex flex-col items-center text-center relative min-h-screen transition-colors duration-500 overflow-hidden max-w-full">
-      <div className="absolute top-[40%] left-1/2 -translate-x-1/2 w-[80%] max-w-[100vw] h-[50%] bg-maroon-900/10 blur-[100px] md:blur-[180px] rounded-full pointer-events-none z-0"></div>
-      <div className="absolute bottom-0 right-0 w-[60%] max-w-[50vw] h-[40%] bg-maroon-900/10 blur-[80px] md:blur-[150px] rounded-tl-[100%] pointer-events-none z-0"></div>
-      <div className="absolute bottom-0 right-0 w-[30%] max-w-[30vw] h-[30%] bg-maroon-900/20 blur-[60px] md:blur-[100px] rounded-full pointer-events-none z-0"></div>
+      <div className="absolute top-[40%] left-1/2 -translate-x-1/2 w-[80%] max-w-[100vw] h-[50%] bg-burgundy/15 blur-[100px] md:blur-[180px] rounded-full pointer-events-none z-0"></div>
+      <div className="absolute bottom-0 right-0 w-[60%] max-w-[50vw] h-[40%] bg-dark-maroon/20 blur-[80px] md:blur-[150px] rounded-tl-[100%] pointer-events-none z-0"></div>
+      <div className="absolute bottom-0 right-0 w-[30%] max-w-[30vw] h-[30%] bg-deep-wine/30 blur-[60px] md:blur-[100px] rounded-full pointer-events-none z-0"></div>
+      <div className="absolute top-[20%] left-0 w-[40%] max-w-[40vw] h-[30%] bg-sand-gold/5 blur-[80px] rounded-full pointer-events-none z-0"></div>
 
-      <div className="inline-flex items-center gap-1.5 md:gap-2 px-2.5 md:px-3.5 py-0.5 md:py-1 rounded-full border border-maroon-900/30 bg-maroon-900/10 text-maroon-700 dark:text-maroon-500 text-[8px] md:text-xs font-bold uppercase tracking-[0.15em] md:tracking-[0.25em] mt-4 md:mt-0 mb-5 md:mb-7 animate-pulse relative z-20">
-        <span className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-maroon-500"></span>
+      <div className="inline-flex items-center gap-1.5 md:gap-2 px-2.5 md:px-3.5 py-0.5 md:py-1 rounded-full border border-champagne/20 bg-burgundy/10 text-burgundy dark:text-sand-gold text-[8px] md:text-xs font-bold uppercase tracking-[0.15em] md:tracking-[0.25em] mt-4 md:mt-0 mb-5 md:mb-7 animate-pulse relative z-20">
+        <span className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-sand-gold"></span>
         {hero.badge}
       </div>
       
-      <h1 className="text-4xl md:text-7xl font-black leading-[1.05] mb-4 md:mb-6 max-w-5xl tracking-tight text-slate-900 dark:text-white z-20">
+      <h1 className="text-4xl md:text-7xl font-black leading-[1.05] mb-4 md:mb-6 max-w-5xl tracking-tight text-slate-900 dark:text-champagne z-20">
         {hero.title} <br />
-        <span className="text-transparent bg-clip-text bg-gradient-to-r from-maroon-500 via-slate-500 to-maroon-500 dark:via-white relative">
+        <span className="text-transparent bg-clip-text bg-gradient-to-r from-burgundy via-sand-gold to-dark-maroon relative">
           {hero.titleGradient}
-          <svg className="absolute -bottom-2.5 left-0 w-full h-4 text-maroon-900/50" viewBox="0 0 200 10" preserveAspectRatio="none">
+          <svg className="absolute -bottom-2.5 left-0 w-full h-4 text-burgundy/60" viewBox="0 0 200 10" preserveAspectRatio="none">
             <path d="M0,5 Q50,0 100,5 T200,5" fill="none" stroke="currentColor" strokeWidth="3" />
           </svg>
         </span>
       </h1>
 
-      <p className="text-slate-600 dark:text-white/60 text-base md:text-lg max-w-2xl mb-8 md:mb-10 leading-relaxed px-4 z-20">
+      <p className="text-slate-600 dark:text-champagne/70 text-base md:text-lg max-w-2xl mb-8 md:mb-10 leading-relaxed px-4 z-20">
         {hero.subtitle}
       </p>
 
       <div className="flex flex-row items-center justify-center gap-2 md:gap-4 mb-14 md:mb-24 z-20 w-full max-w-md mx-auto px-4">
         <button 
           onClick={() => setView('discovery')}
-          className="bg-maroon-900 hover:bg-maroon-800 text-white px-3 py-2 md:px-6 md:py-3 rounded-full font-bold text-[9px] md:text-sm uppercase tracking-wider shadow-lg shadow-maroon-900/15 transition-all flex items-center justify-center gap-1 md:gap-2 hover:scale-105 active:scale-95 whitespace-nowrap"
-          style={{ backgroundColor: branding.primaryColor }}
+          className="bg-gradient-to-r from-burgundy to-dark-maroon hover:from-dark-maroon hover:to-deep-wine text-champagne px-3 py-2 md:px-6 md:py-3 rounded-full font-bold text-[9px] md:text-sm uppercase tracking-wider shadow-lg shadow-burgundy/30 transition-all flex items-center justify-center gap-1 md:gap-2 hover:scale-105 active:scale-95 whitespace-nowrap border border-champagne/10"
         >
           {hero.primaryCTA}
         </button>
         <button 
           onClick={() => setView(isLoggedIn ? 'dashboard' : 'auth')}
-          className="glass bg-white/5 hover:bg-white/10 border border-black/10 dark:border-white/10 text-slate-900 dark:text-white px-3 py-2 md:px-6 md:py-3 rounded-full font-bold text-[9px] md:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-1 md:gap-2 hover:scale-105 active:scale-95 whitespace-nowrap"
+          className="glass bg-white/5 hover:bg-champagne/10 border border-champagne/20 dark:border-champagne/15 text-slate-900 dark:text-champagne px-3 py-2 md:px-6 md:py-3 rounded-full font-bold text-[9px] md:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-1 md:gap-2 hover:scale-105 active:scale-95 whitespace-nowrap"
         >
           {isLoggedIn ? 'Go to Dashboard' : hero.secondaryCTA}
         </button>
@@ -59,13 +59,13 @@ export const Hero: React.FC = () => {
           {[1,2,3,4].map(i => (
             <img key={i} src={`https://picsum.photos/seed/${i+40}/100`} className="w-8 h-8 md:w-12 md:h-12 rounded-full border-2 border-slate-50 dark:border-black shadow-sm object-cover" alt="User" />
           ))}
-          <div className="w-8 h-8 md:w-12 md:h-12 rounded-full border-2 border-slate-50 dark:border-black bg-maroon-900 flex items-center justify-center text-[10px] md:text-xs font-bold text-white shadow-sm" style={{ backgroundColor: branding.primaryColor }}>+2k</div>
+          <div className="w-8 h-8 md:w-12 md:h-12 rounded-full border-2 border-slate-50 dark:border-deep-wine bg-gradient-to-br from-burgundy to-dark-maroon flex items-center justify-center text-[10px] md:text-xs font-bold text-champagne shadow-sm">+2k</div>
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
-          <div className="flex text-yellow-600">
+          <div className="flex text-sand-gold">
             {[1,2,3,4,5].map(i => <svg key={i} className="w-4 h-4 md:w-5 md:h-5 fill-current" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>)}
           </div>
-          <span className="text-[9px] md:text-[10px] font-black text-slate-500 dark:text-white/40 uppercase tracking-[0.25em] text-center">Trusted by 2,000+ top creators</span>
+          <span className="text-[9px] md:text-[10px] font-black text-slate-500 dark:text-champagne/50 uppercase tracking-[0.25em] text-center">Trusted by 2,000+ top creators</span>
         </div>
       </div>
     </section>
