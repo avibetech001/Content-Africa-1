@@ -105,10 +105,14 @@ Paystack is integrated for processing African payments (NGN, GHS, ZAR, USD), han
 - **Message Content Moderation**: Client-side detection of phone numbers and emails
   - Warning banner displayed when contact info is detected
   - Encourages keeping communications on-platform
-- **Profile Completion Widget**: Added to creator dashboard sidebar
-  - Progress bar showing profile strength percentage
-  - Calculates based on: name, avatar, social platforms, portfolio, bio, location
-  - Links to settings page to complete missing fields
+- **Enhanced Creator Profile Card**: Comprehensive profile summary in dashboard sidebar
+  - Avatar with name, handle, bio preview, location with flag icon
+  - Languages display with translate icon
+  - Total followers aggregated from all connected platforms
+  - Connected platform badges with icons
+  - Portfolio preview showing up to 3 items with thumbnail/icon
+  - Profile strength indicator with completion percentage
+  - Full edit modal for all profile fields: basic info, bio, languages, social platforms (handle + followers), portfolio items (add/edit/delete)
 - **Improved Activation Flow**: Email activation now shows role-appropriate messaging
   - New users see "Welcome to Content Africa! Let's get your profile set up..." and redirect to onboarding
   - Returning users see "Account Activated! Redirecting to dashboard..."
