@@ -1,7 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import { db } from "./db";
+import { db, withRetry } from "./db";
 import { users, profiles } from "../shared/schema";
 import { eq } from "drizzle-orm";
 import { sendActivationEmail, sendLoginLinkEmail } from "./emailService";
@@ -124,7 +124,9 @@ export function registerEmailAuthRoutes(app: Express): void {
         return res.status(400).json({ message: "Activation token is required" });
       }
 
-      const [user] = await db.select().from(users).where(eq(users.activationToken, token));
+      const [user] = await withRetry(() => 
+        db.select().from(users).where(eq(users.activationToken, token))
+      );
 
       if (!user) {
         return res.status(400).json({ message: "Invalid activation token" });
@@ -134,20 +136,26 @@ export function registerEmailAuthRoutes(app: Express): void {
         return res.status(400).json({ message: "Activation token has expired. Please request a new one." });
       }
 
-      await db.update(users)
-        .set({ 
-          isActivated: true, 
-          activationToken: null, 
-          activationTokenExpires: null,
-          updatedAt: new Date()
-        })
-        .where(eq(users.id, user.id));
+      await withRetry(() => 
+        db.update(users)
+          .set({ 
+            isActivated: true, 
+            activationToken: null, 
+            activationTokenExpires: null,
+            updatedAt: new Date()
+          })
+          .where(eq(users.id, user.id))
+      );
 
-      await db.update(profiles)
-        .set({ emailVerified: true, updatedAt: new Date() })
-        .where(eq(profiles.userId, user.id));
+      await withRetry(() => 
+        db.update(profiles)
+          .set({ emailVerified: true, updatedAt: new Date() })
+          .where(eq(profiles.userId, user.id))
+      );
 
-      const [profile] = await db.select().from(profiles).where(eq(profiles.userId, user.id));
+      const [profile] = await withRetry(() => 
+        db.select().from(profiles).where(eq(profiles.userId, user.id))
+      );
 
       req.session.userId = user.id;
       req.session.user = {
@@ -195,7 +203,9 @@ export function registerEmailAuthRoutes(app: Express): void {
         return res.status(400).json({ message: "Email is required" });
       }
 
-      const [user] = await db.select().from(users).where(eq(users.email, email.toLowerCase()));
+      const [user] = await withRetry(() => 
+        db.select().from(users).where(eq(users.email, email.toLowerCase()))
+      );
 
       if (!user) {
         return res.status(404).json({ message: "No account found with this email. Please sign up first." });
@@ -205,9 +215,11 @@ export function registerEmailAuthRoutes(app: Express): void {
         const activationToken = generateToken();
         const tokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
         
-        await db.update(users)
-          .set({ activationToken, activationTokenExpires: tokenExpires })
-          .where(eq(users.id, user.id));
+        await withRetry(() => 
+          db.update(users)
+            .set({ activationToken, activationTokenExpires: tokenExpires })
+            .where(eq(users.id, user.id))
+        );
         
         await sendActivationEmail(email, activationToken, user.firstName || email);
         
@@ -220,9 +232,11 @@ export function registerEmailAuthRoutes(app: Express): void {
       const loginToken = generateToken();
       const tokenExpires = new Date(Date.now() + 15 * 60 * 1000);
 
-      await db.update(users)
-        .set({ activationToken: loginToken, activationTokenExpires: tokenExpires })
-        .where(eq(users.id, user.id));
+      await withRetry(() => 
+        db.update(users)
+          .set({ activationToken: loginToken, activationTokenExpires: tokenExpires })
+          .where(eq(users.id, user.id))
+      );
 
       await sendLoginLinkEmail(email, loginToken, user.firstName || email);
 
@@ -244,7 +258,9 @@ export function registerEmailAuthRoutes(app: Express): void {
         return res.status(400).json({ message: "Login token is required" });
       }
 
-      const [user] = await db.select().from(users).where(eq(users.activationToken, token));
+      const [user] = await withRetry(() => 
+        db.select().from(users).where(eq(users.activationToken, token))
+      );
 
       if (!user) {
         return res.status(400).json({ message: "Invalid or expired login link" });
@@ -254,11 +270,15 @@ export function registerEmailAuthRoutes(app: Express): void {
         return res.status(400).json({ message: "Login link has expired. Please request a new one." });
       }
 
-      await db.update(users)
-        .set({ activationToken: null, activationTokenExpires: null, updatedAt: new Date() })
-        .where(eq(users.id, user.id));
+      await withRetry(() => 
+        db.update(users)
+          .set({ activationToken: null, activationTokenExpires: null, updatedAt: new Date() })
+          .where(eq(users.id, user.id))
+      );
 
-      const [profile] = await db.select().from(profiles).where(eq(profiles.userId, user.id));
+      const [profile] = await withRetry(() => 
+        db.select().from(profiles).where(eq(profiles.userId, user.id))
+      );
 
       req.session.userId = user.id;
       req.session.user = {
