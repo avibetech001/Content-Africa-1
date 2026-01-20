@@ -108,3 +108,7 @@ Paystack is integrated for processing African payments (NGN, GHS, ZAR, USD), han
   - Progress bar showing profile strength percentage
   - Calculates based on: name, avatar, social platforms, portfolio, bio, location
   - Links to settings page to complete missing fields
+- **Improved Activation Flow**: Email activation now shows role-appropriate messaging
+  - New users see "Welcome to Content Africa! Let's get your profile set up..." and redirect to onboarding
+  - Returning users see "Account Activated! Redirecting to dashboard..."
+  - Tracks onboarded status from API response to display correct messaging
