@@ -154,6 +154,13 @@ export const DashboardPage: React.FC = () => {
   // Enhanced stats
   const [enhancedStats, setEnhancedStats] = useState<any>(null);
 
+  // Profile edit modal state
+  const [showEditProfile, setShowEditProfile] = useState(false);
+  const [editProfileData, setEditProfileData] = useState<any>({});
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profilePlatforms, setProfilePlatforms] = useState<Record<string, any>>({});
+  const [profilePortfolio, setProfilePortfolio] = useState<any[]>([]);
+
   const isBrand = userRole === 'brand';
 
   useEffect(() => {
@@ -173,6 +180,13 @@ export const DashboardPage: React.FC = () => {
               languages: profile.languages || "English",
               specialization: profile.specialization || (isBrand ? "brand" : "influencer")
             });
+            const ext = profile.extendedData || profile.extended_data || {};
+            if (ext.platforms) {
+              setProfilePlatforms(ext.platforms);
+            }
+            if (ext.portfolio) {
+              setProfilePortfolio(ext.portfolio);
+            }
           }
         }
       } catch (err) {
@@ -861,6 +875,91 @@ export const DashboardPage: React.FC = () => {
     } finally {
       setSaving(false);
     }
+  };
+
+  const openEditProfile = () => {
+    setEditProfileData({
+      ...profileData,
+      platforms: { ...profilePlatforms },
+      portfolio: [...profilePortfolio]
+    });
+    setShowEditProfile(true);
+  };
+
+  const handleSaveExtendedProfile = async () => {
+    setSavingProfile(true);
+    try {
+      const response = await fetch('/api/profiles', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: editProfileData.fullName,
+          handle: editProfileData.handle,
+          avatarUrl: editProfileData.avatarUrl,
+          email: editProfileData.email,
+          bio: editProfileData.bio,
+          location: editProfileData.location,
+          languages: editProfileData.languages,
+          specialization: editProfileData.specialization,
+          role: userRole,
+          extendedData: {
+            platforms: editProfileData.platforms || {},
+            portfolio: editProfileData.portfolio || []
+          }
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to save profile');
+      }
+      
+      setProfileData({
+        fullName: editProfileData.fullName,
+        handle: editProfileData.handle,
+        avatarUrl: editProfileData.avatarUrl,
+        email: editProfileData.email,
+        bio: editProfileData.bio,
+        location: editProfileData.location,
+        languages: editProfileData.languages,
+        specialization: editProfileData.specialization
+      });
+      setProfilePlatforms(editProfileData.platforms || {});
+      setProfilePortfolio(editProfileData.portfolio || []);
+      setUserName(editProfileData.fullName?.split(' ')[0] || userName);
+      setUserAvatar(editProfileData.avatarUrl || userAvatar);
+      setShowEditProfile(false);
+    } catch (err: any) {
+      console.error('Save failed:', err);
+      alert('Failed to save profile: ' + (err.message || 'Unknown error'));
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const calculateProfileScore = () => {
+    let score = 0;
+    if (profileData.fullName) score += 15;
+    if (profileData.avatarUrl && profileData.avatarUrl !== '/default-avatar.png') score += 15;
+    if (Object.keys(profilePlatforms).length > 0) score += 25;
+    if (profilePortfolio.length > 0) score += 20;
+    if (profileData.bio) score += 15;
+    if (profileData.location) score += 10;
+    return score;
+  };
+
+  const getTotalFollowers = () => {
+    let total = 0;
+    Object.values(profilePlatforms).forEach((p: any) => {
+      total += parseInt(p.followers || '0');
+    });
+    return total;
+  };
+
+  const formatFollowers = (count: number) => {
+    if (count >= 1000000) return (count / 1000000).toFixed(1) + 'M';
+    if (count >= 1000) return (count / 1000).toFixed(1) + 'K';
+    return count.toString();
   };
 
   const renderContent = () => {
@@ -3608,41 +3707,107 @@ export const DashboardPage: React.FC = () => {
           )}
           
           {!isBrand && (
-            <div className="mt-6 mx-2 p-4 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 dark:from-primary/20 dark:to-primary/10 dark:border-primary/30">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold text-slate-700 dark:text-white">Profile Strength</span>
-                <span className="text-xs font-bold text-primary">{(() => {
-                  let score = 0;
-                  if (userName) score += 20;
-                  if (userAvatar && userAvatar !== '/default-avatar.png') score += 15;
-                  if ((profileExt as any)?.platforms && Object.keys((profileExt as any).platforms).length > 0) score += 25;
-                  if ((profileExt as any)?.portfolio && (profileExt as any).portfolio.length > 0) score += 20;
-                  if ((profileExt as any)?.bio) score += 10;
-                  if ((profileExt as any)?.location) score += 10;
-                  return score;
-                })()}%</span>
+            <div className="mt-6 mx-2 p-4 rounded-xl bg-gradient-to-br from-slate-50 to-white dark:from-[#1a1a1a] dark:to-[#141414] border border-slate-200 dark:border-white/10 shadow-sm">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="relative">
+                  <div className="size-12 rounded-xl ring-2 ring-primary/30 bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center overflow-hidden">
+                    {profileData.avatarUrl && profileData.avatarUrl !== '/default-avatar.png' ? (
+                      <img src={profileData.avatarUrl} className="w-full h-full object-cover" alt="Avatar" />
+                    ) : (
+                      <span className="text-white font-bold text-lg">{profileData.fullName?.charAt(0)?.toUpperCase() || 'U'}</span>
+                    )}
+                  </div>
+                  {calculateProfileScore() === 100 && (
+                    <span className="absolute -bottom-1 -right-1 size-5 bg-emerald-500 rounded-full flex items-center justify-center border-2 border-white dark:border-[#141414]">
+                      <span className="material-symbols-outlined text-white text-xs">check</span>
+                    </span>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{profileData.fullName || 'Your Name'}</p>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 truncate">{profileData.handle || '@handle'}</p>
+                </div>
               </div>
-              <div className="w-full h-2 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-gradient-to-r from-primary to-orange-500 rounded-full transition-all duration-500"
-                  style={{ width: `${(() => {
-                    let score = 0;
-                    if (userName) score += 20;
-                    if (userAvatar && userAvatar !== '/default-avatar.png') score += 15;
-                    if ((profileExt as any)?.platforms && Object.keys((profileExt as any).platforms).length > 0) score += 25;
-                    if ((profileExt as any)?.portfolio && (profileExt as any).portfolio.length > 0) score += 20;
-                    if ((profileExt as any)?.bio) score += 10;
-                    if ((profileExt as any)?.location) score += 10;
-                    return score;
-                  })()}%` }}
-                ></div>
+
+              <div className="space-y-2 mb-4">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-500 dark:text-zinc-500">Profile Strength</span>
+                  <span className="font-bold text-primary">{calculateProfileScore()}%</span>
+                </div>
+                <div className="w-full h-1.5 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-gradient-to-r from-primary to-orange-500 rounded-full transition-all duration-500"
+                    style={{ width: `${calculateProfileScore()}%` }}
+                  ></div>
+                </div>
               </div>
+
+              {profileData.bio && (
+                <p className="text-xs text-slate-600 dark:text-zinc-400 line-clamp-2 mb-3">{profileData.bio}</p>
+              )}
+
+              <div className="flex flex-wrap gap-1.5 mb-3">
+                {profileData.location && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-[10px] text-slate-600 dark:text-zinc-400">
+                    <span className="material-symbols-outlined text-xs">location_on</span>
+                    {profileData.location}
+                  </span>
+                )}
+                {profileData.languages && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-[10px] text-slate-600 dark:text-zinc-400">
+                    <span className="material-symbols-outlined text-xs">translate</span>
+                    {profileData.languages}
+                  </span>
+                )}
+                {Object.keys(profilePlatforms).length > 0 && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-[10px] text-primary font-medium">
+                    {formatFollowers(getTotalFollowers())} followers
+                  </span>
+                )}
+              </div>
+
+              {Object.keys(profilePlatforms).length > 0 && (
+                <div className="flex gap-1.5 mb-3">
+                  {Object.entries(profilePlatforms).slice(0, 4).map(([platform, data]: [string, any]) => (
+                    <div key={platform} className="flex items-center justify-center size-7 rounded-lg bg-slate-100 dark:bg-white/5" title={`${platform}: ${data.followers || 0} followers`}>
+                      <span className="text-xs">
+                        {platform === 'instagram' ? '📸' : platform === 'tiktok' ? '🎵' : platform === 'youtube' ? '▶️' : '🐦'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {profilePortfolio.length > 0 && (
+                <div className="mb-4">
+                  <p className="text-[10px] font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider mb-2">Portfolio</p>
+                  <div className="flex gap-1">
+                    {profilePortfolio.slice(0, 3).map((item: any, i: number) => (
+                      <div key={i} className="flex-1 h-12 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center overflow-hidden">
+                        {item.imageUrl ? (
+                          <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="material-symbols-outlined text-slate-400 dark:text-zinc-600 text-sm">
+                            {item.type === 'video' ? 'play_circle' : 'link'}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                    {profilePortfolio.length > 3 && (
+                      <div className="w-12 h-12 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center">
+                        <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-500">+{profilePortfolio.length - 3}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <button 
-                onClick={() => { setDashboardTab('settings'); setIsSidebarOpen(false); }}
-                className="mt-3 text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+                onClick={openEditProfile}
+                className="w-full py-2 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold transition-all flex items-center justify-center gap-1.5"
               >
-                <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                Complete your profile
+                <span className="material-symbols-outlined text-sm">edit</span>
+                Edit Profile
               </button>
             </div>
           )}
@@ -3950,6 +4115,282 @@ export const DashboardPage: React.FC = () => {
                   <>
                     <span className="material-symbols-outlined text-lg">rocket_launch</span>
                     Launch Campaign
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Profile Modal */}
+      {showEditProfile && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in overflow-y-auto">
+          <div className="bg-white dark:bg-[#1E1E1E] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-slate-200 dark:border-[#333] shadow-2xl">
+            <div className="sticky top-0 bg-white dark:bg-[#1E1E1E] p-6 border-b border-slate-200 dark:border-[#333] flex items-center justify-between z-10">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white">Edit Profile</h2>
+                <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1">Update your profile information</p>
+              </div>
+              <button 
+                onClick={() => setShowEditProfile(false)}
+                className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 transition-all"
+              >
+                <span className="material-symbols-outlined text-slate-500 dark:text-zinc-400">close</span>
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              {/* Avatar Section */}
+              <div className="flex items-center gap-4">
+                <div className="size-20 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center overflow-hidden ring-2 ring-primary/30">
+                  {editProfileData.avatarUrl && editProfileData.avatarUrl !== '/default-avatar.png' ? (
+                    <img src={editProfileData.avatarUrl} className="w-full h-full object-cover" alt="Avatar" />
+                  ) : (
+                    <span className="text-white font-bold text-2xl">{editProfileData.fullName?.charAt(0)?.toUpperCase() || 'U'}</span>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <label className="block text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider mb-2">Avatar URL</label>
+                  <input 
+                    type="text" 
+                    value={editProfileData.avatarUrl || ''}
+                    onChange={(e) => setEditProfileData({ ...editProfileData, avatarUrl: e.target.value })}
+                    placeholder="https://example.com/your-photo.jpg"
+                    className="w-full bg-slate-50 dark:bg-[#121212] border border-slate-200 dark:border-[#333] rounded-xl px-4 py-3 text-slate-900 dark:text-white text-sm focus:border-primary outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              {/* Basic Info */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider mb-2">Full Name</label>
+                  <input 
+                    type="text"
+                    value={editProfileData.fullName || ''}
+                    onChange={(e) => setEditProfileData({ ...editProfileData, fullName: e.target.value })}
+                    className="w-full bg-slate-50 dark:bg-[#121212] border border-slate-200 dark:border-[#333] rounded-xl px-4 py-3 text-slate-900 dark:text-white text-sm focus:border-primary outline-none transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider mb-2">Handle</label>
+                  <input 
+                    type="text"
+                    value={editProfileData.handle || ''}
+                    onChange={(e) => setEditProfileData({ ...editProfileData, handle: e.target.value })}
+                    className="w-full bg-slate-50 dark:bg-[#121212] border border-slate-200 dark:border-[#333] rounded-xl px-4 py-3 text-slate-900 dark:text-white text-sm focus:border-primary outline-none transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider mb-2">Email</label>
+                  <input 
+                    type="email"
+                    value={editProfileData.email || ''}
+                    onChange={(e) => setEditProfileData({ ...editProfileData, email: e.target.value })}
+                    className="w-full bg-slate-50 dark:bg-[#121212] border border-slate-200 dark:border-[#333] rounded-xl px-4 py-3 text-slate-900 dark:text-white text-sm focus:border-primary outline-none transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider mb-2">Location</label>
+                  <select
+                    value={editProfileData.location || 'Nigeria'}
+                    onChange={(e) => setEditProfileData({ ...editProfileData, location: e.target.value })}
+                    className="w-full bg-slate-50 dark:bg-[#121212] border border-slate-200 dark:border-[#333] rounded-xl px-4 py-3 text-slate-900 dark:text-white text-sm focus:border-primary outline-none transition-all"
+                  >
+                    <option value="Nigeria">Nigeria</option>
+                    <option value="Kenya">Kenya</option>
+                    <option value="South Africa">South Africa</option>
+                    <option value="Ghana">Ghana</option>
+                    <option value="Botswana">Botswana</option>
+                    <option value="Uganda">Uganda</option>
+                    <option value="Algeria">Algeria</option>
+                    <option value="Morocco">Morocco</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Bio */}
+              <div>
+                <label className="block text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider mb-2">Bio</label>
+                <textarea 
+                  value={editProfileData.bio || ''}
+                  onChange={(e) => setEditProfileData({ ...editProfileData, bio: e.target.value })}
+                  rows={3}
+                  placeholder="Tell brands about yourself..."
+                  className="w-full bg-slate-50 dark:bg-[#121212] border border-slate-200 dark:border-[#333] rounded-xl px-4 py-3 text-slate-900 dark:text-white text-sm focus:border-primary outline-none transition-all resize-none"
+                />
+              </div>
+
+              {/* Languages */}
+              <div>
+                <label className="block text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider mb-2">Languages</label>
+                <input 
+                  type="text"
+                  value={editProfileData.languages || ''}
+                  onChange={(e) => setEditProfileData({ ...editProfileData, languages: e.target.value })}
+                  placeholder="English, French, Swahili..."
+                  className="w-full bg-slate-50 dark:bg-[#121212] border border-slate-200 dark:border-[#333] rounded-xl px-4 py-3 text-slate-900 dark:text-white text-sm focus:border-primary outline-none transition-all"
+                />
+              </div>
+
+              {/* Social Platforms */}
+              <div>
+                <label className="block text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider mb-3">Connected Platforms</label>
+                <div className="space-y-3">
+                  {['instagram', 'tiktok', 'youtube', 'twitter'].map(platform => {
+                    const platformData = editProfileData.platforms?.[platform] || {};
+                    const hasData = platformData.handle || platformData.followers;
+                    return (
+                      <div key={platform} className={`p-4 rounded-xl border ${hasData ? 'border-primary/30 bg-primary/5' : 'border-slate-200 dark:border-[#333] bg-slate-50 dark:bg-[#121212]'} transition-all`}>
+                        <div className="flex items-center gap-3 mb-3">
+                          <span className="text-lg">
+                            {platform === 'instagram' ? '📸' : platform === 'tiktok' ? '🎵' : platform === 'youtube' ? '▶️' : '🐦'}
+                          </span>
+                          <span className="text-sm font-bold text-slate-900 dark:text-white capitalize">{platform}</span>
+                          {platformData.verified && (
+                            <span className="ml-auto px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold">Verified</span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <input 
+                            type="text"
+                            value={platformData.handle || ''}
+                            onChange={(e) => setEditProfileData({ 
+                              ...editProfileData, 
+                              platforms: { 
+                                ...editProfileData.platforms, 
+                                [platform]: { ...platformData, handle: e.target.value }
+                              }
+                            })}
+                            placeholder="@username"
+                            className="bg-white dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#444] rounded-lg px-3 py-2 text-slate-900 dark:text-white text-sm focus:border-primary outline-none transition-all"
+                          />
+                          <input 
+                            type="text"
+                            value={platformData.followers || ''}
+                            onChange={(e) => setEditProfileData({ 
+                              ...editProfileData, 
+                              platforms: { 
+                                ...editProfileData.platforms, 
+                                [platform]: { ...platformData, followers: e.target.value }
+                              }
+                            })}
+                            placeholder="Followers"
+                            className="bg-white dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#444] rounded-lg px-3 py-2 text-slate-900 dark:text-white text-sm focus:border-primary outline-none transition-all"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Portfolio Section */}
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <label className="block text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">Portfolio Items</label>
+                  <button
+                    type="button"
+                    onClick={() => setEditProfileData({
+                      ...editProfileData,
+                      portfolio: [...(editProfileData.portfolio || []), { title: '', link: '', type: 'link', description: '' }]
+                    })}
+                    className="text-xs text-primary font-bold flex items-center gap-1 hover:underline"
+                  >
+                    <span className="material-symbols-outlined text-sm">add</span>
+                    Add Item
+                  </button>
+                </div>
+                <div className="space-y-3">
+                  {(editProfileData.portfolio || []).map((item: any, index: number) => (
+                    <div key={index} className="p-4 rounded-xl border border-slate-200 dark:border-[#333] bg-slate-50 dark:bg-[#121212]">
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-sm font-bold text-slate-900 dark:text-white">Item {index + 1}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const newPortfolio = [...editProfileData.portfolio];
+                            newPortfolio.splice(index, 1);
+                            setEditProfileData({ ...editProfileData, portfolio: newPortfolio });
+                          }}
+                          className="text-rose-500 hover:text-rose-600 p-1"
+                        >
+                          <span className="material-symbols-outlined text-sm">delete</span>
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 mb-3">
+                        <input 
+                          type="text"
+                          value={item.title || ''}
+                          onChange={(e) => {
+                            const newPortfolio = [...editProfileData.portfolio];
+                            newPortfolio[index] = { ...newPortfolio[index], title: e.target.value };
+                            setEditProfileData({ ...editProfileData, portfolio: newPortfolio });
+                          }}
+                          placeholder="Title"
+                          className="bg-white dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#444] rounded-lg px-3 py-2 text-slate-900 dark:text-white text-sm focus:border-primary outline-none transition-all"
+                        />
+                        <select
+                          value={item.type || 'link'}
+                          onChange={(e) => {
+                            const newPortfolio = [...editProfileData.portfolio];
+                            newPortfolio[index] = { ...newPortfolio[index], type: e.target.value };
+                            setEditProfileData({ ...editProfileData, portfolio: newPortfolio });
+                          }}
+                          className="bg-white dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#444] rounded-lg px-3 py-2 text-slate-900 dark:text-white text-sm focus:border-primary outline-none transition-all"
+                        >
+                          <option value="link">Link</option>
+                          <option value="video">Video</option>
+                          <option value="image">Image</option>
+                        </select>
+                      </div>
+                      <input 
+                        type="text"
+                        value={item.link || ''}
+                        onChange={(e) => {
+                          const newPortfolio = [...editProfileData.portfolio];
+                          newPortfolio[index] = { ...newPortfolio[index], link: e.target.value };
+                          setEditProfileData({ ...editProfileData, portfolio: newPortfolio });
+                        }}
+                        placeholder="URL (https://...)"
+                        className="w-full bg-white dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#444] rounded-lg px-3 py-2 text-slate-900 dark:text-white text-sm focus:border-primary outline-none transition-all"
+                      />
+                    </div>
+                  ))}
+                  {(!editProfileData.portfolio || editProfileData.portfolio.length === 0) && (
+                    <div className="p-6 rounded-xl border border-dashed border-slate-300 dark:border-[#444] text-center">
+                      <span className="material-symbols-outlined text-3xl text-slate-300 dark:text-zinc-700 mb-2 block">photo_library</span>
+                      <p className="text-sm text-slate-500 dark:text-zinc-500">No portfolio items yet</p>
+                      <p className="text-xs text-slate-400 dark:text-zinc-600 mt-1">Add links to your best work</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="sticky bottom-0 bg-white dark:bg-[#1E1E1E] p-6 border-t border-slate-200 dark:border-[#333] flex justify-end gap-3">
+              <button 
+                onClick={() => setShowEditProfile(false)}
+                className="px-6 py-3 rounded-xl border border-slate-200 dark:border-[#333] text-slate-600 dark:text-zinc-400 font-bold text-sm hover:bg-slate-50 dark:hover:bg-white/5 transition-all"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={handleSaveExtendedProfile}
+                disabled={savingProfile}
+                className="px-6 py-3 rounded-xl bg-primary text-white font-bold text-sm hover:bg-primary/90 transition-all disabled:opacity-50 flex items-center gap-2"
+              >
+                {savingProfile ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <span className="material-symbols-outlined text-lg">check</span>
+                    Save Changes
                   </>
                 )}
               </button>
