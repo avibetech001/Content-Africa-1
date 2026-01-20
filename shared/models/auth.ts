@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, jsonb, pgTable, timestamp, varchar } from "drizzle-orm/pg-core";
+import { index, jsonb, pgTable, timestamp, varchar, boolean } from "drizzle-orm/pg-core";
 
 export const sessions = pgTable(
   "sessions",
@@ -19,6 +19,10 @@ export const users = pgTable("users", {
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   authProvider: varchar("auth_provider").default("email"),
+  isActivated: boolean("is_activated").default(false),
+  activationToken: varchar("activation_token"),
+  activationTokenExpires: timestamp("activation_token_expires"),
+  country: varchar("country"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
