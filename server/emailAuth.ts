@@ -5,7 +5,7 @@ import { OAuth2Client } from "google-auth-library";
 import { db, withRetry } from "./db";
 import { users, profiles } from "../shared/schema";
 import { eq } from "drizzle-orm";
-import { sendActivationEmail, sendLoginLinkEmail } from "./emailService";
+import { sendWelcomeEmail, sendActivationEmail, sendLoginLinkEmail } from "./emailService";
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -61,65 +61,75 @@ export function registerEmailAuthRoutes(app: Express): void {
         });
       }
 
-      const [existingUser] = await db.select().from(users).where(eq(users.email, email.toLowerCase()));
+      const [existingUser] = await withRetry(() => 
+        db.select().from(users).where(eq(users.email, email.toLowerCase()))
+      );
       if (existingUser) {
-        if (existingUser.isActivated) {
-          return res.status(409).json({ message: "An account with this email already exists" });
-        }
-        const activationToken = generateToken();
-        const tokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
-        const hashedPassword = await bcrypt.hash(password, 12);
-        
-        await db.update(users)
-          .set({ 
-            activationToken, 
-            activationTokenExpires: tokenExpires,
-            password: hashedPassword,
-            firstName: fullName?.split(" ")[0] || existingUser.firstName,
-            lastName: fullName?.split(" ").slice(1).join(" ") || existingUser.lastName,
-            country
-          })
-          .where(eq(users.id, existingUser.id));
-        
-        await sendActivationEmail(email, activationToken, fullName || email);
-        
-        return res.json({
-          message: "Activation email sent. Please check your inbox.",
-          requiresActivation: true
-        });
+        return res.status(409).json({ message: "An account with this email already exists" });
       }
 
-      const activationToken = generateToken();
-      const tokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
       const hashedPassword = await bcrypt.hash(password, 12);
 
-      const [newUser] = await db.insert(users).values({
-        email: email.toLowerCase(),
-        password: hashedPassword,
-        firstName: fullName?.split(" ")[0] || "",
-        lastName: fullName?.split(" ").slice(1).join(" ") || "",
-        authProvider: "email",
-        isActivated: false,
-        activationToken,
-        activationTokenExpires: tokenExpires,
-        country
-      }).returning();
+      const [newUser] = await withRetry(() => 
+        db.insert(users).values({
+          email: email.toLowerCase(),
+          password: hashedPassword,
+          firstName: fullName?.split(" ")[0] || "",
+          lastName: fullName?.split(" ").slice(1).join(" ") || "",
+          authProvider: "email",
+          isActivated: true,
+          country
+        }).returning()
+      );
 
-      const [newProfile] = await db.insert(profiles).values({
+      const [newProfile] = await withRetry(() => 
+        db.insert(profiles).values({
+          id: newUser.id,
+          userId: newUser.id,
+          email: email.toLowerCase(),
+          fullName: fullName || "",
+          role: role || "creator",
+          location: country || "",
+          onboarded: false,
+          emailVerified: true,
+        }).returning()
+      );
+
+      // Send welcome email (don't wait for it)
+      sendWelcomeEmail(email, fullName || email, role || "creator").catch(console.error);
+
+      // Auto-login the user
+      req.session.userId = newUser.id;
+      req.session.user = {
         id: newUser.id,
-        userId: newUser.id,
-        email: email.toLowerCase(),
-        fullName: fullName || "",
-        role: role || "creator",
-        location: country || "",
-        onboarded: false,
-      }).returning();
+        email: newUser.email!,
+        firstName: newUser.firstName || undefined,
+        lastName: newUser.lastName || undefined,
+        isActivated: true,
+        role: newProfile.role,
+        claims: {
+          sub: newUser.id,
+          email: newUser.email!,
+        },
+      };
 
-      await sendActivationEmail(email, activationToken, fullName || email);
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
 
       res.json({
-        message: "Account created. Please check your email to verify your account.",
-        requiresActivation: true
+        message: "Account created successfully!",
+        user: {
+          id: newUser.id,
+          email: newUser.email,
+          firstName: newUser.firstName,
+          lastName: newUser.lastName,
+          isActivated: true
+        },
+        profile: newProfile
       });
     } catch (error) {
       console.error("Registration error:", error);

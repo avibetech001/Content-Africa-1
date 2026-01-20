@@ -39,6 +39,64 @@ async function getUncachableSendGridClient() {
   };
 }
 
+export async function sendWelcomeEmail(toEmail: string, userName: string, role: string): Promise<boolean> {
+  try {
+    const { client, fromEmail } = await getUncachableSendGridClient();
+    
+    const baseUrl = process.env.REPLIT_DEV_DOMAIN 
+      ? `https://${process.env.REPLIT_DEV_DOMAIN}`
+      : process.env.REPLIT_DEPLOYMENT_URL 
+      ? `https://${process.env.REPLIT_DEPLOYMENT_URL}`
+      : 'http://localhost:5000';
+    
+    const roleMessage = role === 'brand' 
+      ? 'You can now discover and connect with top African creators for your campaigns.'
+      : 'You can now create your profile, showcase your work, and connect with brands.';
+    
+    const msg = {
+      to: toEmail,
+      from: fromEmail,
+      subject: 'Welcome to Content Africa!',
+      text: `Hi ${userName},\n\nWelcome to Content Africa! Your account has been created successfully.\n\n${roleMessage}\n\nLog in now at ${baseUrl} to get started.\n\nBest regards,\nThe Content Africa Team`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        </head>
+        <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #1a1a1a; margin: 0; padding: 40px 20px;">
+          <div style="max-width: 600px; margin: 0 auto; background: linear-gradient(135deg, #2d1f1f 0%, #1a1a1a 100%); border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);">
+            <div style="padding: 40px; text-align: center; background: linear-gradient(135deg, #722F37 0%, #4A1C24 100%);">
+              <h1 style="color: #F5E6D3; margin: 0; font-size: 28px; font-weight: bold;">Content Africa</h1>
+              <p style="color: rgba(245,230,211,0.8); margin: 8px 0 0 0; font-size: 14px;">The Heart of African Influence</p>
+            </div>
+            <div style="padding: 40px;">
+              <h2 style="color: #ffffff; margin: 0 0 16px 0; font-size: 24px;">Welcome, ${userName}!</h2>
+              <p style="color: rgba(255,255,255,0.7); line-height: 1.6; margin: 0 0 24px 0;">Your Content Africa account has been created successfully!</p>
+              <p style="color: rgba(255,255,255,0.7); line-height: 1.6; margin: 0 0 24px 0;">${roleMessage}</p>
+              <div style="text-align: center; margin: 32px 0;">
+                <a href="${baseUrl}" style="display: inline-block; background: linear-gradient(135deg, #722F37 0%, #4A1C24 100%); color: #F5E6D3; text-decoration: none; padding: 16px 40px; border-radius: 12px; font-weight: bold; font-size: 16px;">Log In Now</a>
+              </div>
+            </div>
+            <div style="padding: 24px 40px; background: rgba(0,0,0,0.3); text-align: center;">
+              <p style="color: rgba(255,255,255,0.4); font-size: 12px; margin: 0;">© 2026 Content Africa. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `
+    };
+
+    await client.send(msg);
+    console.log('Welcome email sent to:', toEmail);
+    return true;
+  } catch (error) {
+    console.error('Failed to send welcome email:', error);
+    return false;
+  }
+}
+
 export async function sendActivationEmail(toEmail: string, activationToken: string, userName: string): Promise<boolean> {
   try {
     const { client, fromEmail } = await getUncachableSendGridClient();

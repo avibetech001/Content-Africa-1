@@ -204,8 +204,14 @@ export const AuthPage: React.FC = () => {
         return;
       }
 
-      setMessage(data.message);
-      setStep('check-email');
+      // Account created and auto-logged in - redirect to dashboard/onboarding
+      if (data.profile?.role === 'brand') {
+        setIsDark?.(false);
+      } else {
+        setIsDark?.(true);
+      }
+      sessionStorage.setItem('just_authenticated', 'true');
+      window.location.reload();
     } catch (err) {
       setError('Something went wrong. Please try again.');
     } finally {
