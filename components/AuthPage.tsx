@@ -9,8 +9,8 @@ const ALLOWED_COUNTRIES = [
 type AuthStep = 'choose' | 'signup' | 'login' | 'check-email' | 'activating' | 'activated';
 
 export const AuthPage: React.FC = () => {
-  const { setView, setUserRole, setIsDark } = useContext(ThemeContext);
-  const [step, setStep] = useState<AuthStep>('choose');
+  const { setView, setUserRole, setIsDark, authMode } = useContext(ThemeContext);
+  const [step, setStep] = useState<AuthStep>(authMode === 'signup' ? 'signup' : authMode === 'login' ? 'login' : 'choose');
   const [role, setRole] = useState<'creator' | 'brand'>('creator');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -40,12 +40,13 @@ export const AuthPage: React.FC = () => {
 
   // Initialize Google Sign In
   useEffect(() => {
-    const initGoogle = () => {
+    const initAndRenderGoogle = () => {
       if (!(window as any).google) return;
       
       const google = (window as any).google;
       const clientId = '616064802232-8hmef4ckpk7d91pe28cc9dvl3qf5rvnd.apps.googleusercontent.com';
       
+      // Always initialize to ensure callback is registered
       google.accounts.id.initialize({
         client_id: clientId,
         callback: (response: any) => {
@@ -53,27 +54,29 @@ export const AuthPage: React.FC = () => {
         },
       });
 
-      // Render buttons for signup and login
-      const signupButton = document.getElementById('google-signin-button-signup');
-      const loginButton = document.getElementById('google-signin-button-login');
-      
-      if (signupButton) {
-        google.accounts.id.renderButton(signupButton, {
-          theme: 'outline',
-          size: 'large',
-          width: signupButton.offsetWidth,
-          text: 'continue_with',
-        });
-      }
-      
-      if (loginButton) {
-        google.accounts.id.renderButton(loginButton, {
-          theme: 'outline',
-          size: 'large',
-          width: loginButton.offsetWidth,
-          text: 'signin_with',
-        });
-      }
+      // Small delay to ensure DOM elements exist after step change
+      setTimeout(() => {
+        const signupButton = document.getElementById('google-signin-button-signup');
+        const loginButton = document.getElementById('google-signin-button-login');
+        
+        if (signupButton && signupButton.childNodes.length === 0) {
+          google.accounts.id.renderButton(signupButton, {
+            theme: 'outline',
+            size: 'large',
+            width: 320,
+            text: 'continue_with',
+          });
+        }
+        
+        if (loginButton && loginButton.childNodes.length === 0) {
+          google.accounts.id.renderButton(loginButton, {
+            theme: 'outline',
+            size: 'large',
+            width: 320,
+            text: 'signin_with',
+          });
+        }
+      }, 100);
     };
 
     // Load Google script if not already loaded
@@ -82,10 +85,11 @@ export const AuthPage: React.FC = () => {
       script.src = 'https://accounts.google.com/gsi/client';
       script.async = true;
       script.defer = true;
-      script.onload = initGoogle;
+      script.onload = initAndRenderGoogle;
       document.head.appendChild(script);
     } else {
-      initGoogle();
+      // Script already loaded - still need to initialize and render
+      initAndRenderGoogle();
     }
   }, [step]);
 
@@ -739,7 +743,7 @@ export const AuthPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div id="google-signin-button-signup" className="w-full"></div>
+                <div id="google-signin-button-signup" className="w-full min-h-[44px] flex items-center justify-center"></div>
               </form>
 
               <p className="text-center text-sm text-slate-500 dark:text-zinc-500 mt-6">
@@ -814,7 +818,7 @@ export const AuthPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div id="google-signin-button-login" className="w-full"></div>
+                <div id="google-signin-button-login" className="w-full min-h-[44px] flex items-center justify-center"></div>
               </form>
 
               <p className="text-center text-sm text-slate-500 dark:text-zinc-500 mt-6">
