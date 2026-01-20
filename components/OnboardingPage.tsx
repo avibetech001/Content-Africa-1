@@ -85,6 +85,9 @@ export const OnboardingPage: React.FC = () => {
   });
 
   const [phylloConfig, setPhylloConfig] = useState<{ configured: boolean; environment: string } | null>(null);
+  const [phylloUserId, setPhylloUserId] = useState<string | null>(null);
+  const [phylloConnecting, setPhylloConnecting] = useState(false);
+  const [connectedPlatforms, setConnectedPlatforms] = useState<string[]>([]);
 
   useEffect(() => {
     fetch('/api/phyllo/config')
@@ -92,6 +95,144 @@ export const OnboardingPage: React.FC = () => {
       .then(data => setPhylloConfig(data))
       .catch(() => setPhylloConfig({ configured: false, environment: 'sandbox' }));
   }, []);
+
+  const openPhylloConnect = async (workPlatformId?: string) => {
+    if (!phylloConfig?.configured) {
+      console.log('Phyllo not configured, using manual entry');
+      return;
+    }
+
+    setPhylloConnecting(true);
+
+    try {
+      const response = await fetch('/api/phyllo/create-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ name: creatorData.fullName || 'Creator' })
+      });
+
+      if (!response.ok) {
+        setPhylloConnecting(false);
+        return;
+      }
+
+      const { userId, token, environment } = await response.json();
+      setPhylloUserId(userId);
+
+      const PhylloConnect = (window as any).PhylloConnect;
+      if (!PhylloConnect) {
+        console.error('PhylloConnect SDK not loaded');
+        setPhylloConnecting(false);
+        return;
+      }
+
+      const config: any = {
+        clientDisplayName: 'Content Africa',
+        environment: environment || 'sandbox',
+        userId: userId,
+        token: token,
+        redirect: false,
+      };
+
+      if (workPlatformId) {
+        config.workPlatformId = workPlatformId;
+      }
+
+      const phylloConnect = PhylloConnect.initialize(config);
+
+      phylloConnect.on('accountConnected', async (accountId: string, workPlatformId: string, userId: string) => {
+        console.log('Account connected:', accountId, workPlatformId);
+        await fetchPhylloProfiles(userId);
+        setPhylloConnecting(false);
+      });
+
+      phylloConnect.on('accountDisconnected', (accountId: string, workPlatformId: string, userId: string) => {
+        console.log('Account disconnected:', accountId);
+      });
+
+      phylloConnect.on('tokenExpired', (userId: string) => {
+        console.log('Token expired for user:', userId);
+        setPhylloConnecting(false);
+      });
+
+      phylloConnect.on('exit', (reason: string, userId: string) => {
+        console.log('Phyllo exit:', reason);
+        setPhylloConnecting(false);
+      });
+
+      phylloConnect.open();
+    } catch (error) {
+      console.error('Failed to open Phyllo Connect:', error);
+      setPhylloConnecting(false);
+    }
+  };
+
+  const fetchPhylloProfiles = async (userId: string) => {
+    try {
+      const response = await fetch(`/api/phyllo/profiles?phylloUserId=${userId}`, {
+        credentials: 'include'
+      });
+
+      if (!response.ok) return;
+
+      const profiles = await response.json();
+      
+      const newPlatformDetails: Record<string, PlatformData> = { ...creatorData.platformDetails };
+      const newSelectedPlatforms: string[] = [...creatorData.selectedPlatforms];
+      const connected: string[] = [];
+
+      for (const profile of profiles) {
+        const platformId = profile.platform?.toLowerCase();
+        if (!platformId) continue;
+
+        connected.push(platformId);
+        
+        if (!newSelectedPlatforms.includes(platformId)) {
+          newSelectedPlatforms.push(platformId);
+        }
+
+        const followers = profile.followers || 0;
+        const engagement = followers > 0 ? ((profile.avgLikes || 0) / followers * 100).toFixed(2) : '0';
+
+        newPlatformDetails[platformId] = {
+          handle: profile.username || '',
+          followers: followers.toString(),
+          avgLikes: (profile.avgLikes || 0).toString(),
+          engagement: engagement,
+          verified: true,
+          fetching: false
+        };
+
+        if (profile.id) {
+          try {
+            const engagementRes = await fetch(`/api/phyllo/engagement/${profile.id}`, {
+              credentials: 'include'
+            });
+            if (engagementRes.ok) {
+              const engData = await engagementRes.json();
+              if (engData.avgLikes) {
+                newPlatformDetails[platformId].avgLikes = engData.avgLikes.toString();
+                const engRate = followers > 0 ? (engData.avgLikes / followers * 100).toFixed(2) : '0';
+                newPlatformDetails[platformId].engagement = engRate;
+              }
+            }
+          } catch (e) {
+            console.log('Could not fetch engagement for', platformId);
+          }
+        }
+      }
+
+      setConnectedPlatforms(connected);
+      setCreatorData(prev => ({
+        ...prev,
+        selectedPlatforms: newSelectedPlatforms,
+        platformDetails: newPlatformDetails
+      }));
+    } catch (error) {
+      console.error('Failed to fetch Phyllo profiles:', error);
+    }
+  };
 
   useEffect(() => {
     const checkAdminCode = async () => {
@@ -509,7 +650,52 @@ export const OnboardingPage: React.FC = () => {
               {step === 2 && (
                 <div className="bg-white dark:bg-zinc-900/50 rounded-3xl p-8 border border-slate-200 dark:border-zinc-800">
                   <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Connect Your Social Media</h2>
-                  <p className="text-slate-500 dark:text-zinc-500 mb-8">Add your social accounts to showcase your reach. We'll automatically fetch your stats.</p>
+                  <p className="text-slate-500 dark:text-zinc-500 mb-6">Add your social accounts to showcase your reach. Connect via OAuth for verified stats or enter manually.</p>
+
+                  {phylloConfig?.configured && (
+                    <div className="mb-8 p-5 rounded-2xl bg-gradient-to-r from-primary/10 to-orange-500/10 border border-primary/20">
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                        <div className="flex-1">
+                          <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <span className="material-symbols-outlined text-primary">verified</span>
+                            Auto-Connect Your Accounts
+                          </h3>
+                          <p className="text-sm text-slate-600 dark:text-zinc-400 mt-1">
+                            Securely connect via OAuth to auto-fetch verified follower counts and engagement stats.
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => openPhylloConnect()}
+                          disabled={phylloConnecting}
+                          className="px-6 py-3 rounded-xl bg-primary text-white font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all flex items-center gap-2 shrink-0"
+                        >
+                          {phylloConnecting ? (
+                            <>
+                              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                              Connecting...
+                            </>
+                          ) : (
+                            <>
+                              <span className="material-symbols-outlined text-sm">link</span>
+                              Connect Accounts
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      {connectedPlatforms.length > 0 && (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {connectedPlatforms.map(p => (
+                            <span key={p} className="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 text-xs font-bold flex items-center gap-1">
+                              <span className="material-symbols-outlined text-xs">check_circle</span>
+                              {p.charAt(0).toUpperCase() + p.slice(1)} connected
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <p className="text-xs text-slate-500 dark:text-zinc-500 mb-4 font-medium uppercase tracking-wide">Or select platforms to add manually:</p>
 
                   <div className="grid grid-cols-2 gap-4 mb-8">
                     {PLATFORMS.map(platform => (
@@ -518,13 +704,18 @@ export const OnboardingPage: React.FC = () => {
                         onClick={() => togglePlatform(platform.id)}
                         className={`p-4 rounded-2xl border-2 transition-all text-left ${
                           creatorData.selectedPlatforms.includes(platform.id)
-                            ? 'border-primary bg-primary/5'
+                            ? connectedPlatforms.includes(platform.id) 
+                              ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20'
+                              : 'border-primary bg-primary/5'
                             : 'border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-600'
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           <span className="text-2xl">{platform.icon}</span>
                           <span className="font-semibold text-slate-900 dark:text-white">{platform.label}</span>
+                          {connectedPlatforms.includes(platform.id) && (
+                            <span className="ml-auto material-symbols-outlined text-emerald-500 text-lg">verified</span>
+                          )}
                         </div>
                       </button>
                     ))}
