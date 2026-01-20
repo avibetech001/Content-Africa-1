@@ -26,7 +26,17 @@ app.use(cors());
 
 // Security: Helmet sets various HTTP headers to protect against common vulnerabilities
 app.use(helmet({
-  contentSecurityPolicy: isProduction ? undefined : false, // Disable CSP in development for Vite HMR
+  contentSecurityPolicy: isProduction ? {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com", "https://apis.google.com"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      imgSrc: ["'self'", "data:", "https:", "blob:"],
+      frameSrc: ["'self'", "https://accounts.google.com"],
+      connectSrc: ["'self'", "https://accounts.google.com", "https://www.googleapis.com"],
+    }
+  } : false, // Disable CSP in development for Vite HMR
   crossOriginEmbedderPolicy: false, // Allow embedding for Replit's iframe
 }));
 
