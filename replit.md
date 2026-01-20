@@ -20,7 +20,7 @@ The backend utilizes Node.js with Express 5, written in TypeScript. It provides 
 Drizzle ORM with a PostgreSQL dialect is used, targeting Neon Serverless PostgreSQL for production and Supabase for fallback/local development. The schema, defined in `shared/schema.ts`, supports multi-role users (creator, brand, admin) and stores flexible creator profile data within JSON fields.
 
 ### Authentication
-Replit Auth (OpenID Connect) handles authentication, with session data stored in PostgreSQL using `connect-pg-simple` and managed by Passport.js. API routes are protected using `isAuthenticated` middleware.
+Email+password authentication with bcrypt hashing (cost factor 12) for secure password storage. Google OAuth integration using google-auth-library for proper JWT signature verification. Users must verify their email before login access (Google users are auto-verified). Session data stored in PostgreSQL using `connect-pg-simple`. API routes protected using `isAuthenticated` middleware. Registration restricted to 8 African countries.
 
 ### AI Integration
 Google Gemini API (`gemini-3-flash-preview`) is integrated for AI-powered features such as campaign idea generation and creator matching, returning structured JSON responses.
@@ -32,9 +32,10 @@ Paystack is integrated for processing African payments (NGN, GHS, ZAR, USD), han
 
 ### APIs and Services
 - **Google Gemini API**: For AI content generation and creator matching.
-- **Replit Auth**: OpenID Connect provider for user authentication.
+- **Google OAuth**: OAuth 2.0 authentication with google-auth-library for secure token verification.
 - **Supabase**: Used as a database client for fallback and local development.
 - **Paystack**: Payment gateway for African transactions.
+- **SendGrid**: Email service for account verification and notifications.
 
 ### Database
 - **Neon Serverless PostgreSQL**: The primary production database solution.
