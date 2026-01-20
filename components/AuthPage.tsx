@@ -52,6 +52,7 @@ export const AuthPage: React.FC = () => {
         callback: (response: any) => {
           handleGoogleSignIn(response.credential);
         },
+        ux_mode: 'popup',
       });
 
       // Small delay to ensure DOM elements exist after step change
