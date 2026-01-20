@@ -1,10 +1,13 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
+import { OAuth2Client } from "google-auth-library";
 import { db, withRetry } from "./db";
 import { users, profiles } from "../shared/schema";
 import { eq } from "drizzle-orm";
 import { sendActivationEmail, sendLoginLinkEmail } from "./emailService";
+
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 const ALLOWED_COUNTRIES = [
   "Nigeria",
@@ -42,10 +45,14 @@ function generateToken(): string {
 export function registerEmailAuthRoutes(app: Express): void {
   app.post("/api/auth/register", async (req: Request, res: Response) => {
     try {
-      const { email, fullName, country, role } = req.body;
+      const { email, password, fullName, country, role } = req.body;
 
       if (!email) {
         return res.status(400).json({ message: "Email is required" });
+      }
+
+      if (!password || password.length < 8) {
+        return res.status(400).json({ message: "Password must be at least 8 characters" });
       }
 
       if (!country || !ALLOWED_COUNTRIES.includes(country)) {
@@ -61,11 +68,13 @@ export function registerEmailAuthRoutes(app: Express): void {
         }
         const activationToken = generateToken();
         const tokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+        const hashedPassword = await bcrypt.hash(password, 12);
         
         await db.update(users)
           .set({ 
             activationToken, 
             activationTokenExpires: tokenExpires,
+            password: hashedPassword,
             firstName: fullName?.split(" ")[0] || existingUser.firstName,
             lastName: fullName?.split(" ").slice(1).join(" ") || existingUser.lastName,
             country
@@ -82,9 +91,11 @@ export function registerEmailAuthRoutes(app: Express): void {
 
       const activationToken = generateToken();
       const tokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      const hashedPassword = await bcrypt.hash(password, 12);
 
       const [newUser] = await db.insert(users).values({
         email: email.toLowerCase(),
+        password: hashedPassword,
         firstName: fullName?.split(" ")[0] || "",
         lastName: fullName?.split(" ").slice(1).join(" ") || "",
         authProvider: "email",
@@ -107,7 +118,7 @@ export function registerEmailAuthRoutes(app: Express): void {
       await sendActivationEmail(email, activationToken, fullName || email);
 
       res.json({
-        message: "Account created. Please check your email to activate your account.",
+        message: "Account created. Please check your email to verify your account.",
         requiresActivation: true
       });
     } catch (error) {
@@ -197,10 +208,14 @@ export function registerEmailAuthRoutes(app: Express): void {
 
   app.post("/api/auth/login", async (req: Request, res: Response) => {
     try {
-      const { email } = req.body;
+      const { email, password } = req.body;
 
       if (!email) {
         return res.status(400).json({ message: "Email is required" });
+      }
+
+      if (!password) {
+        return res.status(400).json({ message: "Password is required" });
       }
 
       const [user] = await withRetry(() => 
@@ -208,7 +223,16 @@ export function registerEmailAuthRoutes(app: Express): void {
       );
 
       if (!user) {
-        return res.status(404).json({ message: "No account found with this email. Please sign up first." });
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+
+      if (!user.password) {
+        return res.status(401).json({ message: "Please sign in with Google or reset your password" });
+      }
+
+      const isValidPassword = await bcrypt.compare(password, user.password);
+      if (!isValidPassword) {
+        return res.status(401).json({ message: "Invalid email or password" });
       }
 
       if (!user.isActivated) {
@@ -223,26 +247,47 @@ export function registerEmailAuthRoutes(app: Express): void {
         
         await sendActivationEmail(email, activationToken, user.firstName || email);
         
-        return res.json({
-          message: "Your account is not activated. We've sent a new activation email.",
+        return res.status(403).json({
+          message: "Please verify your email first. We've sent a new verification email.",
           requiresActivation: true
         });
       }
 
-      const loginToken = generateToken();
-      const tokenExpires = new Date(Date.now() + 15 * 60 * 1000);
-
-      await withRetry(() => 
-        db.update(users)
-          .set({ activationToken: loginToken, activationTokenExpires: tokenExpires })
-          .where(eq(users.id, user.id))
+      const [profile] = await withRetry(() => 
+        db.select().from(profiles).where(eq(profiles.userId, user.id))
       );
 
-      await sendLoginLinkEmail(email, loginToken, user.firstName || email);
+      req.session.userId = user.id;
+      req.session.user = {
+        id: user.id,
+        email: user.email!,
+        firstName: user.firstName || undefined,
+        lastName: user.lastName || undefined,
+        isActivated: true,
+        role: profile?.role,
+        claims: {
+          sub: user.id,
+          email: user.email!,
+        },
+      };
+
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
 
       res.json({
-        message: "Login link sent to your email. Please check your inbox.",
-        emailSent: true
+        message: "Login successful",
+        user: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          isActivated: true
+        },
+        profile: profile || null
       });
     } catch (error) {
       console.error("Login error:", error);
@@ -489,6 +534,169 @@ export function registerEmailAuthRoutes(app: Express): void {
     } catch (error) {
       console.error("Guest proposal error:", error);
       res.status(500).json({ message: "Failed to submit proposal" });
+    }
+  });
+
+  // Google OAuth endpoints
+  app.post("/api/auth/google", async (req: Request, res: Response) => {
+    try {
+      const { credential, role, country } = req.body;
+
+      if (!credential) {
+        return res.status(400).json({ message: "Google credential is required" });
+      }
+
+      // Verify Google JWT token with proper signature validation
+      let payload;
+      try {
+        const ticket = await googleClient.verifyIdToken({
+          idToken: credential,
+          audience: process.env.GOOGLE_CLIENT_ID,
+        });
+        payload = ticket.getPayload();
+      } catch (verifyError) {
+        console.error("Google token verification failed:", verifyError);
+        return res.status(401).json({ message: "Invalid Google credential" });
+      }
+
+      if (!payload) {
+        return res.status(401).json({ message: "Invalid Google credential" });
+      }
+      
+      const { email, given_name, family_name, picture, sub: googleId } = payload;
+
+      if (!email) {
+        return res.status(400).json({ message: "Email not provided by Google" });
+      }
+
+      // Check if user exists
+      let [user] = await withRetry(() => 
+        db.select().from(users).where(eq(users.email, email.toLowerCase()))
+      );
+
+      if (user) {
+        // Existing user - log them in
+        const [profile] = await withRetry(() => 
+          db.select().from(profiles).where(eq(profiles.userId, user.id))
+        );
+
+        req.session.userId = user.id;
+        req.session.user = {
+          id: user.id,
+          email: user.email!,
+          firstName: user.firstName || given_name || undefined,
+          lastName: user.lastName || family_name || undefined,
+          isActivated: true,
+          role: profile?.role,
+          claims: {
+            sub: user.id,
+            email: user.email!,
+          },
+        };
+
+        // Update user to be activated if they weren't
+        if (!user.isActivated) {
+          await withRetry(() => 
+            db.update(users)
+              .set({ isActivated: true, authProvider: "google", profileImageUrl: picture })
+              .where(eq(users.id, user.id))
+          );
+          await withRetry(() => 
+            db.update(profiles)
+              .set({ emailVerified: true })
+              .where(eq(profiles.userId, user.id))
+          );
+        }
+
+        await new Promise<void>((resolve, reject) => {
+          req.session.save((err) => {
+            if (err) reject(err);
+            else resolve();
+          });
+        });
+
+        return res.json({
+          message: "Login successful",
+          user: {
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName || given_name,
+            lastName: user.lastName || family_name,
+            isActivated: true
+          },
+          profile: profile || null
+        });
+      }
+
+      // New user - create account (requires country for new signups)
+      if (!country || !ALLOWED_COUNTRIES.includes(country)) {
+        return res.status(400).json({ 
+          message: "Please select your country",
+          requiresCountry: true
+        });
+      }
+
+      const [newUser] = await withRetry(() => 
+        db.insert(users).values({
+          email: email.toLowerCase(),
+          firstName: given_name || "",
+          lastName: family_name || "",
+          profileImageUrl: picture,
+          authProvider: "google",
+          isActivated: true,
+          country
+        }).returning()
+      );
+
+      const [newProfile] = await withRetry(() => 
+        db.insert(profiles).values({
+          id: newUser.id,
+          userId: newUser.id,
+          email: email.toLowerCase(),
+          fullName: `${given_name || ""} ${family_name || ""}`.trim(),
+          role: role || "creator",
+          location: country || "",
+          avatarUrl: picture,
+          emailVerified: true,
+          onboarded: false,
+        }).returning()
+      );
+
+      req.session.userId = newUser.id;
+      req.session.user = {
+        id: newUser.id,
+        email: newUser.email!,
+        firstName: newUser.firstName || undefined,
+        lastName: newUser.lastName || undefined,
+        isActivated: true,
+        role: newProfile?.role,
+        claims: {
+          sub: newUser.id,
+          email: newUser.email!,
+        },
+      };
+
+      await new Promise<void>((resolve, reject) => {
+        req.session.save((err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+
+      res.json({
+        message: "Account created successfully",
+        user: {
+          id: newUser.id,
+          email: newUser.email,
+          firstName: newUser.firstName,
+          lastName: newUser.lastName,
+          isActivated: true
+        },
+        profile: newProfile
+      });
+    } catch (error) {
+      console.error("Google auth error:", error);
+      res.status(500).json({ message: "Google authentication failed" });
     }
   });
 }

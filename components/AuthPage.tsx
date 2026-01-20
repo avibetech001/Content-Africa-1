@@ -13,12 +13,16 @@ export const AuthPage: React.FC = () => {
   const [step, setStep] = useState<AuthStep>('choose');
   const [role, setRole] = useState<'creator' | 'brand'>('creator');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [country, setCountry] = useState('Nigeria');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const [showGoogleCountry, setShowGoogleCountry] = useState(false);
+  const [pendingGoogleCredential, setPendingGoogleCredential] = useState<string | null>(null);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -33,6 +37,57 @@ export const AuthPage: React.FC = () => {
       handleLoginToken(loginToken);
     }
   }, []);
+
+  // Initialize Google Sign In
+  useEffect(() => {
+    const initGoogle = () => {
+      if (!(window as any).google) return;
+      
+      const google = (window as any).google;
+      const clientId = '616064802232-8hmef4ckpk7d91pe28cc9dvl3qf5rvnd.apps.googleusercontent.com';
+      
+      google.accounts.id.initialize({
+        client_id: clientId,
+        callback: (response: any) => {
+          handleGoogleSignIn(response.credential);
+        },
+      });
+
+      // Render buttons for signup and login
+      const signupButton = document.getElementById('google-signin-button-signup');
+      const loginButton = document.getElementById('google-signin-button-login');
+      
+      if (signupButton) {
+        google.accounts.id.renderButton(signupButton, {
+          theme: 'outline',
+          size: 'large',
+          width: signupButton.offsetWidth,
+          text: 'continue_with',
+        });
+      }
+      
+      if (loginButton) {
+        google.accounts.id.renderButton(loginButton, {
+          theme: 'outline',
+          size: 'large',
+          width: loginButton.offsetWidth,
+          text: 'signin_with',
+        });
+      }
+    };
+
+    // Load Google script if not already loaded
+    if (!(window as any).google) {
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.onload = initGoogle;
+      document.head.appendChild(script);
+    } else {
+      initGoogle();
+    }
+  }, [step]);
 
   const handleActivation = async (token: string) => {
     try {
@@ -111,8 +166,20 @@ export const AuthPage: React.FC = () => {
     setError('');
     setLoading(true);
 
-    if (!email || !fullName) {
+    if (!email || !fullName || !password) {
       setError('Please fill in all fields');
+      setLoading(false);
+      return;
+    }
+
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters');
+      setLoading(false);
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
       setLoading(false);
       return;
     }
@@ -121,7 +188,7 @@ export const AuthPage: React.FC = () => {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, fullName, country, role }),
+        body: JSON.stringify({ email, password, fullName, country, role }),
         credentials: 'include'
       });
 
@@ -147,8 +214,8 @@ export const AuthPage: React.FC = () => {
     setError('');
     setLoading(true);
 
-    if (!email) {
-      setError('Please enter your email');
+    if (!email || !password) {
+      setError('Please enter your email and password');
       setLoading(false);
       return;
     }
@@ -157,23 +224,106 @@ export const AuthPage: React.FC = () => {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, password }),
         credentials: 'include'
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.message || 'Login failed');
+        if (data.requiresActivation) {
+          setMessage(data.message);
+          setStep('check-email');
+        } else {
+          setError(data.message || 'Login failed');
+        }
         setLoading(false);
         return;
       }
 
-      setMessage(data.message);
-      setStep('check-email');
+      // Login successful - reload to update app state
+      if (data.profile?.role === 'brand') {
+        setIsDark?.(false);
+      } else {
+        setIsDark?.(true);
+      }
+      sessionStorage.setItem('just_authenticated', 'true');
+      window.location.reload();
     } catch (err) {
       setError('Something went wrong. Please try again.');
     } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async (credential: string) => {
+    setError('');
+    setLoading(true);
+
+    try {
+      const res = await fetch('/api/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential, role, country }),
+        credentials: 'include'
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        if (data.requiresCountry) {
+          setPendingGoogleCredential(credential);
+          setShowGoogleCountry(true);
+          setLoading(false);
+          return;
+        }
+        setError(data.message || 'Google sign-in failed');
+        setLoading(false);
+        return;
+      }
+
+      if (data.profile?.role === 'brand') {
+        setIsDark?.(false);
+      } else {
+        setIsDark?.(true);
+      }
+      sessionStorage.setItem('just_authenticated', 'true');
+      window.location.reload();
+    } catch (err) {
+      setError('Something went wrong. Please try again.');
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleCountrySubmit = async () => {
+    if (!pendingGoogleCredential) return;
+    
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: pendingGoogleCredential, role, country }),
+        credentials: 'include'
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.message || 'Google sign-in failed');
+        setLoading(false);
+        return;
+      }
+
+      if (data.profile?.role === 'brand') {
+        setIsDark?.(false);
+      } else {
+        setIsDark?.(true);
+      }
+      sessionStorage.setItem('just_authenticated', 'true');
+      window.location.reload();
+    } catch (err) {
+      setError('Something went wrong. Please try again.');
       setLoading(false);
     }
   };
@@ -204,6 +354,92 @@ export const AuthPage: React.FC = () => {
       setLoading(false);
     }
   };
+
+  // Google country selection modal for new users
+  if (showGoogleCountry) {
+    return (
+      <div className="min-h-screen w-full flex items-center justify-center bg-slate-50 dark:bg-black p-4">
+        <div className="max-w-md w-full bg-white dark:bg-zinc-900 rounded-2xl p-8 shadow-xl">
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Almost there!</h2>
+          <p className="text-slate-500 dark:text-zinc-400 mb-6">
+            Please select your country and role to complete your registration.
+          </p>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 mb-2">
+                I am a...
+              </label>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setRole('creator')}
+                  className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-full border-2 text-sm font-medium transition-all ${
+                    role === 'creator'
+                      ? 'bg-maroon-900 border-maroon-900 text-white'
+                      : 'border-slate-300 dark:border-zinc-700 text-slate-500 dark:text-zinc-400'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-lg">person</span>
+                  Creator
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRole('brand')}
+                  className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-full border-2 text-sm font-medium transition-all ${
+                    role === 'brand'
+                      ? 'bg-maroon-900 border-maroon-900 text-white'
+                      : 'border-slate-300 dark:border-zinc-700 text-slate-500 dark:text-zinc-400'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-lg">business</span>
+                  Brand
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 mb-2">
+                Country
+              </label>
+              <div className="relative">
+                <select
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white focus:border-maroon-500 focus:outline-none transition-colors text-sm appearance-none cursor-pointer"
+                >
+                  {ALLOWED_COUNTRIES.map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <span className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none">
+                  expand_more
+                </span>
+              </div>
+            </div>
+
+            {error && <p className="text-red-500 text-sm text-center font-medium">{error}</p>}
+
+            <button
+              onClick={handleGoogleCountrySubmit}
+              disabled={loading}
+              className="w-full flex items-center justify-center gap-2 bg-maroon-900 hover:bg-maroon-800 disabled:opacity-50 text-white font-bold rounded-full py-4 px-6 text-sm uppercase tracking-wider transition-all"
+            >
+              {loading && <span className="material-symbols-outlined text-lg animate-spin">progress_activity</span>}
+              Complete Registration
+            </button>
+
+            <button
+              onClick={() => { setShowGoogleCountry(false); setPendingGoogleCredential(null); }}
+              className="w-full text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white text-sm font-medium"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (step === 'activating') {
     return (
@@ -244,10 +480,10 @@ export const AuthPage: React.FC = () => {
           <div className="w-20 h-20 bg-maroon-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
             <span className="material-symbols-outlined text-4xl text-maroon-500">mail</span>
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Check your email</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Verify your email</h2>
           <p className="text-slate-500 dark:text-zinc-400 mb-6">
-            We've sent a magic link to <span className="font-medium text-slate-900 dark:text-white">{email}</span>. 
-            Click the link in the email to continue.
+            We've sent a verification link to <span className="font-medium text-slate-900 dark:text-white">{email}</span>. 
+            Click the link in the email to activate your account.
           </p>
           
           <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-xl mb-6">
@@ -367,10 +603,10 @@ export const AuthPage: React.FC = () => {
                 Create Account
               </h2>
               <p className="text-slate-500 dark:text-zinc-500 mb-8">
-                We'll send you a magic link to get started
+                Join Africa's leading creator network
               </p>
 
-              <form onSubmit={handleSignup} className="space-y-5">
+              <form onSubmit={handleSignup} className="space-y-4">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 mb-2">
                     I am a...
@@ -433,6 +669,35 @@ export const AuthPage: React.FC = () => {
 
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 mb-2">
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 8 characters"
+                    required
+                    minLength={8}
+                    className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:border-maroon-500 focus:outline-none transition-colors text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 mb-2">
+                    Confirm Password
+                  </label>
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm your password"
+                    required
+                    className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:border-maroon-500 focus:outline-none transition-colors text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 mb-2">
                     Country
                   </label>
                   <div className="relative">
@@ -450,7 +715,7 @@ export const AuthPage: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 dark:text-zinc-600 mt-2">
-                    Currently available in Nigeria, Kenya, South Africa, Ghana, Botswana, Uganda, Algeria, and Morocco
+                    Available in Nigeria, Kenya, South Africa, Ghana, Botswana, Uganda, Algeria, and Morocco
                   </p>
                 </div>
 
@@ -462,12 +727,23 @@ export const AuthPage: React.FC = () => {
                   className="w-full flex items-center justify-center gap-2 bg-maroon-900 hover:bg-maroon-800 disabled:opacity-50 text-white font-bold rounded-full py-4 px-6 text-sm uppercase tracking-wider transition-all"
                 >
                   {loading && <span className="material-symbols-outlined text-lg animate-spin">progress_activity</span>}
-                  Continue with Email
+                  Create Account
                 </button>
+
+                <div className="relative my-4">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-slate-200 dark:border-zinc-800"></div>
+                  </div>
+                  <div className="relative flex justify-center text-sm">
+                    <span className="px-2 bg-white dark:bg-black text-slate-500 dark:text-zinc-500">or</span>
+                  </div>
+                </div>
+
+                <div id="google-signin-button-signup" className="w-full"></div>
               </form>
 
               <p className="text-center text-sm text-slate-500 dark:text-zinc-500 mt-6">
-                Already have an account? <button type="button" onClick={() => setStep('login')} className="text-maroon-500 hover:text-maroon-400 font-medium">Log In</button>
+                Already have an account? <button type="button" onClick={() => { setStep('login'); setPassword(''); setConfirmPassword(''); setError(''); }} className="text-maroon-500 hover:text-maroon-400 font-medium">Log In</button>
               </p>
             </>
           )}
@@ -475,7 +751,7 @@ export const AuthPage: React.FC = () => {
           {step === 'login' && (
             <>
               <button
-                onClick={() => { setStep('choose'); setError(''); }}
+                onClick={() => { setStep('choose'); setError(''); setPassword(''); }}
                 className="flex items-center gap-1 text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white mb-6 text-sm"
               >
                 <span className="material-symbols-outlined text-lg">arrow_back</span>
@@ -486,10 +762,10 @@ export const AuthPage: React.FC = () => {
                 Welcome Back
               </h2>
               <p className="text-slate-500 dark:text-zinc-500 mb-8">
-                Enter your email to receive a login link
+                Sign in to your account
               </p>
 
-              <form onSubmit={handleLogin} className="space-y-5">
+              <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 mb-2">
                     Email Address
@@ -504,6 +780,20 @@ export const AuthPage: React.FC = () => {
                   />
                 </div>
 
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 mb-2">
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    required
+                    className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-600 focus:border-maroon-500 focus:outline-none transition-colors text-sm"
+                  />
+                </div>
+
                 {error && <p className="text-red-500 text-sm text-center font-medium">{error}</p>}
 
                 <button 
@@ -512,12 +802,23 @@ export const AuthPage: React.FC = () => {
                   className="w-full flex items-center justify-center gap-2 bg-maroon-900 hover:bg-maroon-800 disabled:opacity-50 text-white font-bold rounded-full py-4 px-6 text-sm uppercase tracking-wider transition-all"
                 >
                   {loading && <span className="material-symbols-outlined text-lg animate-spin">progress_activity</span>}
-                  Send Login Link
+                  Sign In
                 </button>
+
+                <div className="relative my-4">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-slate-200 dark:border-zinc-800"></div>
+                  </div>
+                  <div className="relative flex justify-center text-sm">
+                    <span className="px-2 bg-white dark:bg-black text-slate-500 dark:text-zinc-500">or</span>
+                  </div>
+                </div>
+
+                <div id="google-signin-button-login" className="w-full"></div>
               </form>
 
               <p className="text-center text-sm text-slate-500 dark:text-zinc-500 mt-6">
-                Don't have an account? <button type="button" onClick={() => setStep('signup')} className="text-maroon-500 hover:text-maroon-400 font-medium">Sign Up</button>
+                Don't have an account? <button type="button" onClick={() => { setStep('signup'); setPassword(''); setError(''); }} className="text-maroon-500 hover:text-maroon-400 font-medium">Sign Up</button>
               </p>
             </>
           )}
