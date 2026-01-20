@@ -193,34 +193,32 @@ export const OnboardingPage: React.FC = () => {
         }
 
         const followers = profile.followers || 0;
-        const engagement = followers > 0 ? ((profile.avgLikes || 0) / followers * 100).toFixed(2) : '0';
+        let avgLikes = 0;
+        let engagementRate = '0';
 
-        newPlatformDetails[platformId] = {
-          handle: profile.username || '',
-          followers: followers.toString(),
-          avgLikes: (profile.avgLikes || 0).toString(),
-          engagement: engagement,
-          verified: true,
-          fetching: false
-        };
-
-        if (profile.id) {
+        if (profile.accountId) {
           try {
-            const engagementRes = await fetch(`/api/phyllo/engagement/${profile.id}`, {
+            const engagementRes = await fetch(`/api/phyllo/engagement/${profile.accountId}`, {
               credentials: 'include'
             });
             if (engagementRes.ok) {
               const engData = await engagementRes.json();
-              if (engData.avgLikes) {
-                newPlatformDetails[platformId].avgLikes = engData.avgLikes.toString();
-                const engRate = followers > 0 ? (engData.avgLikes / followers * 100).toFixed(2) : '0';
-                newPlatformDetails[platformId].engagement = engRate;
-              }
+              avgLikes = engData.avgLikes || 0;
+              engagementRate = followers > 0 ? ((avgLikes / followers) * 100).toFixed(2) : '0';
             }
           } catch (e) {
             console.log('Could not fetch engagement for', platformId);
           }
         }
+
+        newPlatformDetails[platformId] = {
+          handle: profile.username || '',
+          followers: followers.toString(),
+          avgLikes: avgLikes.toString(),
+          engagement: engagementRate,
+          verified: true,
+          fetching: false
+        };
       }
 
       setConnectedPlatforms(connected);

@@ -72,6 +72,28 @@ export async function createPhylloUser(externalId: string, name: string): Promis
   }
 }
 
+export async function getPhylloAccounts(userId: string): Promise<any[]> {
+  try {
+    const authHeader = await getPhylloAuthHeader();
+    
+    const response = await fetch(`${PHYLLO_API_URL}/v1/accounts?user_id=${userId}`, {
+      headers: {
+        'Authorization': authHeader
+      }
+    });
+
+    if (!response.ok) {
+      return [];
+    }
+
+    const data = await response.json();
+    return data.data || [];
+  } catch (error) {
+    console.error('Failed to fetch Phyllo accounts:', error);
+    return [];
+  }
+}
+
 export async function getPhylloProfiles(userId: string): Promise<any[]> {
   try {
     const authHeader = await getPhylloAuthHeader();
@@ -182,20 +204,37 @@ export function setupPhylloRoutes(app: Express) {
       return res.status(400).json({ message: 'Phyllo user ID required' });
     }
 
-    const profiles = await getPhylloProfiles(phylloUserId);
+    const [profiles, accounts] = await Promise.all([
+      getPhylloProfiles(phylloUserId),
+      getPhylloAccounts(phylloUserId)
+    ]);
     
-    const formattedProfiles = profiles.map((profile: any) => ({
-      id: profile.id,
-      platform: profile.work_platform?.name?.toLowerCase() || 'unknown',
-      platformId: profile.work_platform?.id,
-      username: profile.username,
-      fullName: profile.full_name,
-      profileUrl: profile.url,
-      imageUrl: profile.image_url,
-      followers: profile.reputation?.follower_count || 0,
-      following: profile.reputation?.following_count || 0,
-      isVerified: profile.is_verified
-    }));
+    const accountMap = new Map<string, any>();
+    accounts.forEach((account: any) => {
+      const platformName = account.work_platform?.name?.toLowerCase();
+      if (platformName) {
+        accountMap.set(platformName, account);
+      }
+    });
+    
+    const formattedProfiles = profiles.map((profile: any) => {
+      const platform = profile.work_platform?.name?.toLowerCase() || 'unknown';
+      const account = accountMap.get(platform);
+      
+      return {
+        id: profile.id,
+        accountId: account?.id || null,
+        platform: platform,
+        platformId: profile.work_platform?.id,
+        username: profile.username,
+        fullName: profile.full_name,
+        profileUrl: profile.url,
+        imageUrl: profile.image_url,
+        followers: profile.reputation?.follower_count || 0,
+        following: profile.reputation?.following_count || 0,
+        isVerified: profile.is_verified
+      };
+    });
 
     res.json(formattedProfiles);
   });
