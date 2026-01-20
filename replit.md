@@ -20,7 +20,7 @@ The backend utilizes Node.js with Express 5, written in TypeScript. It provides 
 Drizzle ORM with a PostgreSQL dialect is used, targeting Neon Serverless PostgreSQL for production and Supabase for fallback/local development. The schema, defined in `shared/schema.ts`, supports multi-role users (creator, brand, admin) and stores flexible creator profile data within JSON fields.
 
 ### Authentication
-Email+password authentication with bcrypt hashing (cost factor 12) for secure password storage. Google OAuth integration using google-auth-library for proper JWT signature verification. Users must verify their email before login access (Google users are auto-verified). Session data stored in PostgreSQL using `connect-pg-simple`. API routes protected using `isAuthenticated` middleware. Registration restricted to 8 African countries.
+Email+password authentication with bcrypt hashing (cost factor 12) for secure password storage. Google OAuth integration using google-auth-library for proper JWT signature verification. Accounts are auto-activated on signup with immediate login access. Welcome email sent to new users. Session data stored in PostgreSQL using `connect-pg-simple`. API routes protected using `isAuthenticated` middleware. Registration restricted to 8 African countries.
 
 ### AI Integration
 Google Gemini API (`gemini-3-flash-preview`) is integrated for AI-powered features such as campaign idea generation and creator matching, returning structured JSON responses.
