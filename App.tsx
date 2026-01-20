@@ -199,6 +199,12 @@ const App: React.FC = () => {
               setUserRole(profile?.role || 'creator');
               setProfileExt(profile?.extendedData || {});
               
+              if (profile?.role === 'brand') {
+                setIsDark(false);
+              } else {
+                setIsDark(true);
+              }
+              
               if (profile && profile.onboarded) {
                 if (profile.role === 'admin') {
                   setView('admin');
@@ -258,6 +264,7 @@ const App: React.FC = () => {
 
   const contextValue = useMemo(() => ({
     isDark, 
+    setIsDark,
     toggleTheme, 
     view,
     setView,

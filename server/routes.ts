@@ -1,9 +1,16 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { db } from "./db";
 import { profiles, campaigns, campaignApplications, messages, payments, analytics, proposals, courses, courseLessons, courseProgress, lessonProgress, creatorServices, serviceOrders, withdrawals, supportTickets, ticketReplies } from "../shared/schema";
 import { eq, desc, and, or, asc } from "drizzle-orm";
-import { isAuthenticated } from "./replit_integrations/auth";
 import { paystackService } from "./paystackService";
+
+const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
+  if ((req.session as any)?.user?.claims?.sub) {
+    (req as any).user = (req.session as any).user;
+    return next();
+  }
+  return res.status(401).json({ message: "Unauthorized" });
+};
 
 export function registerRoutes(app: Express): void {
   app.post("/api/verify-admin-code", (req, res) => {

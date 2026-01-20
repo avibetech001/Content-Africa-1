@@ -6,7 +6,14 @@ import {
   supportTickets, ticketReplies, notifications, notificationTemplates, systemSettings
 } from "../shared/schema";
 import { eq, desc, sql, count, and, or, ilike, asc, isNull, ne } from "drizzle-orm";
-import { isAuthenticated } from "./replit_integrations/auth";
+
+const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
+  if ((req.session as any)?.user?.claims?.sub) {
+    (req as any).user = (req.session as any).user;
+    return next();
+  }
+  return res.status(401).json({ message: "Unauthorized" });
+};
 
 async function isAdmin(req: any, res: Response, next: NextFunction) {
   if (!req.user?.claims?.sub) {

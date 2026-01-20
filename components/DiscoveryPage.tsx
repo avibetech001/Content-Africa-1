@@ -5,7 +5,7 @@ import { Navbar } from './Navbar';
 import { Logo } from './Logo';
 
 const NICHE_COLORS: Record<string, string> = {
-  'Content Creation': 'bg-purple-600',
+  'Students': 'bg-purple-600',
   'Dance': 'bg-orange-500',
   'Business': 'bg-blue-600',
   'Skincare': 'bg-teal-500',
@@ -21,6 +21,8 @@ const NICHE_COLORS: Record<string, string> = {
   'Video Editing': 'bg-violet-500',
   'Food': 'bg-amber-500',
   'Fitness': 'bg-lime-500',
+  'Football': 'bg-green-600',
+  'TV Stars': 'bg-red-500',
 };
 
 const getNicheColor = (niche: string): string => {
@@ -129,7 +131,7 @@ export const DiscoveryPage: React.FC = () => {
 
       <main className="relative z-10 max-w-7xl mx-auto px-4 lg:px-8 pt-24 md:pt-28 pb-8 md:pb-12">
         <div className="mb-8 md:mb-10 text-left">
-          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 dark:text-white mb-3">Influencers & UGC Creators</h1>
+          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 dark:text-white mb-3">Influencers & Creators</h1>
           <p className="text-slate-600 dark:text-zinc-400 text-base md:text-lg max-w-2xl">
             Find and hire influencers, UGC creators, streamers, and podcasters to promote your brand with authentic content.
           </p>
@@ -143,7 +145,7 @@ export const DiscoveryPage: React.FC = () => {
               className="w-full bg-white dark:bg-[#12121A] border border-slate-200 dark:border-white/10 rounded-lg py-3.5 px-4 text-sm text-slate-700 dark:text-zinc-300 focus:ring-1 focus:ring-primary focus:border-primary appearance-none cursor-pointer transition-all"
             >
               <option value="">Select niche...</option>
-              <option value="Content Creation">Content Creation</option>
+              <option value="Students">Students</option>
               <option value="Beauty">Beauty</option>
               <option value="Skincare">Skincare</option>
               <option value="Business">Business</option>
@@ -155,6 +157,9 @@ export const DiscoveryPage: React.FC = () => {
               <option value="Education">Education</option>
               <option value="Health">Health</option>
               <option value="Finance">Finance</option>
+              <option value="Football">Football</option>
+              <option value="Travel">Travel</option>
+              <option value="TV Stars">TV Stars</option>
             </select>
             <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500 pointer-events-none">expand_more</span>
           </div>
