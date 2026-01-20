@@ -116,3 +116,8 @@ Paystack is integrated for processing African payments (NGN, GHS, ZAR, USD), han
   - Build: Vite production build
   - Run: Express server with NODE_ENV=production
   - Server uses dynamic PORT from environment for Replit deployment compatibility
+- **Database Connection Resilience**: Added retry logic for Neon serverless database
+  - `withRetry` wrapper handles database wake-up from sleep (error 57P01)
+  - Exponential backoff: 1s, 2s, 4s delays with 3 retry attempts
+  - Applied to all critical auth endpoints (activate, login, verify-login)
+  - Pool configured with proper timeouts for serverless environment
