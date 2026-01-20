@@ -18,6 +18,7 @@ export const AuthPage: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -47,6 +48,7 @@ export const AuthPage: React.FC = () => {
       if (res.ok) {
         window.history.replaceState({}, '', '/');
         setStep('activated');
+        setNeedsOnboarding(!data.profile?.onboarded);
         if (data.profile?.role === 'brand') {
           setIsDark?.(false);
         } else {
@@ -82,6 +84,7 @@ export const AuthPage: React.FC = () => {
       if (res.ok) {
         window.history.replaceState({}, '', '/');
         setStep('activated');
+        setNeedsOnboarding(!data.profile?.onboarded);
         if (data.profile?.role === 'brand') {
           setIsDark?.(false);
         } else {
@@ -221,8 +224,14 @@ export const AuthPage: React.FC = () => {
           <div className="w-20 h-20 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
             <span className="material-symbols-outlined text-4xl text-emerald-500">check_circle</span>
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Account Activated!</h2>
-          <p className="text-slate-500 dark:text-zinc-400">Redirecting you to your dashboard...</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
+            {needsOnboarding ? 'Welcome to Content Africa!' : 'Account Activated!'}
+          </h2>
+          <p className="text-slate-500 dark:text-zinc-400">
+            {needsOnboarding 
+              ? "Let's get your profile set up..." 
+              : 'Redirecting you to your dashboard...'}
+          </p>
         </div>
       </div>
     );
