@@ -48,7 +48,7 @@ localPort = 5002
 externalPort = 3002
 
 [deployment]
-run = ["sh", "-c", "NODE_ENV=production node --import tsx server/index.ts"]
+run = ["npm", "start"]
 deploymentTarget = "autoscale"
 build = ["npm", "run", "build"]
 

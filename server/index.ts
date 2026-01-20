@@ -116,7 +116,7 @@ app.use(express.urlencoded({ extended: false }));
     console.error(err);
   });
 
-  const port = isProduction ? 5000 : 3001;
+  const port = Number(process.env.PORT ?? (isProduction ? 5000 : 3001));
   app.listen(port, "0.0.0.0", () => {
     console.log(`Server running on port ${port} (${isProduction ? 'production' : 'development'})`);
   });
