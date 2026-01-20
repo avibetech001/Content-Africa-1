@@ -9,6 +9,7 @@ import { registerRoutes } from "./routes";
 import { registerAdminRoutes } from "./adminRoutes";
 import { registerSocialMediaRoutes } from "./socialMediaApi";
 import { registerEmailAuthRoutes } from "./emailAuth";
+import { setupPhylloRoutes } from "./phylloService";
 import { seedDatabase } from "./seed";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -88,6 +89,7 @@ app.use(express.urlencoded({ extended: false }));
   registerRoutes(app);
   registerAdminRoutes(app);
   registerSocialMediaRoutes(app);
+  setupPhylloRoutes(app);
   
   await seedDatabase();
 

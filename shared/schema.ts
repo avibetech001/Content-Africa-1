@@ -43,6 +43,7 @@ export const campaigns = pgTable("campaigns", {
   budget: decimal("budget", { precision: 10, scale: 2 }),
   platform: varchar("platform"),
   status: varchar("status", { enum: ["draft", "active", "paused", "completed", "cancelled"] }).default("draft"),
+  campaignType: varchar("campaign_type", { enum: ["remote", "in-person", "hybrid"] }).default("remote"),
   estimatedReach: varchar("estimated_reach"),
   startDate: timestamp("start_date"),
   endDate: timestamp("end_date"),

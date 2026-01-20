@@ -96,8 +96,10 @@ export const DashboardPage: React.FC = () => {
     niche: 'lifestyle',
     deadline: '',
     deliverables: '',
-    targetAudience: ''
+    targetAudience: '',
+    campaignType: 'remote' as 'remote' | 'in-person' | 'hybrid'
   });
+  const [deletingCampaignId, setDeletingCampaignId] = useState<string | null>(null);
   const [myCourses, setMyCourses] = useState<any[]>([]);
   const [loadingMyCourses, setLoadingMyCourses] = useState(false);
   const [showCreateCourse, setShowCreateCourse] = useState(false);
@@ -566,7 +568,36 @@ export const DashboardPage: React.FC = () => {
   };
 
   const [messageError, setMessageError] = useState<string | null>(null);
+  const [messageWarning, setMessageWarning] = useState<string | null>(null);
   
+  // Detect contact info in messages (using match instead of test to avoid lastIndex issues)
+  const detectContactInfo = (text: string): { hasPhone: boolean; hasEmail: boolean } => {
+    const phonePatterns = [
+      /\+?\d{1,3}[-.\s]?\(?\d{2,3}\)?[-.\s]?\d{3,4}[-.\s]?\d{3,4}/,
+      /\b0\d{9,10}\b/,
+      /\b\d{3}[-.\s]?\d{3}[-.\s]?\d{4}\b/
+    ];
+    const emailPattern = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+    
+    const hasPhone = phonePatterns.some(pattern => pattern.test(text));
+    const hasEmail = emailPattern.test(text);
+    return { hasPhone, hasEmail };
+  };
+
+  // Check message content when user types
+  useEffect(() => {
+    if (newMessage.trim()) {
+      const { hasPhone, hasEmail } = detectContactInfo(newMessage);
+      if (hasPhone || hasEmail) {
+        setMessageWarning('For your safety, please keep all communications within Content Africa. Sharing contact information may put you at risk and violates our community guidelines.');
+      } else {
+        setMessageWarning(null);
+      }
+    } else {
+      setMessageWarning(null);
+    }
+  }, [newMessage]);
+
   const handleSendMessage = async () => {
     if (!newMessage.trim() || !selectedConversation) return;
     setSendingMessage(true);
@@ -656,6 +687,24 @@ export const DashboardPage: React.FC = () => {
     }
   }, [dashboardTab]);
 
+  const handleDeleteCampaign = async (campaignId: string) => {
+    if (!confirm('Are you sure you want to delete this campaign? This action cannot be undone.')) return;
+    setDeletingCampaignId(campaignId);
+    try {
+      const response = await fetch(`/api/campaigns/${campaignId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      if (response.ok) {
+        setMyCampaigns(prev => prev.filter(c => c.id !== campaignId));
+      }
+    } catch (error) {
+      console.error('Failed to delete campaign:', error);
+    } finally {
+      setDeletingCampaignId(null);
+    }
+  };
+
   const handleCreateCampaign = async () => {
     if (!newCampaign.title || !newCampaign.description) return;
     setCreatingCampaign(true);
@@ -673,6 +722,7 @@ export const DashboardPage: React.FC = () => {
           deadline: newCampaign.deadline || null,
           deliverables: newCampaign.deliverables,
           targetAudience: newCampaign.targetAudience,
+          campaignType: newCampaign.campaignType,
           status: 'active'
         })
       });
@@ -686,7 +736,8 @@ export const DashboardPage: React.FC = () => {
           niche: 'lifestyle',
           deadline: '',
           deliverables: '',
-          targetAudience: ''
+          targetAudience: '',
+          campaignType: 'remote'
         });
         setShowCreateCampaign(false);
         setDashboardTab('campaigns');
@@ -1338,7 +1389,7 @@ export const DashboardPage: React.FC = () => {
                     <div key={campaign.id} className="p-6 hover:bg-slate-50 dark:hover:bg-white/5 transition-all">
                       <div className="flex flex-col lg:flex-row justify-between gap-4">
                         <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-2">
+                          <div className="flex items-center gap-3 mb-2 flex-wrap">
                             <h4 className="text-lg font-bold text-slate-900 dark:text-white">{campaign.title}</h4>
                             <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                               campaign.status === 'active' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' :
@@ -1348,6 +1399,18 @@ export const DashboardPage: React.FC = () => {
                             }`}>
                               {campaign.status}
                             </span>
+                            {campaign.campaignType && (
+                              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+                                campaign.campaignType === 'in-person' ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400' :
+                                campaign.campaignType === 'hybrid' ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400' :
+                                'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                              }`}>
+                                <span className="material-symbols-outlined text-xs">
+                                  {campaign.campaignType === 'in-person' ? 'location_on' : campaign.campaignType === 'hybrid' ? 'sync_alt' : 'language'}
+                                </span>
+                                {campaign.campaignType}
+                              </span>
+                            )}
                           </div>
                           <p className="text-slate-600 dark:text-zinc-400 text-sm mb-3 line-clamp-2">{campaign.description}</p>
                           <div className="flex flex-wrap gap-4 text-xs text-slate-500 dark:text-zinc-500">
@@ -1378,8 +1441,17 @@ export const DashboardPage: React.FC = () => {
                           <button className="p-2 rounded-lg text-slate-500 dark:text-zinc-400 hover:text-primary hover:bg-primary/10 transition-all" title="Edit">
                             <span className="material-symbols-outlined">edit</span>
                           </button>
-                          <button className="p-2 rounded-lg text-slate-500 dark:text-zinc-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all" title="Delete">
-                            <span className="material-symbols-outlined">delete</span>
+                          <button 
+                            onClick={() => handleDeleteCampaign(campaign.id)}
+                            disabled={deletingCampaignId === campaign.id}
+                            className="p-2 rounded-lg text-slate-500 dark:text-zinc-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all disabled:opacity-50" 
+                            title="Delete"
+                          >
+                            {deletingCampaignId === campaign.id ? (
+                              <div className="w-5 h-5 border-2 border-red-300 border-t-red-500 rounded-full animate-spin"></div>
+                            ) : (
+                              <span className="material-symbols-outlined">delete</span>
+                            )}
                           </button>
                         </div>
                       </div>
@@ -1602,6 +1674,14 @@ export const DashboardPage: React.FC = () => {
                     ))}
                   </div>
                   <div className="p-4 border-t border-slate-200 dark:border-white/5">
+                    {messageWarning && (
+                      <div className="mb-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 flex items-start gap-2">
+                        <span className="material-symbols-outlined text-amber-500 text-lg shrink-0">shield</span>
+                        <div>
+                          <p className="text-amber-700 dark:text-amber-400 text-sm font-medium">{messageWarning}</p>
+                        </div>
+                      </div>
+                    )}
                     {messageError && (
                       <div className="mb-3 p-3 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 flex items-start gap-2">
                         <span className="material-symbols-outlined text-red-500 text-lg shrink-0">warning</span>
@@ -3527,6 +3607,46 @@ export const DashboardPage: React.FC = () => {
             </>
           )}
           
+          {!isBrand && (
+            <div className="mt-6 mx-2 p-4 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 dark:from-primary/20 dark:to-primary/10 dark:border-primary/30">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-bold text-slate-700 dark:text-white">Profile Strength</span>
+                <span className="text-xs font-bold text-primary">{(() => {
+                  let score = 0;
+                  if (userName) score += 20;
+                  if (userAvatar && userAvatar !== '/default-avatar.png') score += 15;
+                  if ((profileExt as any)?.platforms && Object.keys((profileExt as any).platforms).length > 0) score += 25;
+                  if ((profileExt as any)?.portfolio && (profileExt as any).portfolio.length > 0) score += 20;
+                  if ((profileExt as any)?.bio) score += 10;
+                  if ((profileExt as any)?.location) score += 10;
+                  return score;
+                })()}%</span>
+              </div>
+              <div className="w-full h-2 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-gradient-to-r from-primary to-orange-500 rounded-full transition-all duration-500"
+                  style={{ width: `${(() => {
+                    let score = 0;
+                    if (userName) score += 20;
+                    if (userAvatar && userAvatar !== '/default-avatar.png') score += 15;
+                    if ((profileExt as any)?.platforms && Object.keys((profileExt as any).platforms).length > 0) score += 25;
+                    if ((profileExt as any)?.portfolio && (profileExt as any).portfolio.length > 0) score += 20;
+                    if ((profileExt as any)?.bio) score += 10;
+                    if ((profileExt as any)?.location) score += 10;
+                    return score;
+                  })()}%` }}
+                ></div>
+              </div>
+              <button 
+                onClick={() => { setDashboardTab('settings'); setIsSidebarOpen(false); }}
+                className="mt-3 text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+              >
+                <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                Complete your profile
+              </button>
+            </div>
+          )}
+          
           <p className="px-4 text-[10px] font-semibold text-slate-400 dark:text-gray-500 uppercase tracking-wider mb-2 mt-6">Support</p>
           <NavItem icon="support_agent" label="Support Tickets" active={dashboardTab === 'support'} onClick={() => { setDashboardTab('support'); setIsSidebarOpen(false); }} />
 
@@ -3745,6 +3865,47 @@ export const DashboardPage: React.FC = () => {
                     placeholder="e.g. Young professionals 25-35"
                     className="w-full px-4 py-3 rounded-xl bg-champagne/20 dark:bg-dark-maroon/40 border border-burgundy/20 dark:border-champagne/10 text-burgundy dark:text-champagne placeholder-burgundy/40 dark:placeholder-champagne/40 focus:outline-none focus:border-burgundy dark:focus:border-champagne transition-all"
                   />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-burgundy dark:text-champagne/80 mb-2">Campaign Type</label>
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setNewCampaign(prev => ({ ...prev, campaignType: 'remote' }))}
+                      className={`flex-1 py-3 px-4 rounded-xl border-2 font-semibold text-sm transition-all flex items-center justify-center gap-2 ${
+                        newCampaign.campaignType === 'remote'
+                          ? 'border-burgundy dark:border-champagne bg-burgundy/10 dark:bg-champagne/10 text-burgundy dark:text-champagne'
+                          : 'border-burgundy/20 dark:border-champagne/20 text-burgundy/60 dark:text-champagne/60 hover:border-burgundy/40 dark:hover:border-champagne/40'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-lg">language</span>
+                      Remote
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewCampaign(prev => ({ ...prev, campaignType: 'in-person' }))}
+                      className={`flex-1 py-3 px-4 rounded-xl border-2 font-semibold text-sm transition-all flex items-center justify-center gap-2 ${
+                        newCampaign.campaignType === 'in-person'
+                          ? 'border-burgundy dark:border-champagne bg-burgundy/10 dark:bg-champagne/10 text-burgundy dark:text-champagne'
+                          : 'border-burgundy/20 dark:border-champagne/20 text-burgundy/60 dark:text-champagne/60 hover:border-burgundy/40 dark:hover:border-champagne/40'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-lg">location_on</span>
+                      In-Person
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewCampaign(prev => ({ ...prev, campaignType: 'hybrid' }))}
+                      className={`flex-1 py-3 px-4 rounded-xl border-2 font-semibold text-sm transition-all flex items-center justify-center gap-2 ${
+                        newCampaign.campaignType === 'hybrid'
+                          ? 'border-burgundy dark:border-champagne bg-burgundy/10 dark:bg-champagne/10 text-burgundy dark:text-champagne'
+                          : 'border-burgundy/20 dark:border-champagne/20 text-burgundy/60 dark:text-champagne/60 hover:border-burgundy/40 dark:hover:border-champagne/40'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-lg">sync_alt</span>
+                      Hybrid
+                    </button>
+                  </div>
                 </div>
                 <div className="md:col-span-2">
                   <label className="block text-xs font-bold uppercase tracking-wider text-burgundy dark:text-champagne/80 mb-2">Deliverables</label>

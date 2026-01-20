@@ -87,3 +87,24 @@ Paystack is integrated for processing African payments (NGN, GHS, ZAR, USD), han
 - **DashboardTab Extension**: Added 'services' | 'orders' | 'withdraw' | 'transactions' | 'support' tab types
 - **State Management**: Separate state for each feature section with proper useEffect triggers when tabs are selected
 - **Role Guards**: Creator-only tabs are properly guarded with `!isBrand` checks for services, orders, withdraw tabs
+
+### January 2026 - Onboarding & Campaign Improvements
+- **Simplified Creator Onboarding**: Reduced from 7 steps to 3 steps (Basic Info → Social Media → Portfolio)
+  - Step 1: Name, handle, country, avatar upload
+  - Step 2: Connect social media platforms (Instagram, TikTok, YouTube, Twitter) with Phyllo API integration for auto-fetching stats
+  - Step 3: Optional portfolio items (links, videos)
+- **Campaign Type Selection**: Added remote/in-person/hybrid options for brand campaigns
+  - New `campaignType` field in campaigns schema
+  - Visual toggle buttons in campaign creation form
+  - Campaign type badges displayed on campaign cards
+- **Delete Campaign Functionality**: Brands can now delete their own campaigns
+  - Confirmation dialog before deletion
+  - Properly removes associated campaign applications
+  - Ownership validation in API endpoint
+- **Message Content Moderation**: Client-side detection of phone numbers and emails
+  - Warning banner displayed when contact info is detected
+  - Encourages keeping communications on-platform
+- **Profile Completion Widget**: Added to creator dashboard sidebar
+  - Progress bar showing profile strength percentage
+  - Calculates based on: name, avatar, social platforms, portfolio, bio, location
+  - Links to settings page to complete missing fields

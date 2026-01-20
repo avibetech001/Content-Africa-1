@@ -169,6 +169,29 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  app.delete("/api/campaigns/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const campaignId = req.params.id as string;
+      
+      const [campaign] = await db.select().from(campaigns).where(eq(campaigns.id, campaignId));
+      if (!campaign) {
+        return res.status(404).json({ message: "Campaign not found" });
+      }
+      if (campaign.brandId !== userId) {
+        return res.status(403).json({ message: "You can only delete your own campaigns" });
+      }
+      
+      await db.delete(campaignApplications).where(eq(campaignApplications.campaignId, campaignId));
+      await db.delete(campaigns).where(eq(campaigns.id, campaignId));
+      
+      res.json({ success: true, message: "Campaign deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting campaign:", error);
+      res.status(500).json({ message: "Failed to delete campaign" });
+    }
+  });
+
   app.post("/api/campaigns/:id/apply", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
