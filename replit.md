@@ -112,3 +112,7 @@ Paystack is integrated for processing African payments (NGN, GHS, ZAR, USD), han
   - New users see "Welcome to Content Africa! Let's get your profile set up..." and redirect to onboarding
   - Returning users see "Account Activated! Redirecting to dashboard..."
   - Tracks onboarded status from API response to display correct messaging
+- **Deployment Configuration**: Autoscale deployment configured for 24/7 availability
+  - Build: Vite production build
+  - Run: Express server with NODE_ENV=production
+  - Server uses dynamic PORT from environment for Replit deployment compatibility
