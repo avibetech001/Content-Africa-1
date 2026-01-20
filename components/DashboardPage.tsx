@@ -40,7 +40,7 @@ const NavItem: React.FC<NavItemProps> = ({ icon, label, active, onClick, badge }
 export const DashboardPage: React.FC = () => {
   const { 
     logout, userName, setUserName, userAvatar, setUserAvatar, userRole, 
-    dashboardTab, setDashboardTab, setView, toggleTheme, isDark, authUser
+    dashboardTab, setDashboardTab, setView, toggleTheme, isDark, authUser, profileExt
   } = useContext(ThemeContext);
   
   const [resendingActivation, setResendingActivation] = useState(false);
