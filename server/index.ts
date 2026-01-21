@@ -70,7 +70,7 @@ app.use('/api/login', authLimiter);
 app.use('/api/register', authLimiter);
 
 app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+app.use(express.urlencoded({ extended: true }));
 
 (async () => {
   const sessionTtl = 7 * 24 * 60 * 60 * 1000;

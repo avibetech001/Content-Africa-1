@@ -547,6 +547,119 @@ export function registerEmailAuthRoutes(app: Express): void {
     }
   });
 
+  // Google OAuth redirect callback - handles redirect mode from Google Identity Services
+  app.post("/api/auth/google-callback", async (req: Request, res: Response) => {
+    // Get the frontend base URL from environment or request headers
+    const getFrontendUrl = () => {
+      // In production/Replit, use the public domain
+      const replitDomain = process.env.REPLIT_DEV_DOMAIN || process.env.REPLIT_DOMAINS;
+      if (replitDomain) {
+        return `https://${replitDomain.split(',')[0]}`;
+      }
+      // Fallback to request origin or localhost
+      const origin = req.get('origin') || req.get('referer');
+      if (origin) {
+        try {
+          const url = new URL(origin);
+          return `${url.protocol}//${url.host}`;
+        } catch {}
+      }
+      return 'http://localhost:5000';
+    };
+    
+    const frontendUrl = getFrontendUrl();
+    
+    try {
+      const { credential, g_csrf_token } = req.body;
+      
+      if (!credential) {
+        console.error("No credential in Google callback");
+        return res.redirect(`${frontendUrl}/?google_error=no_credential`);
+      }
+
+      // Verify Google JWT token
+      let payload;
+      try {
+        const ticket = await googleClient.verifyIdToken({
+          idToken: credential,
+          audience: process.env.GOOGLE_CLIENT_ID,
+        });
+        payload = ticket.getPayload();
+      } catch (verifyError) {
+        console.error("Google token verification failed:", verifyError);
+        return res.redirect(`${frontendUrl}/?google_error=invalid_token`);
+      }
+
+      if (!payload) {
+        return res.redirect(`${frontendUrl}/?google_error=no_payload`);
+      }
+      
+      const { email, given_name, family_name, picture, sub: googleId } = payload;
+
+      if (!email) {
+        return res.redirect(`${frontendUrl}/?google_error=no_email`);
+      }
+
+      // Check if user exists
+      let [user] = await withRetry(() => 
+        db.select().from(users).where(eq(users.email, email.toLowerCase()))
+      );
+
+      if (user) {
+        // Existing user - log them in
+        const [profile] = await withRetry(() => 
+          db.select().from(profiles).where(eq(profiles.userId, user.id))
+        );
+
+        req.session.userId = user.id;
+        req.session.user = {
+          id: user.id,
+          email: user.email!,
+          firstName: user.firstName || given_name || undefined,
+          lastName: user.lastName || family_name || undefined,
+          isActivated: true,
+          role: profile?.role,
+          claims: {
+            sub: user.id,
+            email: user.email!,
+          },
+        };
+
+        // Update user to be activated if they weren't
+        if (!user.isActivated) {
+          await withRetry(() => 
+            db.update(users)
+              .set({ isActivated: true, authProvider: "google", profileImageUrl: picture })
+              .where(eq(users.id, user.id))
+          );
+          await withRetry(() => 
+            db.update(profiles)
+              .set({ emailVerified: true })
+              .where(eq(profiles.userId, user.id))
+          );
+        }
+
+        await new Promise<void>((resolve, reject) => {
+          req.session.save((err) => {
+            if (err) reject(err);
+            else resolve();
+          });
+        });
+
+        // Redirect to frontend with success - App.tsx will detect auth state
+        return res.redirect(`${frontendUrl}/`);
+      }
+
+      // New user - redirect back with credential for country selection
+      // The frontend will handle the country selection and make a POST to /api/auth/google
+      const encodedCredential = encodeURIComponent(credential);
+      return res.redirect(`${frontendUrl}/?credential=${encodedCredential}`);
+    } catch (error) {
+      console.error("Google callback error:", error);
+      return res.redirect(`${frontendUrl}/?google_error=server_error`);
+    }
+  });
+
   // Google OAuth endpoints
   app.post("/api/auth/google", async (req: Request, res: Response) => {
     try {

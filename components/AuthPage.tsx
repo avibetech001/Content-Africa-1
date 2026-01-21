@@ -38,7 +38,27 @@ export const AuthPage: React.FC = () => {
     }
   }, []);
 
-  // Initialize Google Sign In
+  // Handle Google OAuth callback from redirect mode
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const googleCredential = urlParams.get('credential');
+    const googleError = urlParams.get('google_error');
+    
+    if (googleError) {
+      setError('Google sign-in failed. Please try again.');
+      window.history.replaceState({}, '', '/');
+    } else if (googleCredential) {
+      // Clean URL and store credential for country selection (new user flow)
+      window.history.replaceState({}, '', '/');
+      // This credential is for a NEW user who needs to select their country
+      // Store it and show the country selection modal
+      setPendingGoogleCredential(googleCredential);
+      setShowGoogleCountry(true);
+      setStep('signup'); // Show signup UI context
+    }
+  }, []);
+
+  // Initialize Google Sign In with redirect mode for better reliability
   useEffect(() => {
     const initAndRenderGoogle = () => {
       if (!(window as any).google) return;
@@ -46,13 +66,12 @@ export const AuthPage: React.FC = () => {
       const google = (window as any).google;
       const clientId = '616064802232-8hmef4ckpk7d91pe28cc9dvl3qf5rvnd.apps.googleusercontent.com';
       
-      // Always initialize to ensure callback is registered
+      // Use redirect mode for more reliable authentication flow
+      // This avoids popup blockers and cross-origin issues
       google.accounts.id.initialize({
         client_id: clientId,
-        callback: (response: any) => {
-          handleGoogleSignIn(response.credential);
-        },
-        ux_mode: 'popup',
+        ux_mode: 'redirect',
+        login_uri: `${window.location.origin}/api/auth/google-callback`,
       });
 
       // Small delay to ensure DOM elements exist after step change
