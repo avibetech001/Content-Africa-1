@@ -126,3 +126,15 @@ Paystack is integrated for processing African payments (NGN, GHS, ZAR, USD), han
   - Exponential backoff: 1s, 2s, 4s delays with 3 retry attempts
   - Applied to all critical auth endpoints (activate, login, verify-login)
   - Pool configured with proper timeouts for serverless environment
+
+### January 2026 - External Hosting Preparation
+- **Environment Variable Configuration**: All URLs and API keys now configurable via environment variables
+  - `APP_URL` for application domain (emails, OAuth callbacks)
+  - `GOOGLE_CLIENT_ID` exposed to both frontend and backend
+  - `SENDGRID_API_KEY` and `SENDGRID_FROM_EMAIL` for email service
+- **Removed Replit Dependencies**: Email service refactored to use direct SendGrid API
+- **Deployment Files Created**:
+  - `DEPLOYMENT_GUIDE.md`: Complete VPS deployment guide (Node.js, PM2, Nginx, SSL)
+  - `ecosystem.config.cjs`: PM2 process manager configuration
+  - `.env.example`: Template for all required environment variables
+- **Production Build**: Verified `npm run build` creates optimized dist/ folder
