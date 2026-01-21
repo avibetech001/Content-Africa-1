@@ -26,7 +26,8 @@ export default defineConfig(({ mode }) => {
       plugins: [tailwindcss(), react()],
       define: {
         'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
+        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
+        'process.env.GOOGLE_CLIENT_ID': JSON.stringify(env.GOOGLE_CLIENT_ID || '616064802232-8hmef4ckpk7d91pe28cc9dvl3qf5rvnd.apps.googleusercontent.com')
       },
       resolve: {
         alias: {

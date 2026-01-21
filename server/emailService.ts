@@ -1,53 +1,42 @@
 import sgMail from '@sendgrid/mail';
 
-let connectionSettings: any;
-
-async function getCredentials() {
-  const hostname = process.env.REPLIT_CONNECTORS_HOSTNAME;
-  const xReplitToken = process.env.REPL_IDENTITY 
-    ? 'repl ' + process.env.REPL_IDENTITY 
-    : process.env.WEB_REPL_RENEWAL 
-    ? 'depl ' + process.env.WEB_REPL_RENEWAL 
-    : null;
-
-  if (!xReplitToken) {
-    throw new Error('X_REPLIT_TOKEN not found for repl/depl');
+// Get the app URL from environment variables
+function getAppUrl(): string {
+  // Check for explicit APP_URL first (recommended for production)
+  if (process.env.APP_URL) {
+    return process.env.APP_URL;
   }
-
-  connectionSettings = await fetch(
-    'https://' + hostname + '/api/v2/connection?include_secrets=true&connector_names=sendgrid',
-    {
-      headers: {
-        'Accept': 'application/json',
-        'X_REPLIT_TOKEN': xReplitToken
-      }
-    }
-  ).then(res => res.json()).then(data => data.items?.[0]);
-
-  if (!connectionSettings || (!connectionSettings.settings.api_key || !connectionSettings.settings.from_email)) {
-    throw new Error('SendGrid not connected');
+  // Fall back to Replit domains if available
+  if (process.env.REPLIT_DEV_DOMAIN) {
+    return `https://${process.env.REPLIT_DEV_DOMAIN}`;
   }
-  return { apiKey: connectionSettings.settings.api_key, email: connectionSettings.settings.from_email };
+  if (process.env.REPLIT_DEPLOYMENT_URL) {
+    return `https://${process.env.REPLIT_DEPLOYMENT_URL}`;
+  }
+  // Default for local development
+  return 'http://localhost:5000';
 }
 
-async function getUncachableSendGridClient() {
-  const { apiKey, email } = await getCredentials();
+// Get SendGrid client using environment variables
+function getSendGridClient() {
+  const apiKey = process.env.SENDGRID_API_KEY;
+  const fromEmail = process.env.SENDGRID_FROM_EMAIL || 'noreply@contentafrica.com';
+  
+  if (!apiKey) {
+    throw new Error('SENDGRID_API_KEY environment variable is required');
+  }
+  
   sgMail.setApiKey(apiKey);
   return {
     client: sgMail,
-    fromEmail: email
+    fromEmail: fromEmail
   };
 }
 
 export async function sendWelcomeEmail(toEmail: string, userName: string, role: string): Promise<boolean> {
   try {
-    const { client, fromEmail } = await getUncachableSendGridClient();
-    
-    const baseUrl = process.env.REPLIT_DEV_DOMAIN 
-      ? `https://${process.env.REPLIT_DEV_DOMAIN}`
-      : process.env.REPLIT_DEPLOYMENT_URL 
-      ? `https://${process.env.REPLIT_DEPLOYMENT_URL}`
-      : 'http://localhost:5000';
+    const { client, fromEmail } = getSendGridClient();
+    const baseUrl = getAppUrl();
     
     const roleMessage = role === 'brand' 
       ? 'You can now discover and connect with top African creators for your campaigns.'
@@ -99,13 +88,8 @@ export async function sendWelcomeEmail(toEmail: string, userName: string, role: 
 
 export async function sendActivationEmail(toEmail: string, activationToken: string, userName: string): Promise<boolean> {
   try {
-    const { client, fromEmail } = await getUncachableSendGridClient();
-    
-    const baseUrl = process.env.REPLIT_DEV_DOMAIN 
-      ? `https://${process.env.REPLIT_DEV_DOMAIN}`
-      : process.env.REPLIT_DEPLOYMENT_URL 
-      ? `https://${process.env.REPLIT_DEPLOYMENT_URL}`
-      : 'http://localhost:5000';
+    const { client, fromEmail } = getSendGridClient();
+    const baseUrl = getAppUrl();
     
     const activationLink = `${baseUrl}/?activate=${activationToken}`;
     
@@ -155,13 +139,8 @@ export async function sendActivationEmail(toEmail: string, activationToken: stri
 
 export async function sendLoginLinkEmail(toEmail: string, loginToken: string, userName: string): Promise<boolean> {
   try {
-    const { client, fromEmail } = await getUncachableSendGridClient();
-    
-    const baseUrl = process.env.REPLIT_DEV_DOMAIN 
-      ? `https://${process.env.REPLIT_DEV_DOMAIN}`
-      : process.env.REPLIT_DEPLOYMENT_URL 
-      ? `https://${process.env.REPLIT_DEPLOYMENT_URL}`
-      : 'http://localhost:5000';
+    const { client, fromEmail } = getSendGridClient();
+    const baseUrl = getAppUrl();
     
     const loginLink = `${baseUrl}/?login_token=${loginToken}`;
     

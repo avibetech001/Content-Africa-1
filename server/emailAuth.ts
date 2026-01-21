@@ -549,25 +549,22 @@ export function registerEmailAuthRoutes(app: Express): void {
 
   // Google OAuth redirect callback - handles redirect mode from Google Identity Services
   app.post("/api/auth/google-callback", async (req: Request, res: Response) => {
-    // Get the frontend base URL from environment or request headers
-    const getFrontendUrl = () => {
-      // In production/Replit, use the public domain
+    // Get the frontend base URL from environment
+    const getAppUrl = () => {
+      // Check for explicit APP_URL first (recommended for production)
+      if (process.env.APP_URL) {
+        return process.env.APP_URL;
+      }
+      // Fall back to Replit domains if available
       const replitDomain = process.env.REPLIT_DEV_DOMAIN || process.env.REPLIT_DOMAINS;
       if (replitDomain) {
         return `https://${replitDomain.split(',')[0]}`;
       }
-      // Fallback to request origin or localhost
-      const origin = req.get('origin') || req.get('referer');
-      if (origin) {
-        try {
-          const url = new URL(origin);
-          return `${url.protocol}//${url.host}`;
-        } catch {}
-      }
+      // Default for local development
       return 'http://localhost:5000';
     };
     
-    const frontendUrl = getFrontendUrl();
+    const frontendUrl = getAppUrl();
     
     try {
       const { credential, g_csrf_token } = req.body;

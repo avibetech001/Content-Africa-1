@@ -64,7 +64,7 @@ export const AuthPage: React.FC = () => {
       if (!(window as any).google) return;
       
       const google = (window as any).google;
-      const clientId = '616064802232-8hmef4ckpk7d91pe28cc9dvl3qf5rvnd.apps.googleusercontent.com';
+      const clientId = process.env.GOOGLE_CLIENT_ID || '616064802232-8hmef4ckpk7d91pe28cc9dvl3qf5rvnd.apps.googleusercontent.com';
       
       // Use redirect mode for more reliable authentication flow
       // This avoids popup blockers and cross-origin issues
